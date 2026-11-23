@@ -298,6 +298,26 @@ jobs:
           missed_fires: one
 ```
 
+## Profiles
+
+The library supports Compose profiles for selective service activation. Profile filtering is handled at load time by compose-go — services with a `profiles:` attribute are only included in `project.Services` when their profile is active; otherwise they land in `project.DisabledServices`. Since `Transpile()` only iterates `project.Services`, profile-filtered services produce no quadlet units.
+
+**Load with profiles:**
+```go
+project, _ := c2q.LoadProject("compose.yaml", "debug", "test")
+units, _ := c2q.Transpile(project, c2q.WithProjectName("myapp"))
+```
+
+**Or via `TranspileFile`:**
+```go
+units, _ := c2q.TranspileFile("compose.yaml",
+    c2q.WithProjectName("myapp"),
+    c2q.WithProfiles([]string{"debug"}),
+)
+```
+
+`LoadProject` passes profiles to compose-go's `cli.WithDefaultProfiles()`, which also honors the `COMPOSE_PROFILES` environment variable when no profiles are explicitly provided.
+
 ## AutoNS (User Namespace Isolation)
 
 The library supports AutoNS mode for rootful deployments that provides user namespace isolation between stacks. When enabled, one container per stack becomes the "anchor" that owns the namespace, and other containers join it.

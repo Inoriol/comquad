@@ -29,6 +29,7 @@ With -d, starts containers in background and returns to shell.`,
 		if composeFile != "" {
 			o.WithComposeFile(composeFile)
 		}
+		o.WithProfiles(resolveProfiles())
 
 		pullStr := composeUpPull
 		if pullStr == "" {

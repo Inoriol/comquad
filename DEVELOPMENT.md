@@ -75,6 +75,8 @@ The `--json` flag is set in `PersistentPreRun` of the root command, so it is ava
 
 Most conversion behavior belongs in `compose2quadlet`. The orchestration layer performs only the post-processing needed to integrate generated units with comquad's naming and lifecycle model.
 
+Profile filtering is handled by compose-go at load time. The `--profile` flag and `COMPOSE_PROFILES` env var are passed to `cli.WithDefaultProfiles()` which partitions services into `Services` (enabled) and `DisabledServices` (filtered out). Since `Transpile()` only iterates `project.Services`, profile-filtered services are automatically excluded from quadlet generation. The `include:` directive is similarly resolved by compose-go during loading.
+
 The `WithoutServiceName()` option suppresses `ServiceName=` on container units so systemd uses the generated filename, such as `cq-myproject-web.service`, instead of naming the unit only after the Compose service.
 
 The conversion layer also:

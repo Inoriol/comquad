@@ -39,6 +39,7 @@ func WithSystemdSpecifiers() types.Option              { return types.WithSystem
 func WithInfo(fn func(string)) types.Option             { return types.WithInfo(fn) }
 func WithoutPseudoQuadlet() types.Option                { return types.WithoutPseudoQuadlet() }
 func WithAutoNS(baseUID int, anchor string) types.Option { return types.WithAutoNS(baseUID, anchor) }
+func WithProfiles(p []string) types.Option                { return types.WithProfiles(p) }
 
 func PatchDockerfileFile(path string) (string, error) {
 	data, err := os.ReadFile(path)

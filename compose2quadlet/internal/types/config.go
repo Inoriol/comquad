@@ -37,6 +37,7 @@ type Config struct {
 	PseudoQuadlet          bool
 	AutoNS                 *AutoNSConfig
 	JobNames               map[string]bool
+	Profiles               []string
 }
 
 type AutoNSConfig struct {
@@ -182,6 +183,10 @@ func WithAutoNS(baseUID int, anchor string) Option {
 			AnchorService: anchor,
 		}
 	}
+}
+
+func WithProfiles(profiles []string) Option {
+	return func(c *Config) { c.Profiles = profiles }
 }
 
 func (c *Config) Warn(w Warning) {

@@ -158,7 +158,12 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 }
 
 func TranspileFile(composePath string, opts ...TranspileOption) ([]QuadletUnit, error) {
-	project, err := LoadProject(composePath)
+	tmpCfg := defaultConfig()
+	for _, opt := range opts {
+		opt(tmpCfg)
+	}
+
+	project, err := LoadProject(composePath, tmpCfg.Profiles...)
 	if err != nil {
 		return nil, err
 	}
@@ -176,18 +181,23 @@ func TranspileFile(composePath string, opts ...TranspileOption) ([]QuadletUnit, 
 	return Transpile(project, opts...)
 }
 
-func LoadProject(composePath string) (*types.Project, error) {
+func LoadProject(composePath string, profiles ...string) (*types.Project, error) {
 	absPath, err := filepath.Abs(composePath)
 	if err != nil {
 		return nil, err
 	}
 	dir := filepath.Dir(absPath)
 
-	projectOpts, err := cli.NewProjectOptions(
-		[]string{absPath},
+	cliOpts := []cli.ProjectOptionsFn{
 		cli.WithOsEnv,
 		cli.WithDotEnv,
 		cli.WithWorkingDirectory(dir),
+		cli.WithDefaultProfiles(profiles...),
+	}
+
+	projectOpts, err := cli.NewProjectOptions(
+		[]string{absPath},
+		cliOpts...,
 	)
 	if err != nil {
 		return nil, err

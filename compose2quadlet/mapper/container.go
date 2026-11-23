@@ -340,9 +340,6 @@ func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 	if len(svc.Links) > 0 {
 		p4("links", "legacy Docker field")
 	}
-	if len(svc.Profiles) > 0 {
-		p4("profiles", "handled by comquad at runtime")
-	}
 	if svc.Scale != nil && *svc.Scale > 0 {
 		p4("scale", "replaces deploy.replicas (Swarm orchestration)")
 	}

@@ -181,11 +181,12 @@ SectionTimer     = "Timer"
 compose.yaml
     │
     ▼
-compose-go/loader.Load()  ← handles interpolation, env resolution, extension merging
-    │
+compose-go/loader.Load()  ← handles interpolation, env resolution, extension merging,
+    │                         include: resolution, and profile filtering
     ▼
 *types.Project   ← canonical, fully-resolved compose model
-    │
+    │               (project.Services contains only profile-enabled services;
+    │                project.DisabledServices contains profile-filtered services)
     ▼
 Transpile(project, opts...)
     │

@@ -47,6 +47,8 @@ The orchestrator coordinates the other packages. The conversion library produces
 
 `compose2quadlet.TranspileFile()` loads the Compose file through compose-go/v2 and produces structured Quadlet units. It handles services, networks, volumes, secrets, images, and build blocks, then serializes them as Quadlet INI files.
 
+Profile filtering is applied at load time: services with a `profiles:` attribute are only included when their profile is active (via `--profile` flag or `COMPOSE_PROFILES` env var). Services without profiles are always included. The `include:` directive is also resolved at load time by compose-go.
+
 The conversion also applies comquad-specific behavior, including:
 
 - Project-prefixed resource names and references

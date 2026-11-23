@@ -536,7 +536,7 @@ PODMAN_COMPOSE_PROVIDER=comquad podman compose up
 |----------------|---------|-------|
 | `-f, --file FILE` | (handle) | Set compose file path |
 | `-p, --project-name NAME` | `-n NAME` | Project name |
-| `--profile NAME` | (defer) | Not yet supported |
+| `--profile NAME` | `--profile NAME` | Same |
 | `--env-file FILE` | (defer) | Not yet supported |
 | `--dry-run` | `--dry-run` | Same |
 | `--progress TYPE` | (ignore) | comquad has own output |
@@ -671,7 +671,6 @@ podman compose up
 
 ### Future Extensions
 
-- `--profile` support (when comquad supports profiles)
 - `--env-file` support
 - `docker-compose.yml` version field handling
 - `run` command (one-off commands)

@@ -455,7 +455,7 @@ Jobs share the same namespace as services and support most container configurati
 
 | Compose field | P | Target directive | Target section | Since | Notes |
 |---|---|---|---|---|---|
-| `jobs.<name>.profiles` | 4 | — | — | — | Runtime selection; comquad handles at orchestration level |
+| `jobs.<name>.profiles` | — | *(filtered at load time)* | — | — | Filtered by `--profile` flag / `COMPOSE_PROFILES` env var; disabled jobs produce no units |
 | `jobs.<name>.extends` | 4 | — | — | — | Multi-file composition; handled by compose-go loader |
 | `jobs.<name>.triggers.manual` | — | *(orchestration only)* | — | — | Controls whether `comquad run` is allowed |
 | `jobs.<name>.triggers.schedule` | — | `OnCalendar=` | `[Timer]` | — | Cron expression → systemd calendar |
@@ -520,7 +520,6 @@ WantedBy=timers.target
 | `extends` | Multi-file composition; handled by compose-go loader at parse time |
 | `external_links` | Legacy Docker feature; not a podman concept |
 | `links` | Legacy Docker feature; use `depends_on` + `networks` |
-| `profiles` | Runtime selection; comquad handles at orchestration level |
 | `scale` | Orchestration concept (replaces `deploy.replicas`) |
 | `domainname` | Swarm legacy |
 | `credential_spec` | Windows-only |

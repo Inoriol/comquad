@@ -24,6 +24,7 @@ var buildCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		o.WithProfiles(profiles)
 
 		pullStr := buildPullStrategy
 		if pullStr == "" {

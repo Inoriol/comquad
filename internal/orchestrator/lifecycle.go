@@ -19,7 +19,7 @@ func (o *Orchestrator) resolveUnits(services []string) ([]string, error) {
 		return nil, err
 	}
 
-	composeProject, _ := loadComposeProject(o.resolveComposeFile())
+	composeProject, _ := o.loadComposeProject(o.resolveComposeFile())
 	jobNames := make(map[string]bool)
 	if composeProject != nil {
 		for name := range composeProject.Jobs {

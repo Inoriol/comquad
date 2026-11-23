@@ -18,6 +18,7 @@ var pullCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		o.WithProfiles(profiles)
 
 		return o.Pull(orchestrator.PullOptions{
 			PullStrategy: "always",

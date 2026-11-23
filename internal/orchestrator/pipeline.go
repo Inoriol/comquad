@@ -205,7 +205,7 @@ func (o *Orchestrator) startContainers(projectFiles []string, res reconcile.Resu
 	}
 
 	// Start service container units (skip jobs and anchor if already started)
-	composeProject, _ := loadComposeProject(o.resolveComposeFile())
+	composeProject, _ := o.loadComposeProject(o.resolveComposeFile())
 	jobNames := make(map[string]bool)
 	if composeProject != nil {
 		for name := range composeProject.Jobs {

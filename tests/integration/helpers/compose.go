@@ -225,3 +225,24 @@ jobs:
         - cron: "0 3 * * *"
 `
 }
+
+// ProfilesCompose returns a compose with profile-gated services.
+func ProfilesCompose(project string) string {
+	return `name: ` + project + `
+services:
+  web:
+    image: docker.io/library/nginx:alpine
+    ports:
+      - "8084:80"
+  debug:
+    image: docker.io/library/alpine:latest
+    command: ["sleep", "infinity"]
+    profiles:
+      - debug
+  test:
+    image: docker.io/library/busybox:latest
+    command: ["sleep", "infinity"]
+    profiles:
+      - test
+`
+}

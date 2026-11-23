@@ -36,7 +36,7 @@ func (o *Orchestrator) Run(runOpts RunOptions) error {
 		return fmt.Errorf("job %q not found in project %s", runOpts.JobName, o.projectName)
 	}
 
-	composeProject, err := loadComposeProject(o.resolveComposeFile())
+	composeProject, err := o.loadComposeProject(o.resolveComposeFile())
 	if err != nil {
 		return fmt.Errorf("failed to load compose project: %w", err)
 	}
@@ -210,7 +210,7 @@ func (o *Orchestrator) collectTimerFiles(targetDir string) ([]string, error) {
 }
 
 func (o *Orchestrator) getJobNames() []string {
-	composeProject, err := loadComposeProject(o.resolveComposeFile())
+	composeProject, err := o.loadComposeProject(o.resolveComposeFile())
 	if err != nil {
 		return nil
 	}
@@ -223,7 +223,7 @@ func (o *Orchestrator) getJobNames() []string {
 }
 
 func (o *Orchestrator) isJob(name string) bool {
-	composeProject, err := loadComposeProject(o.resolveComposeFile())
+	composeProject, err := o.loadComposeProject(o.resolveComposeFile())
 	if err != nil {
 		return false
 	}
@@ -238,7 +238,7 @@ func (o *Orchestrator) getJobContainerFiles() []string {
 	}
 	_ = stateMgr
 
-	composeProject, err := loadComposeProject(o.resolveComposeFile())
+	composeProject, err := o.loadComposeProject(o.resolveComposeFile())
 	if err != nil {
 		return nil
 	}
@@ -258,7 +258,7 @@ func (o *Orchestrator) getJobContainerFiles() []string {
 }
 
 func (o *Orchestrator) separateJobAndServiceFiles(projectFiles []string) (serviceFiles []string, jobFiles []string) {
-	composeProject, err := loadComposeProject(o.resolveComposeFile())
+	composeProject, err := o.loadComposeProject(o.resolveComposeFile())
 	if err != nil {
 		return projectFiles, nil
 	}

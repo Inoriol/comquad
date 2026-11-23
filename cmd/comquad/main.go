@@ -18,6 +18,7 @@ var verbose bool
 var jsonOutput bool
 var projectName string
 var dryRun bool
+var profiles []string
 
 var rootCmd = &cobra.Command{
 	Use:   "comquad",
@@ -39,6 +40,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVarP(&quiet, "quiet", "q", false, "Suppress all non-error output")
 	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "Show detailed information about changes made during deployment")
 	rootCmd.PersistentFlags().BoolVar(&jsonOutput, "json", false, "Output results in JSON format")
+	rootCmd.PersistentFlags().StringArrayVar(&profiles, "profile", []string{}, "Specify a profile to enable")
 }
 
 func main() {
@@ -64,6 +66,13 @@ func main() {
 	rootCmd.AddCommand(restartCmd)
 	rootCmd.AddCommand(execCmd)
 	rootCmd.AddCommand(composeCmd)
+
+	for _, cmd := range []*cobra.Command{
+		downCmd, listCmd, regenerateCmd, logsCmd, psCmd, checkCmd,
+		viewCmd, editCmd, startCmd, stopCmd, restartCmd, execCmd,
+	} {
+		cmd.Flags().MarkHidden("profile")
+	}
 
 	if err := rootCmd.Execute(); err != nil {
 		if output.IsJSONMode() {

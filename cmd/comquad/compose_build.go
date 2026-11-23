@@ -20,6 +20,7 @@ var composeBuildCmd = &cobra.Command{
 		if composeFile != "" {
 			o.WithComposeFile(composeFile)
 		}
+		o.WithProfiles(resolveProfiles())
 
 		pullStr := composeBuildPull
 		if pullStr == "" {

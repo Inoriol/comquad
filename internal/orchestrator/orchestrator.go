@@ -32,6 +32,7 @@ type Orchestrator struct {
 	projectName  string
 	cwd          string
 	composePath  string
+	profiles     []string
 
 	newState       func() (deploy.StateStore, error)
 	newSystemd     func() (deploy.SystemdClient, error)
@@ -41,6 +42,11 @@ type Orchestrator struct {
 
 func (o *Orchestrator) WithComposeFile(path string) *Orchestrator {
 	o.composePath = path
+	return o
+}
+
+func (o *Orchestrator) WithProfiles(profiles []string) *Orchestrator {
+	o.profiles = profiles
 	return o
 }
 
@@ -167,7 +173,7 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 		}
 		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
 
-		composeProject, err := loadComposeProject(composeFile)
+		composeProject, err := o.loadComposeProject(composeFile)
 		if err != nil {
 			return fmt.Errorf("failed to load compose project for AutoNS anchor selection: %w", err)
 		}
@@ -228,6 +234,9 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 	}
 	if os.Getenv("COMQUAD_SYSTEMD_SPECIFIERS") != "" {
 		opts = append(opts, c2q.WithSystemdSpecifiers())
+	}
+	if len(o.profiles) > 0 {
+		opts = append(opts, c2q.WithProfiles(o.profiles))
 	}
 
 	if !output.IsJSONMode() {
@@ -495,7 +504,7 @@ func (o *Orchestrator) Build(upOpts UpOptions) error {
 		}
 		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
 
-		composeProject, err := loadComposeProject(composeFile)
+		composeProject, err := o.loadComposeProject(composeFile)
 		if err != nil {
 			return fmt.Errorf("failed to load compose project for AutoNS anchor selection: %w", err)
 		}
@@ -549,6 +558,9 @@ func (o *Orchestrator) Build(upOpts UpOptions) error {
 	}
 	if os.Getenv("COMQUAD_SYSTEMD_SPECIFIERS") != "" {
 		opts = append(opts, c2q.WithSystemdSpecifiers())
+	}
+	if len(o.profiles) > 0 {
+		opts = append(opts, c2q.WithProfiles(o.profiles))
 	}
 
 	logger.Action("Transpiling compose configuration...")
@@ -918,7 +930,7 @@ func resolveBuildCacheDir(projectName string) (string, error) {
 	return filepath.Join(cacheDir, "comquad", "builds", projectName), nil
 }
 
-func loadComposeProject(composePath string) (*composetypes.Project, error) {
+func (o *Orchestrator) loadComposeProject(composePath string) (*composetypes.Project, error) {
 	absPath, err := filepath.Abs(composePath)
 	if err != nil {
 		return nil, err
@@ -930,6 +942,7 @@ func loadComposeProject(composePath string) (*composetypes.Project, error) {
 		cli.WithOsEnv,
 		cli.WithDotEnv,
 		cli.WithWorkingDirectory(dir),
+		cli.WithDefaultProfiles(o.profiles...),
 	)
 	if err != nil {
 		return nil, err

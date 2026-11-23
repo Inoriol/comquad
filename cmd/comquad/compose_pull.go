@@ -17,6 +17,7 @@ var composePullCmd = &cobra.Command{
 		if composeFile != "" {
 			o.WithComposeFile(composeFile)
 		}
+		o.WithProfiles(resolveProfiles())
 
 		return o.Pull(orchestrator.PullOptions{
 			PullStrategy: "always",

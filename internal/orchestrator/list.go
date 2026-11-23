@@ -72,7 +72,7 @@ func (o *Orchestrator) List(filter string) error {
 		var jobContainerUnits []string
 		var timerUnits []string
 
-		composeProject, _ := loadComposeProject(p.SourcePath)
+		composeProject, _ := o.loadComposeProject(p.SourcePath)
 		jobNames := make(map[string]bool)
 		if composeProject != nil {
 			for name := range composeProject.Jobs {

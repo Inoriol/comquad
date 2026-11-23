@@ -6,6 +6,7 @@ import (
 
 var composeFile string
 var composeProjectName string
+var composeProfiles []string
 
 var composeCmd = &cobra.Command{
 	Use:   "compose",
@@ -25,6 +26,7 @@ func init() {
 	composeCmd.PersistentFlags().StringVarP(&composeFile, "file", "f", "", "Compose file path (file or directory)")
 	composeCmd.PersistentFlags().StringVarP(&composeProjectName, "project-name", "p", "", "Project name")
 	composeCmd.PersistentFlags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
+	composeCmd.PersistentFlags().StringArrayVar(&composeProfiles, "profile", []string{}, "Specify a profile to enable")
 
 	composeCmd.AddCommand(composeUpCmd)
 	composeCmd.AddCommand(composeDownCmd)
@@ -37,4 +39,12 @@ func init() {
 	composeCmd.AddCommand(composeBuildCmd)
 	composeCmd.AddCommand(composePullCmd)
 	composeCmd.AddCommand(composeRunCmd)
+
+	for _, cmd := range []*cobra.Command{
+		composeDownCmd, composePsCmd, composeLogsCmd,
+		composeStartCmd, composeStopCmd, composeRestartCmd,
+		composeExecCmd, composeRunCmd,
+	} {
+		cmd.Flags().MarkHidden("profile")
+	}
 }

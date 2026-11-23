@@ -103,7 +103,7 @@ func (o *Orchestrator) Pull(pullOpts PullOptions) error {
 		}
 		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
 
-		composeProject, err := loadComposeProject(composeFile)
+		composeProject, err := o.loadComposeProject(composeFile)
 		if err != nil {
 			return fmt.Errorf("failed to load compose project for AutoNS anchor selection: %w", err)
 		}
@@ -164,6 +164,9 @@ func (o *Orchestrator) Pull(pullOpts PullOptions) error {
 	}
 	if os.Getenv("COMQUAD_SYSTEMD_SPECIFIERS") != "" {
 		opts = append(opts, c2q.WithSystemdSpecifiers())
+	}
+	if len(o.profiles) > 0 {
+		opts = append(opts, c2q.WithProfiles(o.profiles))
 	}
 
 	if !output.IsJSONMode() {

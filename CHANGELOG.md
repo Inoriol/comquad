@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Compose profiles support** — Selective service activation via `profiles:` attribute in Compose files:
+  - New `--profile` persistent flag on root command (visible on `up`, `build`, `pull`; hidden on lifecycle/inspection commands)
+  - New `--profile` persistent flag on `compose` subcommand (visible on `compose up`, `compose build`, `compose pull`; hidden on others)
+  - `COMPOSE_PROFILES` environment variable support (equivalent to `--profile` flags)
+  - Profile filtering happens at compose-go load time — services with inactive profiles produce no quadlet units
+  - Reconciliation handles profile changes: redeploying with different profiles automatically adds/removes services
+  - `down` removes all deployed resources regardless of active profiles
+  - `include:` and `profiles:` work together correctly
+  - Unit tests for profile filtering (no profile, single profile, multiple profiles)
+  - Integration tests for profile lifecycle, env var, compose compatibility, dry-run, and profile changes
+
 ## [0.5.4] - 2026-11-23
 
 ### Added

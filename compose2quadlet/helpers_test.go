@@ -26,6 +26,24 @@ func loadProject(t *testing.T, yamlPath string) *types.Project {
 	return project
 }
 
+func loadProjectWithProfiles(t *testing.T, yamlPath string, profiles []string) *types.Project {
+	t.Helper()
+	opts, err := cli.NewProjectOptions(
+		[]string{yamlPath},
+		cli.WithOsEnv,
+		cli.WithDotEnv,
+		cli.WithDefaultProfiles(profiles...),
+	)
+	if err != nil {
+		t.Fatalf("failed to create project options from %s: %v", yamlPath, err)
+	}
+	project, err := opts.LoadProject(context.Background())
+	if err != nil {
+		t.Fatalf("failed to load project from %s: %v", yamlPath, err)
+	}
+	return project
+}
+
 func hasSection(unit c2q.QuadletUnit, sectionName string) (c2q.Section, bool) {
 	for _, s := range unit.Sections {
 		if s.Name == sectionName {

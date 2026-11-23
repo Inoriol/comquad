@@ -276,6 +276,35 @@ For each job, comquad generates:
 
 Timers are automatically enabled and started during `comquad up`, and disabled/stopped during `comquad down`.
 
+## Profiles
+
+comquad supports Compose profiles to selectively enable services. Services with a `profiles` attribute are only deployed when their profile is active.
+
+```yaml
+services:
+  web:
+    image: nginx
+  debug:
+    image: busybox
+    profiles: ["debug"]
+```
+
+Enable profiles with the `--profile` flag or the `COMPOSE_PROFILES` environment variable:
+
+```bash
+comquad up --profile debug          # Deploy web + debug
+COMPOSE_PROFILES=debug comquad up   # Same as above
+comquad up                          # Deploy web only
+```
+
+Multiple profiles can be specified:
+
+```bash
+comquad up --profile debug --profile test
+```
+
+Services without a `profiles` attribute are always enabled. Profile filtering applies to `up`, `build`, and `pull` commands. The `down` command removes all deployed resources regardless of profiles.
+
 ## Environment Variables
 
 | Variable | Default | Description |
@@ -290,6 +319,7 @@ Timers are automatically enabled and started during `comquad up`, and disabled/s
 | `COMQUAD_SKIP_REGISTRY_NORMALIZATION` | Unset | Set to any value to skip image name normalization (respects `registries.conf`). |
 | `COMQUAD_SYSTEMD_SPECIFIERS` | Unset | Set to any value to use systemd specifiers (e.g., `%h`) for paths under `$HOME`. |
 | `COMQUAD_AUTONS` | Unset | Set to `1` to enable AutoNS mode for user namespace isolation (rootful only). |
+| `COMPOSE_PROFILES` | Unset | Comma-separated list of profiles to enable (equivalent to `--profile` flags). |
 
 ## AutoNS Mode (Rootful)
 
