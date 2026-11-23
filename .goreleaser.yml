@@ -140,15 +140,16 @@ homebrew_casks:
     homepage: https://github.com/Inoriol/comquad
     description: Docker Compose-like CLI for Podman Quadlets and systemd
     license: MIT
-    dependencies:
-      - formula: podman
     completions:
       bash: "completions/comquad.bash"
       zsh: "completions/comquad.zsh"
       fish: "completions/comquad.fish"
     caveats: |
       comquad requires Podman 4.4+ and systemd with Quadlet support.
-      Install Podman via your system package manager (dnf, apt, etc.).
+
+      If Podman is not installed, install it via:
+        brew install podman
+        Or your system package manager (dnf, apt, etc.)
 
 checksum:
   name_template: "checksums.txt"
