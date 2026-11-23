@@ -20,6 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Unit tests for profile filtering (no profile, single profile, multiple profiles)
   - Integration tests for profile lifecycle, env var, compose compatibility, dry-run, and profile changes
 
+### Testing
+
+- **Test suite refactoring** — Improved test quality and maintainability across Go and TypeScript test suites:
+  - Refactored `cmd/comquad/provider_test.go` from 25+ repetitive test functions into a single table-driven test (286 lines → ~130 lines)
+  - Fixed no-op assertion in `tests/integration/ps_integration_test.go` to properly verify exited containers don't appear without `-a` flag
+  - Fixed global state mutation in `internal/output/formatter_test.go` by adding proper save/restore of `JSONMode` in each test
+  - Changed hardcoded `/tmp/test-*.key` paths in `tests/integration/secrets_test.go` to use `t.TempDir()` for proper test isolation
+  - Fixed TypeScript test props mismatch in `cockpit-comquad/test/ProjectsList.test.tsx` (removed invalid `onRefresh` prop, added missing `jobs` field to mock data)
+  - Expanded `cockpit-comquad/test/client.test.ts` coverage from 7 to 12 tests, adding edge cases for empty directories, single entries, and all compose file variants
+
 ## [0.5.4] - 2026-11-23
 
 ### Added

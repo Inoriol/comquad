@@ -5,282 +5,172 @@ import (
 	"testing"
 )
 
-func TestIsProviderMode_DockerCompose(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"docker-compose", "up", "-d"}
-	if !isProviderMode() {
-		t.Error("expected isProviderMode() to return true for docker-compose")
+func TestIsProviderMode(t *testing.T) {
+	tests := []struct {
+		name     string
+		args     []string
+		env      map[string]string
+		expected bool
+	}{
+		{
+			name:     "docker-compose",
+			args:     []string{"docker-compose", "up", "-d"},
+			expected: true,
+		},
+		{
+			name:     "podman-compose",
+			args:     []string{"podman-compose", "up", "-d"},
+			expected: true,
+		},
+		{
+			name:     "docker-compose with flags",
+			args:     []string{"docker-compose", "-f", "compose.yaml", "up", "-d"},
+			expected: true,
+		},
+		{
+			name:     "docker-compose no args",
+			args:     []string{"docker-compose"},
+			expected: true,
+		},
+		{
+			name:     "docker-compose with full path",
+			args:     []string{"/usr/local/bin/docker-compose", "up", "-d"},
+			expected: true,
+		},
+		{
+			name:     "podman-compose with full path",
+			args:     []string{"/home/user/.local/bin/podman-compose", "ps"},
+			expected: true,
+		},
+		{
+			name:     "PODMAN_COMPOSE_PROVIDER=comquad",
+			args:     []string{"comquad", "up", "-d"},
+			env:      map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"},
+			expected: true,
+		},
+		{
+			name:     "comquad compose subcommand",
+			args:     []string{"comquad", "compose", "up", "-d"},
+			expected: false,
+		},
+		{
+			name:     "comquad compose down",
+			args:     []string{"comquad", "compose", "down"},
+			expected: false,
+		},
+		{
+			name:     "comquad compose ps",
+			args:     []string{"comquad", "compose", "ps"},
+			expected: false,
+		},
+		{
+			name:     "comquad up",
+			args:     []string{"comquad", "up"},
+			expected: false,
+		},
+		{
+			name:     "comquad down",
+			args:     []string{"comquad", "down"},
+			expected: false,
+		},
+		{
+			name:     "comquad ps",
+			args:     []string{"comquad", "ps"},
+			expected: false,
+		},
+		{
+			name:     "comquad logs",
+			args:     []string{"comquad", "logs"},
+			expected: false,
+		},
+		{
+			name:     "comquad start",
+			args:     []string{"comquad", "start"},
+			expected: false,
+		},
+		{
+			name:     "comquad stop",
+			args:     []string{"comquad", "stop"},
+			expected: false,
+		},
+		{
+			name:     "comquad restart",
+			args:     []string{"comquad", "restart"},
+			expected: false,
+		},
+		{
+			name:     "comquad exec",
+			args:     []string{"comquad", "exec", "web", "ls"},
+			expected: false,
+		},
+		{
+			name:     "comquad build",
+			args:     []string{"comquad", "build"},
+			expected: false,
+		},
+		{
+			name:     "comquad pull",
+			args:     []string{"comquad", "pull"},
+			expected: false,
+		},
+		{
+			name:     "comquad list",
+			args:     []string{"comquad", "list"},
+			expected: false,
+		},
+		{
+			name:     "comquad check",
+			args:     []string{"comquad", "check"},
+			expected: false,
+		},
+		{
+			name:     "comquad no args",
+			args:     []string{"comquad"},
+			expected: false,
+		},
+		{
+			name:     "comquad help flag",
+			args:     []string{"comquad", "--help"},
+			expected: false,
+		},
+		{
+			name:     "comquad with flags before command",
+			args:     []string{"comquad", "-f", "compose.yaml", "up", "-d"},
+			expected: false,
+		},
+		{
+			name:     "comquad with project name flag",
+			args:     []string{"comquad", "-p", "myproject", "up", "-d"},
+			expected: false,
+		},
+		{
+			name:     "PODMAN_COMPOSE_PROVIDER not comquad",
+			args:     []string{"comquad", "up", "-d"},
+			env:      map[string]string{"PODMAN_COMPOSE_PROVIDER": "docker-compose"},
+			expected: false,
+		},
 	}
-}
 
-func TestIsProviderMode_PodmanCompose(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			origArgs := os.Args
+			origEnv := make(map[string]string)
+			defer func() {
+				os.Args = origArgs
+				for k, v := range origEnv {
+					os.Setenv(k, v)
+				}
+			}()
 
-	os.Args = []string{"podman-compose", "up", "-d"}
-	if !isProviderMode() {
-		t.Error("expected isProviderMode() to return true for podman-compose")
-	}
-}
+			for k, v := range tt.env {
+				origEnv[k] = os.Getenv(k)
+				os.Setenv(k, v)
+			}
 
-func TestIsProviderMode_DockerComposeWithFlags(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"docker-compose", "-f", "compose.yaml", "up", "-d"}
-	if !isProviderMode() {
-		t.Error("expected isProviderMode() to return true for docker-compose with flags")
-	}
-}
-
-func TestIsProviderMode_DockerComposeNoArgs(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"docker-compose"}
-	if !isProviderMode() {
-		t.Error("expected isProviderMode() to return true for docker-compose with no args")
-	}
-}
-
-func TestIsProviderMode_ComquadComposeCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "compose", "up", "-d"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad compose (explicit subcommand)")
-	}
-}
-
-func TestIsProviderMode_ComquadUpCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "up"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad up (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadDownCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "down"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad down (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadPsCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "ps"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad ps (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadLogsCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "logs"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad logs (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadStartCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "start"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad start (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadStopCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "stop"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad stop (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadRestartCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "restart"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad restart (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadExecCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "exec", "web", "ls"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad exec (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadBuildCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "build"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad build (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadPullCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "pull"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad pull (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadListCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "list"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad list (not a compose command)")
-	}
-}
-
-func TestIsProviderMode_ComquadCheckCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "check"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad check (not a compose command)")
-	}
-}
-
-func TestIsProviderMode_ComquadNoArgs(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad with no args")
-	}
-}
-
-func TestIsProviderMode_ComquadHelpFlag(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "--help"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad --help")
-	}
-}
-
-func TestIsProviderMode_ComquadWithFlagsBeforeCommand(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "-f", "compose.yaml", "up", "-d"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad with flags (native command)")
-	}
-}
-
-func TestIsProviderMode_ComquadWithProjectName(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "-p", "myproject", "up", "-d"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad with -p flag (native command)")
-	}
-}
-
-func TestIsProviderMode_PodmanComposeProviderEnv(t *testing.T) {
-	origArgs := os.Args
-	origEnv := os.Getenv("PODMAN_COMPOSE_PROVIDER")
-	defer func() {
-		os.Args = origArgs
-		os.Setenv("PODMAN_COMPOSE_PROVIDER", origEnv)
-	}()
-
-	os.Args = []string{"comquad", "up", "-d"}
-	os.Setenv("PODMAN_COMPOSE_PROVIDER", "comquad")
-	if !isProviderMode() {
-		t.Error("expected isProviderMode() to return true when PODMAN_COMPOSE_PROVIDER=comquad")
-	}
-}
-
-func TestIsProviderMode_PodmanComposeProviderEnvOther(t *testing.T) {
-	origArgs := os.Args
-	origEnv := os.Getenv("PODMAN_COMPOSE_PROVIDER")
-	defer func() {
-		os.Args = origArgs
-		os.Setenv("PODMAN_COMPOSE_PROVIDER", origEnv)
-	}()
-
-	os.Args = []string{"comquad", "up", "-d"}
-	os.Setenv("PODMAN_COMPOSE_PROVIDER", "docker-compose")
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false when PODMAN_COMPOSE_PROVIDER is not comquad")
-	}
-}
-
-func TestIsProviderMode_DockerComposeWithPath(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"/usr/local/bin/docker-compose", "up", "-d"}
-	if !isProviderMode() {
-		t.Error("expected isProviderMode() to return true for docker-compose with full path")
-	}
-}
-
-func TestIsProviderMode_PodmanComposeWithPath(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"/home/user/.local/bin/podman-compose", "ps"}
-	if !isProviderMode() {
-		t.Error("expected isProviderMode() to return true for podman-compose with full path")
-	}
-}
-
-func TestIsProviderMode_ComquadComposeDown(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "compose", "down"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad compose down")
-	}
-}
-
-func TestIsProviderMode_ComquadComposePs(t *testing.T) {
-	origArgs := os.Args
-	defer func() { os.Args = origArgs }()
-
-	os.Args = []string{"comquad", "compose", "ps"}
-	if isProviderMode() {
-		t.Error("expected isProviderMode() to return false for comquad compose ps")
+			os.Args = tt.args
+			if got := isProviderMode(); got != tt.expected {
+				t.Errorf("isProviderMode() = %v, want %v", got, tt.expected)
+			}
+		})
 	}
 }

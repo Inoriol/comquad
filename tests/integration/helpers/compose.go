@@ -138,7 +138,7 @@ secrets:
 }
 
 // SecretFileCompose returns a compose with a file-based secret.
-func SecretFileCompose(project string) string {
+func SecretFileCompose(project, secretPath string) string {
 	return `name: ` + project + `
 services:
   web:
@@ -148,7 +148,7 @@ services:
       - api_key
 secrets:
   api_key:
-    file: /tmp/test-api.key
+    file: ` + secretPath + `
 `
 }
 
@@ -173,7 +173,7 @@ secrets:
 }
 
 // SecretCustomPermsCompose returns a compose with a secret that has custom permissions.
-func SecretCustomPermsCompose(project string) string {
+func SecretCustomPermsCompose(project, secretPath string) string {
 	return `name: ` + project + `
 services:
   web:
@@ -186,7 +186,7 @@ services:
         mode: 0400
 secrets:
   custom_secret:
-    file: /tmp/test-custom.key
+    file: ` + secretPath + `
 `
 }
 

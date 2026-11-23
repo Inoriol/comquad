@@ -75,19 +75,18 @@ func TestSecret_EnvironmentTmpfs(t *testing.T) {
 func TestSecret_FileTmpfs(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
 	project := helpers.ProjectName(t)
-	dir, _ := helpers.WriteCompose(t, helpers.SecretFileCompose(project))
+
+	secretDir := t.TempDir()
+	secretPath := secretDir + "/test-api.key"
+	secretContent := "my-api-key-12345"
+	if err := os.WriteFile(secretPath, []byte(secretContent), 0600); err != nil {
+		t.Fatalf("failed to create test secret file: %v", err)
+	}
+
+	dir, _ := helpers.WriteCompose(t, helpers.SecretFileCompose(project, secretPath))
 
 	t.Cleanup(func() {
 		helpers.Comquad(t, dir, "down", "--name", project)
-	})
-
-	// Create the secret file
-	secretContent := "my-api-key-12345"
-	if err := os.WriteFile("/tmp/test-api.key", []byte(secretContent), 0600); err != nil {
-		t.Fatalf("failed to create test secret file: %v", err)
-	}
-	t.Cleanup(func() {
-		os.Remove("/tmp/test-api.key")
 	})
 
 	// Deploy
@@ -125,19 +124,18 @@ func TestSecret_FileTmpfs(t *testing.T) {
 func TestSecret_CustomPermissions(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
 	project := helpers.ProjectName(t)
-	dir, _ := helpers.WriteCompose(t, helpers.SecretCustomPermsCompose(project))
+
+	secretDir := t.TempDir()
+	secretPath := secretDir + "/test-custom.key"
+	secretContent := "custom-secret-value"
+	if err := os.WriteFile(secretPath, []byte(secretContent), 0600); err != nil {
+		t.Fatalf("failed to create test secret file: %v", err)
+	}
+
+	dir, _ := helpers.WriteCompose(t, helpers.SecretCustomPermsCompose(project, secretPath))
 
 	t.Cleanup(func() {
 		helpers.Comquad(t, dir, "down", "--name", project)
-	})
-
-	// Create the secret file
-	secretContent := "custom-secret-value"
-	if err := os.WriteFile("/tmp/test-custom.key", []byte(secretContent), 0600); err != nil {
-		t.Fatalf("failed to create test secret file: %v", err)
-	}
-	t.Cleanup(func() {
-		os.Remove("/tmp/test-custom.key")
 	})
 
 	// Deploy
@@ -286,6 +284,12 @@ func TestSecret_MultipleSecretsPerService(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
 	project := helpers.ProjectName(t)
 
+	secretDir := t.TempDir()
+	secretTwoPath := secretDir + "/test-secret-two.txt"
+	if err := os.WriteFile(secretTwoPath, []byte("value-two"), 0600); err != nil {
+		t.Fatalf("failed to create test secret file: %v", err)
+	}
+
 	compose := `name: ` + project + `
 services:
   web:
@@ -298,7 +302,7 @@ secrets:
   secret_one:
     environment: SECRET_ONE
   secret_two:
-    file: /tmp/test-secret-two.txt
+    file: ` + secretTwoPath + `
 `
 	dir, _ := helpers.WriteCompose(t, compose)
 
@@ -308,12 +312,6 @@ secrets:
 
 	// Set up secrets
 	t.Setenv("SECRET_ONE", "value-one")
-	if err := os.WriteFile("/tmp/test-secret-two.txt", []byte("value-two"), 0600); err != nil {
-		t.Fatalf("failed to create test secret file: %v", err)
-	}
-	t.Cleanup(func() {
-		os.Remove("/tmp/test-secret-two.txt")
-	})
 
 	// Deploy
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -393,6 +391,13 @@ func TestSecret_DriverWithFile(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
 	project := helpers.ProjectName(t)
 
+	secretDir := t.TempDir()
+	secretPath := secretDir + "/test-driver-secret.txt"
+	secretContent := "driver-secret-value"
+	if err := os.WriteFile(secretPath, []byte(secretContent), 0600); err != nil {
+		t.Fatalf("failed to create test secret file: %v", err)
+	}
+
 	compose := `name: ` + project + `
 services:
   web:
@@ -402,22 +407,13 @@ services:
       - source: file_secret
 secrets:
   file_secret:
-    file: /tmp/test-driver-secret.txt
+    file: ` + secretPath + `
     driver: file
 `
 	dir, _ := helpers.WriteCompose(t, compose)
 
 	t.Cleanup(func() {
 		helpers.Comquad(t, dir, "down", "--name", project)
-	})
-
-	// Create the secret file
-	secretContent := "driver-secret-value"
-	if err := os.WriteFile("/tmp/test-driver-secret.txt", []byte(secretContent), 0600); err != nil {
-		t.Fatalf("failed to create test secret file: %v", err)
-	}
-	t.Cleanup(func() {
-		os.Remove("/tmp/test-driver-secret.txt")
 	})
 
 	// Deploy

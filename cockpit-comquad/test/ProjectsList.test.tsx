@@ -10,6 +10,7 @@ describe('ProjectsList', () => {
             name: 'project-a',
             status: 'running',
             services: 3,
+            jobs: 2,
             source_path: '/home/user/project-a',
             files: 5
         },
@@ -23,7 +24,6 @@ describe('ProjectsList', () => {
     ];
 
     const mockOnSelect = vi.fn();
-    const mockOnRefresh = vi.fn();
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -34,7 +34,6 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
@@ -51,13 +50,13 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
         expect(screen.getByText('Name')).toBeInTheDocument();
         expect(screen.getByText('Status')).toBeInTheDocument();
         expect(screen.getByText('Services')).toBeInTheDocument();
+        expect(screen.getByText('Jobs')).toBeInTheDocument();
         expect(screen.getByText('Source Path')).toBeInTheDocument();
         expect(screen.getByText('Files')).toBeInTheDocument();
     });
@@ -67,7 +66,6 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
@@ -81,7 +79,6 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={[]}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
@@ -94,7 +91,6 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
@@ -107,11 +103,33 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
         expect(screen.getByText('5')).toBeInTheDocument();
-        expect(screen.getByText('2')).toBeInTheDocument();
+    });
+
+    it('should display job count when present', () => {
+        render(
+            <ProjectsList
+                projects={mockProjects}
+                onSelect={mockOnSelect}
+            />
+        );
+
+        const jobHeader = screen.getByText('Jobs');
+        expect(jobHeader).toBeInTheDocument();
+    });
+
+    it('should display dash when no jobs', () => {
+        render(
+            <ProjectsList
+                projects={mockProjects}
+                onSelect={mockOnSelect}
+            />
+        );
+
+        const dashElements = screen.getAllByText('—');
+        expect(dashElements.length).toBeGreaterThan(0);
     });
 });

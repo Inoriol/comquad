@@ -6,6 +6,7 @@ describe('client', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mockCockpit.spawn.mockReset();
     });
 
     describe('listDirectory', () => {
@@ -24,11 +25,43 @@ describe('client', () => {
 
             expect(result).toEqual(['dir1', 'dir2']);
         });
+
+        it('should handle single entry', async () => {
+            mockCockpit.spawn.mockResolvedValueOnce('single-file\n');
+
+            const result = await client.listDirectory('/home/user');
+
+            expect(result).toEqual(['single-file']);
+        });
+
+        it('should handle empty directory', async () => {
+            mockCockpit.spawn.mockResolvedValueOnce('\n');
+
+            const result = await client.listDirectory('/home/user');
+
+            expect(result).toEqual([]);
+        });
     });
 
     describe('checkComposeFile', () => {
         it('should return true when compose.yaml exists', async () => {
             mockCockpit.spawn.mockResolvedValueOnce('compose.yaml\nother-file.txt\n');
+
+            const result = await client.checkComposeFile('/home/user/test');
+
+            expect(result).toBe(true);
+        });
+
+        it('should return true when compose.yml exists', async () => {
+            mockCockpit.spawn.mockResolvedValueOnce('compose.yml\nother-file.txt\n');
+
+            const result = await client.checkComposeFile('/home/user/test');
+
+            expect(result).toBe(true);
+        });
+
+        it('should return true when docker-compose.yaml exists', async () => {
+            mockCockpit.spawn.mockResolvedValueOnce('docker-compose.yaml\nother-file.txt\n');
 
             const result = await client.checkComposeFile('/home/user/test');
 
@@ -45,6 +78,14 @@ describe('client', () => {
 
         it('should return true when podman-compose.yaml exists', async () => {
             mockCockpit.spawn.mockResolvedValueOnce('podman-compose.yaml\nother-file.txt\n');
+
+            const result = await client.checkComposeFile('/home/user/test');
+
+            expect(result).toBe(true);
+        });
+
+        it('should return true when podman-compose.yml exists', async () => {
+            mockCockpit.spawn.mockResolvedValueOnce('podman-compose.yml\nother-file.txt\n');
 
             const result = await client.checkComposeFile('/home/user/test');
 

@@ -9,6 +9,9 @@ import (
 )
 
 func TestSetJSONMode(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
+
 	SetJSONMode(true)
 	if !IsJSONMode() {
 		t.Error("expected JSONMode to be true")
@@ -20,6 +23,9 @@ func TestSetJSONMode(t *testing.T) {
 }
 
 func TestPrintJSON(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
+
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
@@ -57,6 +63,9 @@ func TestPrintJSON(t *testing.T) {
 }
 
 func TestPrintError(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
+
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
@@ -90,8 +99,9 @@ func TestPrintError(t *testing.T) {
 }
 
 func TestFormatPS(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
 	SetJSONMode(true)
-	defer SetJSONMode(false)
 
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
@@ -129,6 +139,8 @@ func TestFormatPS(t *testing.T) {
 }
 
 func TestFormatPS_NotJSONMode(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
 	SetJSONMode(false)
 
 	err := FormatPS([]ContainerJSON{})
