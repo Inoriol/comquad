@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "private": true,
   "repository": "git@github.com:Inoriol/comquad.git",
-  "license": "MIT",
+  "license": "LGPL-2.1-or-later",
   "scripts": {
     "watch": "./build.js -w",
     "build": "./build.js",

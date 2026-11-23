@@ -30,6 +30,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fixed TypeScript test props mismatch in `cockpit-comquad/test/ProjectsList.test.tsx` (removed invalid `onRefresh` prop, added missing `jobs` field to mock data)
   - Expanded `cockpit-comquad/test/client.test.ts` coverage from 7 to 12 tests, adding edge cases for empty directories, single entries, and all compose file variants
 
+### Changed
+
+- **cockpit-comquad license changed to LGPL-2.1-or-later** — The cockpit-comquad plugin is now licensed under LGPL-2.1-or-later instead of MIT, reflecting its derivation from Cockpit starter kit and official plugins which are LGPL-2.1:
+  - Created `cockpit-comquad/LICENSE` with LGPL-2.1 license text
+  - Updated `cockpit-comquad/package.json` license field to `LGPL-2.1-or-later`
+  - Updated `cockpit-comquad/README.md` license section
+  - Updated root `README.md` with mixed license notice (comquad CLI: MIT, cockpit-comquad: LGPL-2.1-or-later)
+  - Updated `.goreleaser.yml` cockpit-comquad package license and added LICENSE file to package contents
+  - Updated `.github/workflows/release.yml` to copy `cockpit-comquad/LICENSE` instead of root LICENSE
+  - Added SPDX headers (`SPDX-License-Identifier: LGPL-2.1-or-later`, `SPDX-FileCopyrightText: 2026 Inoriol`) to all cockpit-comquad source files
+
 ## [0.5.4] - 2026-11-23
 
 ### Added

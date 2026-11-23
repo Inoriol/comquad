@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-FileCopyrightText: 2026 Inoriol
+
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Alert, Page, PageSection, Button } from '@patternfly/react-core';
 import { _ } from './i18n';

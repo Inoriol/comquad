@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-FileCopyrightText: 2026 Inoriol
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { Page, PageSection, Title, Button, Spinner } from '@patternfly/react-core';
 import { CubesIcon, SyncIcon } from '@patternfly/react-icons';

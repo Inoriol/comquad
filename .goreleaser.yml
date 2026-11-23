@@ -110,7 +110,7 @@ nfpms:
     homepage: https://github.com/Inoriol/comquad
     maintainer: Comquad Maintainers
     description: Cockpit UI plugin for comquad
-    license: MIT
+    license: LGPL-2.1-or-later
     formats:
       - deb
       - rpm
@@ -120,6 +120,11 @@ nfpms:
     contents:
       - src: ./cockpit-dist/
         dst: /usr/share/cockpit/comquad/
+      - src: ./cockpit-comquad/LICENSE
+        dst: /usr/share/doc/cockpit-comquad/copyright
+        file_info:
+          mode: 0644
+          mtime: "{{ .CommitDate }}"
     recommends:
       - cockpit
     overrides:

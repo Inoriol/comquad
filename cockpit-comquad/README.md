@@ -249,4 +249,4 @@ The plugin relies on comquad's `--json` output mode for all commands:
 
 ## License
 
-MIT
+LGPL-2.1-or-later

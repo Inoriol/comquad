@@ -36,7 +36,7 @@ jobs:
           cp cockpit-comquad/src/manifest.json cockpit-comquad-${VERSION}/
           cp cockpit-comquad/Makefile cockpit-comquad-${VERSION}/
           cp cockpit-comquad/README.md cockpit-comquad-${VERSION}/
-          cp LICENSE cockpit-comquad-${VERSION}/
+          cp cockpit-comquad/LICENSE cockpit-comquad-${VERSION}/
           tar -czf cockpit-comquad-${VERSION}.tar.gz cockpit-comquad-${VERSION}
           echo "TARBALL=cockpit-comquad-${VERSION}.tar.gz" >> $GITHUB_ENV
 

@@ -367,4 +367,5 @@ See [cockpit-comquad/README.md](./cockpit-comquad/README.md) for details.
 
 ## License
 
-MIT
+- **comquad CLI**: MIT
+- **cockpit-comquad**: LGPL-2.1-or-later (derived from Cockpit starter kit)

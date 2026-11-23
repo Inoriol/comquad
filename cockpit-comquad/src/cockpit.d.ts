@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-FileCopyrightText: 2026 Inoriol
+
 // Type declarations for Cockpit API
 declare const cockpit: {
     spawn: (args: string[], options?: {
