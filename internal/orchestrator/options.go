@@ -22,6 +22,7 @@ type DownOptions struct {
 type PullOptions struct {
 	PullStrategy string
 	DryRun       bool
+	NoDiff       bool
 	Services     []string
 }
 

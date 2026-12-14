@@ -8,6 +8,8 @@ import (
 	"github.com/Inoriol/comquad/internal/orchestrator"
 )
 
+var pullNoDiff bool
+
 var pullCmd = &cobra.Command{
 	Use:   "pull [service...]",
 	Short: "Pull images defined in compose.yaml without starting containers",
@@ -28,6 +30,7 @@ var pullCmd = &cobra.Command{
 		return o.Pull(orchestrator.PullOptions{
 			PullStrategy: "always",
 			DryRun:       dryRun,
+			NoDiff:       pullNoDiff,
 			Services:     args,
 		})
 	},
@@ -36,4 +39,5 @@ var pullCmd = &cobra.Command{
 func init() {
 	pullCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	pullCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without pulling anything")
+	pullCmd.Flags().BoolVar(&pullNoDiff, "no-diff", false, "Apply changes without showing a diff or asking for confirmation")
 }
