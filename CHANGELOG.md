@@ -13,13 +13,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Removed `-v` shorthand for `--verbose`** — use `--verbose` instead. In compose mode, `down -v` now removes volumes (docker-compose semantics).
 - **Provider mode scoping** — with `PODMAN_COMPOSE_PROVIDER=comquad` set, only compose-style invocations are rewritten; `comquad list`, `comquad --version` and other native commands work normally. The environment variable is now documented as an alternative to a `docker-compose`/`podman-compose` symlink or `compose_providers` in `containers.conf`.
 - **Unimplemented compose flags fail loudly** — `compose up --build`, `--force-recreate`, `--no-recreate`, `--remove-orphans`, `compose down --remove-orphans` and service-filter arguments on `up`/`build`/`pull` (including native `comquad pull web`) now return a clear "<flag> is not supported yet" error instead of being silently ignored.
+- **Non-interactive safety** — `up` with changes on a non-interactive stdin now fails with "re-run with --no-diff" instead of silently applying; `down` without `-y` fails with a clear message instead of reading EOF (TTY detection now uses x/term, so `/dev/null` and pipes are handled correctly).
+- **`down` error handling** — unit stop and network/volume removal failures are aggregated into a non-zero exit; a failed removal keeps the project registered so it can be retried.
+- **`exec` behavior** — SERVICE is required, the container command's own flags pass through untouched, TTY auto-detects from stdin, and the container command's exit code is propagated (no more exit 1 + usage dump).
+- **Stricter podman minimum enforced** — the version check requires 4.4 (matching the documented pseudo-quadlet fallback policy, previously 4.8 in code) and runs on every `up`/`pull`/`build`, not only the first deploy.
+- **Systemd calendar format** — cron schedules render as `Weekday *-*-* HH:MM:SS Timezone` (weekday first, timezone last) per systemd.time(7); `@daily`/`@hourly`/`@weekly`/`@monthly`/`@yearly` shorthands are supported; day-of-month + day-of-week combinations emit two `OnCalendar=` lines (cron OR semantics).
+- **Corrected Compose→Quadlet mappings** — `restart_policy.window` no longer produces `RuntimeMaxSec` (it killed healthy services); `max_attempts` emits `StartLimitBurst`/`StartLimitIntervalSec` in `[Unit]` (no longer disables rate limiting); `stop_grace_period` emits integer seconds (`StopTimeout=30`); multi-element `entrypoint` emits a JSON array; `Exec=`/`ExecStart` use systemd-compatible quoting; `security_opt` accepts both `:` and `=` separators and warns on unknown options; `cgroup` maps to `--cgroupns` and `cgroup_parent` to `Slice=`; `image:` with `build:` names the built image and skips the registry pull unit; `pull_policy` values are validated; `cpu_quota` uses the actual period (quota 25000/period 50000 → 50%); `memswap_limit` maps to the swap-only `MemorySwapMax`; `-1` ulimits use container-side `Ulimit=`; per-network aliases use `Network=<name>.network:alias=<a>`; configs mount read-only; anonymous volumes emit `Volume=/data`; jobs share the service mapping (resource limits, healthcheck, secrets, extensions now apply to jobs).
+- **Transpiler output is deterministic** — all map iterations are key-sorted and the unit slice is sorted by (type, name), so repeated transpiles are byte-identical (required for the diff-based workflow).
+- **INI serializer rejects newline injection** — values containing `\n`/`\r` (e.g. a compose env var like `"a\n[Service]\nExecStartPre=/bin/evil"`) are a hard error instead of injecting sections/directives; keys with `=` or brackets are rejected. Multi-line content must go through `Secret=` or files.
+- **INI parser handles user-edited units** — whitespace trimming, `#`/`;` comments, `\` line continuation, systemd `Key=` reset semantics, 1 MB line cap (was silently truncating at 64 KB).
+- **Project ownership by label** — unit files are attributed via the `com.comquad.project` label with the state file as fast path; a bare `cq-<project>-` prefix match remains only as a sibling-aware fallback, so projects `app` and `app-db` can no longer delete each other's units.
+- **`regenerate` preserves state it cannot rebuild** — AutoNS UID ranges, `SourcePath`, secrets and timers are carried over from a readable previous state; a corrupt `projects.json` is backed up to `projects.json.bak` and regeneration continues; projects with unit files but no podman resources are discovered.
+- **State file locking** — `RegisterProject`/`UnregisterProject` hold an exclusive `flock` and re-read the file, so concurrent CLI invocations no longer lose updates; a JSON `null` state file no longer panics.
+- **AutoNS UID allocation bounded** — ranges are allocated inside the `/etc/subuid` `containers` entry's pool with overlap detection and a clear error when exhausted; `check` also validates `/etc/subgid`.
+- **SELinux permissive mode handled** — volumes keep `:Z`/`:z` labels when SELinux is permissive, so switching to enforcing later doesn't break them; hyphenated project names get correct shared/private labels.
+- **Atomic writes with correct modes** — quadlet/baseline files are written 0644 (was 0600 from temp-file defaults, unreadable under `/etc`), runtime secrets and state stay 0600, writes are fsynced, and stale `.comquad-*.tmp` leftovers are cleaned.
+- **Project names sanitized** — the cwd basename is sanitized like docker-compose (lowercase, invalid characters → `-`), and global commands (`list`, `regenerate`, `check`) skip validation entirely.
+- **Stricter compose file resolution** — a non-existent `-f` path errors instead of silently deploying whatever is in the cwd; single-path `COMPOSE_FILE` is supported.
 
 ### Fixed
 
-- **`comquad compose build` panicked on every call** — duplicate `-f` shorthand registration (`fix/cli`).
+- **`comquad compose build` panicked on every call** — duplicate `-f` shorthand registration.
 - **`compose logs -f` failed with "flag needs an argument"** and `compose down -v` silently kept volumes — both now work as documented.
 - **Errors printed twice with usage dump** — errors are now reported exactly once, without usage text.
 - **`comquad run --json <bad job>` exited 0** — JSON errors now exit non-zero with the standard error envelope and error-code vocabulary (`COMMAND_FAILED`, `INVALID_ARGUMENT`, `NOT_FOUND`, `NOT_SUPPORTED`, `UNKNOWN`).
+- **Sibling projects deleted each other's units** — `up`/`down` of project `app` removed `cq-app-db-*` files (prefix-based ownership); regression tests cover the app/app-db scenario.
+- **Stale job timers never cleaned up** — a job removed from compose now removes its `.timer` file and baseline; the timer stops firing.
+- **Removals not rolled back on failed deploys** — removed files are restored with their old content and baseline when a later write in the same apply fails.
+- **`start -n proj` from another directory started job containers** — job names are persisted in the project state at deploy time and used by all commands.
+- **`list` showed jobs as services (`degraded`, `0 timers`)** — the persisted source directory is resolved to its compose file.
+- **`run --follow` followed every project unit** — it now follows only the job's service unit.
+- **`comquad run` ignored `-n`** — the dead `project-name` flag lookup is replaced with a real `-n/--name` flag; one success line instead of two contradictory ones.
+- **`exec web ls -l` failed on the unknown `-l` flag** — flag parsing stops at the first positional; piped stdin no longer requests a TTY.
+- **`pull web` silently pulled everything** — service filter arguments now error (see "fail loudly" above); `pull` shows the diff and asks for confirmation like `up` unless `--no-diff`.
+- **`logs` robustness** — array-valued journal fields no longer panic the parser; one 200 KB log line no longer kills the batch reader; `--tail` is validated; unmatched service names error; `logs -f --json` emits JSON lines; equal timestamps sort stably.
+- **Rollback and teardown hardening** — `rollbackDeploy` logs every failure and stops already-started units; `collectProjectFiles`/`copyPseudoQuadlets` failures roll back like all other deploy failures; AutoNS with an unreadable state fails loudly instead of reusing a live UID range.
+- **`ps` empty systemd columns with `container_name:`** — unit names are derived from the generated quadlet file via its `ContainerName=` directive.
+- **Environment secrets with unset variables** — a clear error names the missing variable instead of failing later in `podman secret create` with no hint.
+- **Transpiler no longer mutates its input** — a second `Transpile` on the same project produces identical output (previously secret units and `Secret=` directives vanished).
+- **x-extension merge collapse** — with any `x-container`/`x-systemd` block, repeated base keys (3 labels, 2 env vars, 4 ports) collapsed to the last one; only the overridden key is replaced now.
+- **Empty project name corruption** — `cq--` file names, `ContainerName=-web` and wrong default-network names are gone (single shared `unitPrefix` helper).
+- **Two projects sharing podman networks/volumes** — the loader now sets the compose project name, so `-p a` and `-p b` in one directory get separate resources.
+- **Cockpit Deploy page crashed when a path was typed** — PatternFly 6 `onChange` signature; the deploy view is wrapped in an error boundary.
+- **Cockpit translation loading broken for most locales** — the loader now uses `cockpit.language` (not `navigator.language` with malformed fallbacks), loads synchronously, and a single PO compiler handles escapes, multi-line strings, msgctxt and fuzzy entries (the duplicate `po/compile.py` compiler was removed).
+- **Cockpit showed `[object Object]` for CLI failures** — spawn rejections now surface the CLI's JSON error envelope message.
+- **Cockpit showed literal `${action}`** — per-action error and confirmation strings with `${name}` inside the sentence so translators control word order.
+
+### Security
+
+- **INI newline injection** — see Changed above; this closes a unit-file injection vector through compose environment values.
+
+### Added
+
+- **Shell completions** — `comquad completion` is now documented; deployed project names complete for `list`, service/job names for `start`, `stop`, `restart`, `logs`, `exec`, `edit`, `view`, `pull`.
+- **`TranspileWithWarnings` API** — the library returns collected warnings to callers without breaking the existing `Transpile` signature; fatal warnings raised during the opinionated transforms now fail the transpile.
+- **`--pull` applies to builds** — the strategy is mapped onto `.build` units' `Pull=` directive (podman >= 5.2) in addition to `.image` units' `Policy=`.
 
 ### Added
 
