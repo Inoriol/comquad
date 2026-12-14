@@ -6,6 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/Inoriol/comquad/internal/orchestrator"
+	"github.com/Inoriol/comquad/internal/output"
 )
 
 var composeUpDetach bool
@@ -21,7 +22,7 @@ var composeUpPull string
 func rejectUnsupportedFlags(cmd *cobra.Command, names ...string) error {
 	for _, name := range names {
 		if f := cmd.Flags().Lookup(name); f != nil && f.Changed {
-			return fmt.Errorf("--%s is not supported yet", name)
+			return output.NewError(output.CodeNotSupported, fmt.Sprintf("--%s is not supported yet", name))
 		}
 	}
 	return nil

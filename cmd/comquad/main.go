@@ -24,6 +24,8 @@ var rootCmd = &cobra.Command{
 	Use:              "comquad",
 	Short:            "comquad is a developer-friendly CLI for deploying Podman Quadlets.",
 	TraverseChildren: true,
+	SilenceUsage:     true,
+	SilenceErrors:    true,
 	PersistentPreRun: func(cmd *cobra.Command, args []string) {
 		logger.SetQuiet(quiet)
 		logger.SetVerbose(verbose)
@@ -89,7 +91,8 @@ func main() {
 
 	if err := rootCmd.Execute(); err != nil {
 		if output.IsJSONMode() {
-			output.PrintError("COMMAND_FAILED", err.Error())
+			code, message := output.ErrorForEnvelope(err)
+			output.PrintError(code, message)
 		} else {
 			fmt.Fprintln(os.Stderr, err)
 		}

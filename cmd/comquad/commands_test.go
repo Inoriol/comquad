@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/Inoriol/comquad/internal/output"
 )
 
 // buildTestRoot returns the fully built command tree for testing.
@@ -128,6 +131,59 @@ func TestUnsupportedFlagsFailLoudly(t *testing.T) {
 				t.Errorf("expected 'not supported yet' error for %v, got: %v", args, err)
 			}
 		})
+	}
+}
+
+// TestErrorPrintedOnceNoUsage asserts CLI-12: root command errors are
+// reported exactly once (by main) and without a usage dump.
+func TestErrorPrintedOnceNoUsage(t *testing.T) {
+	resetHelpFlags()
+	root := buildTestRoot()
+	var stdout, stderr bytes.Buffer
+	root.SetOut(&stdout)
+	root.SetErr(&stderr)
+	root.SetArgs([]string{"pull", "web"})
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("expected an error for unsupported service arguments")
+	}
+	if strings.Contains(stdout.String(), "Usage:") {
+		t.Errorf("usage printed on stdout:\n%s", stdout.String())
+	}
+	if strings.Contains(stderr.String(), "Usage:") {
+		t.Errorf("usage printed on stderr:\n%s", stderr.String())
+	}
+	if strings.Contains(stdout.String(), "not supported yet") || strings.Contains(stderr.String(), "not supported yet") {
+		t.Errorf("error message printed by cobra (should only come from main):\nstdout=%s\nstderr=%s",
+			stdout.String(), stderr.String())
+	}
+}
+
+// TestJSONErrorReturnsNonNil asserts CLI-11/D9: in JSON mode a failed command
+// still returns an error so main prints the envelope and exits non-zero.
+func TestJSONErrorReturnsNonNil(t *testing.T) {
+	jsonOutput = true
+	defer func() { jsonOutput = false }()
+	resetHelpFlags()
+	root := buildTestRoot()
+	root.SetArgs([]string{"run", "definitely-not-a-job"})
+	err := root.Execute()
+	if err == nil {
+		t.Error("expected error from 'run <unknown job>' so main exits non-zero")
+	}
+}
+
+// TestErrorForEnvelope covers the D9 coded-error mapping.
+func TestErrorForEnvelope(t *testing.T) {
+	plain := fmt.Errorf("boom")
+	code, msg := output.ErrorForEnvelope(plain)
+	if code != output.CodeCommandFailed || msg != "boom" {
+		t.Errorf("plain error mapped to %q/%q, want COMMAND_FAILED/boom", code, msg)
+	}
+	coded := output.NewError(output.CodeNotFound, "job not found")
+	code, msg = output.ErrorForEnvelope(coded)
+	if code != output.CodeNotFound || msg != "job not found" {
+		t.Errorf("coded error mapped to %q/%q, want NOT_FOUND/'job not found'", code, msg)
 	}
 }
 

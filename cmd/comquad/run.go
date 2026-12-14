@@ -43,9 +43,6 @@ Examples:
 		}
 
 		if err := orch.Run(runOpts); err != nil {
-			if output.IsJSONMode() {
-				return output.PrintError("run_failed", err.Error())
-			}
 			return err
 		}
 
