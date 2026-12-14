@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/Inoriol/comquad/internal/orchestrator"
@@ -14,6 +16,9 @@ var pullCmd = &cobra.Command{
   comquad pull --dry-run                     # Preview without pulling
   comquad pull -n my-project                 # Override project name`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if len(args) > 0 {
+			return fmt.Errorf("service arguments are not supported yet")
+		}
 		o, err := orchestrator.NewOrchestrator(projectName)
 		if err != nil {
 			return err

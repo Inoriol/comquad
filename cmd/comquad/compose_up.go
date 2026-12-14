@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/Inoriol/comquad/internal/orchestrator"
@@ -14,6 +16,17 @@ var composeUpNoRecreate bool
 var composeUpRemoveOrphans bool
 var composeUpPull string
 
+// rejectUnsupportedFlags returns a clear error (D6) for compose flags that are
+// accepted for docker-compose compatibility but not implemented yet.
+func rejectUnsupportedFlags(cmd *cobra.Command, names ...string) error {
+	for _, name := range names {
+		if f := cmd.Flags().Lookup(name); f != nil && f.Changed {
+			return fmt.Errorf("--%s is not supported yet", name)
+		}
+	}
+	return nil
+}
+
 var composeUpCmd = &cobra.Command{
 	Use:   "up [service...]",
 	Short: "Create and start containers",
@@ -22,6 +35,13 @@ var composeUpCmd = &cobra.Command{
 Without -d, attaches to container logs (like docker compose up).
 With -d, starts containers in background and returns to shell.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := rejectUnsupportedFlags(cmd,
+			"build", "force-recreate", "no-recreate", "remove-orphans"); err != nil {
+			return err
+		}
+		if len(args) > 0 {
+			return fmt.Errorf("service arguments are not supported yet")
+		}
 		o, err := orchestrator.NewOrchestrator(resolveComposeProjectName())
 		if err != nil {
 			return err

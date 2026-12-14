@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/Inoriol/comquad/internal/orchestrator"
@@ -13,6 +15,9 @@ var composeBuildCmd = &cobra.Command{
 	Use:   "build [service...]",
 	Short: "Build or rebuild services",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if len(args) > 0 {
+			return fmt.Errorf("service arguments are not supported yet")
+		}
 		o, err := orchestrator.NewOrchestrator(resolveComposeProjectName())
 		if err != nil {
 			return err

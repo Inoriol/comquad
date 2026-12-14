@@ -16,6 +16,9 @@ var composeDownCmd = &cobra.Command{
 
 By default, named volumes are not removed. Use -v or --volumes to remove them.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := rejectUnsupportedFlags(cmd, "remove-orphans"); err != nil {
+			return err
+		}
 		o, err := orchestrator.NewOrchestrator(resolveComposeProjectName())
 		if err != nil {
 			return err

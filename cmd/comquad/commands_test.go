@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -81,6 +82,38 @@ func TestComposeBuildHelpHasFollow(t *testing.T) {
 	}
 	if build.Flags().ShorthandLookup("f") == nil {
 		t.Error("compose build should keep the -f shorthand for --follow")
+	}
+}
+
+// TestUnsupportedFlagsFailLoudly asserts D6: flags accepted for
+// docker-compose compatibility but not implemented must error, not
+// silently no-op.
+func TestUnsupportedFlagsFailLoudly(t *testing.T) {
+	cases := [][]string{
+		{"compose", "up", "--build"},
+		{"compose", "up", "--force-recreate"},
+		{"compose", "up", "--no-recreate"},
+		{"compose", "up", "--remove-orphans"},
+		{"compose", "up", "web"},
+		{"compose", "down", "--remove-orphans"},
+		{"compose", "build", "web"},
+		{"compose", "pull", "web"},
+		{"pull", "web"},
+	}
+	for _, args := range cases {
+		args := args
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			verbose, jsonOutput, quiet, projectName = false, false, false, ""
+			root := buildTestRoot()
+			root.SetArgs(args)
+			err := root.Execute()
+			if err == nil {
+				t.Fatalf("expected error for %v, got nil", args)
+			}
+			if !strings.Contains(err.Error(), "not supported yet") {
+				t.Errorf("expected 'not supported yet' error for %v, got: %v", args, err)
+			}
+		})
 	}
 }
 
