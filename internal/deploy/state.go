@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"sort"
 	"sync"
+	"syscall"
 )
 
 // ResourceInfo tracks Podman resources for a managed project
@@ -60,8 +61,17 @@ func NewStateManager() (*StateManager, error) {
 			return nil, err
 		}
 	}
+	sm.normalizeProjects()
 
 	return sm, nil
+}
+
+// normalizeProjects guards against a JSON `null` state file, which leaves
+// the Projects map nil and would panic on the next write.
+func (sm *StateManager) normalizeProjects() {
+	if sm.Projects == nil {
+		sm.Projects = make(map[string]ProjectState)
+	}
 }
 
 // stateFilePath resolves the projects.json path from XDG_STATE_HOME.
@@ -84,7 +94,47 @@ func (sm *StateManager) load() error {
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal(data, &sm.Projects)
+	if err := json.Unmarshal(data, &sm.Projects); err != nil {
+		return err
+	}
+	sm.normalizeProjects()
+	return nil
+}
+
+// withLock runs fn while holding an exclusive flock on a lock file next to
+// the state file, and re-reads the state from disk first so the
+// load-modify-save cycle is atomic across processes (INT-5).
+func (sm *StateManager) withLock(fn func() error) error {
+	sm.mu.Lock()
+	defer sm.mu.Unlock()
+
+	if err := os.MkdirAll(filepath.Dir(sm.StateFilePath), 0700); err != nil {
+		return err
+	}
+
+	lockPath := sm.StateFilePath + ".lock"
+	lockFile, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return err
+	}
+	defer lockFile.Close()
+
+	if err := syscall.Flock(int(lockFile.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	defer func() { _ = syscall.Flock(int(lockFile.Fd()), syscall.LOCK_UN) }()
+
+	// Re-read: another process may have modified the file since this
+	// manager was created.
+	sm.Projects = make(map[string]ProjectState)
+	if err := sm.load(); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	if err := fn(); err != nil {
+		return err
+	}
+	return sm.save()
 }
 
 func (sm *StateManager) Save() error {
@@ -137,19 +187,17 @@ func (sm *StateManager) save() error {
 }
 
 func (sm *StateManager) RegisterProject(project ProjectState) error {
-	sm.mu.Lock()
-	defer sm.mu.Unlock()
-
-	sm.Projects[project.ProjectName] = project
-	return sm.save()
+	return sm.withLock(func() error {
+		sm.Projects[project.ProjectName] = project
+		return nil
+	})
 }
 
 func (sm *StateManager) UnregisterProject(projectName string) error {
-	sm.mu.Lock()
-	defer sm.mu.Unlock()
-
-	delete(sm.Projects, projectName)
-	return sm.save()
+	return sm.withLock(func() error {
+		delete(sm.Projects, projectName)
+		return nil
+	})
 }
 
 // GetProject returns the state for the named project and whether it exists.
