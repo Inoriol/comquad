@@ -1,6 +1,7 @@
 package mapper
 
 import (
+	"strings"
 	"testing"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
@@ -241,4 +242,101 @@ func TestService_RestartOnFailureN(t *testing.T) {
 	}
 	unitDirs := RestartUnitDirectives(svc, c2qtypes.DefaultConfig())
 	assertDirective(t, unitDirs, "StartLimitBurst", "3")
+}
+
+// MAP-20: cpu_quota/period → percentage using the actual period.
+func TestService_CPUQuotaWithPeriod(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+		CPUQuota:  25000,
+		CPUPeriod: 50000,
+	}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "CPUQuota", "50%")
+}
+
+// MAP-20: small quota values never produce 0%.
+func TestService_CPUQuotaNeverZero(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{CPUQuota: 500}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "CPUQuota", "1%")
+}
+
+// MAP-20: memswap_limit is memory+swap in compose; MemorySwapMax is swap only.
+func TestService_MemSwapLimit(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+		MemLimit:     536870912,
+		MemSwapLimit: 1073741824,
+	}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "MemorySwapMax", "536870912")
+}
+
+func TestService_MemSwapLimit_Unlimited(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+		MemSwapLimit: -1,
+	}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "MemorySwapMax", "infinity")
+}
+
+// MAP-20: mem_limit and deploy limits conflict → deploy wins with a
+// warning, no duplicate MemoryMax.
+func TestService_MemLimitConflict(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web",
+		ContainerSpec: types.ContainerSpec{MemLimit: 536870912},
+		Deploy: &types.DeployConfig{Resources: types.Resources{
+			Limits: &types.Resource{MemoryBytes: 1073741824},
+		}},
+	}
+	cfg := c2qtypes.DefaultConfig()
+	dirs := Service(svc, cfg)
+	count := 0
+	for _, d := range dirs {
+		if d.Key == "MemoryMax" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Errorf("expected exactly 1 MemoryMax, got %d", count)
+	}
+	assertDirective(t, dirs, "MemoryMax", "1073741824")
+	found := false
+	for _, w := range cfg.Warnings {
+		if strings.Contains(w.Message, "conflicts") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected a conflict warning")
+	}
+}
+
+// MAP-20: -1 ulimits use the container-side Ulimit= directive; unknown
+// names warn.
+func TestService_Ulimits_Negative(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+		Ulimits: map[string]*types.UlimitsConfig{"nofile": {Single: -1}},
+	}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "Ulimit", "nofile=-1:-1")
+	if hasDirective(dirs, "LimitNOFILE", "-1:-1") {
+		t.Error("systemd LimitNOFILE should not receive -1:-1")
+	}
+}
+
+func TestService_Ulimits_UnknownNameWarns(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+		Ulimits: map[string]*types.UlimitsConfig{"bogus": {Single: 100}},
+	}}
+	cfg := c2qtypes.DefaultConfig()
+	Service(svc, cfg)
+	found := false
+	for _, w := range cfg.Warnings {
+		if strings.Contains(w.Message, "unknown ulimit") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("unknown ulimit name must warn")
+	}
 }
