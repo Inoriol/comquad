@@ -97,15 +97,23 @@ func buildFromLine(image string, platform []byte, stage []byte) []byte {
 }
 
 func normalizeImage(image string) string {
+	// MAP-23: names with unresolved variables are left untouched (the
+	// registry is unknown until interpolation runs).
+	if strings.Contains(image, "$") {
+		return image
+	}
 	if strings.Contains(image, "/") {
 		parts := strings.SplitN(image, "/", 2)
 		first := parts[0]
-		if first == "docker.io" {
+		if first == "docker.io" || first == "localhost" {
 			return image
 		}
 		if strings.Contains(first, ".") || isRegistryWithPort(first) {
 			return image
 		}
+		// The first path component is a registry namespace (e.g.
+		// localhost/foo already handled), not docker.io/library — but a
+		// bare two-part name like "myorg/api" is a docker.io namespace.
 		return "docker.io/" + image
 	}
 	return "docker.io/library/" + image
