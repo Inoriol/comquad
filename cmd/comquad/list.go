@@ -14,14 +14,14 @@ var listCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if len(args) > 0 {
 			projectName = args[0]
-			o, err := orchestrator.NewOrchestrator(projectName)
+			o, err := orchestrator.NewInspectionOrchestrator(projectName)
 			if err != nil {
 				return err
 			}
 			return o.View("")
 		}
 
-		o, err := orchestrator.NewOrchestrator(projectName)
+		o, err := orchestrator.NewInspectionOrchestrator(projectName)
 		if err != nil {
 			return err
 		}

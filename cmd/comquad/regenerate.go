@@ -19,7 +19,7 @@ var regenerateCmd = &cobra.Command{
 		if !force {
 			return fmt.Errorf("regenerate requires --force to overwrite existing state")
 		}
-		o, err := orchestrator.NewOrchestrator(projectName)
+		o, err := orchestrator.NewInspectionOrchestrator(projectName)
 		if err != nil {
 			return err
 		}

@@ -58,11 +58,33 @@ func NewOrchestrator(projectName string) (*Orchestrator, error) {
 	}
 
 	if projectName == "" {
-		projectName = filepath.Base(cwd)
+		// Sanitize the cwd basename like docker-compose instead of failing
+		// on directories with dots or spaces (CLI-15).
+		projectName = sanitizeProjectName(filepath.Base(cwd))
 	}
 
 	if err := validateProjectName(projectName); err != nil {
 		return nil, err
+	}
+
+	return newOrchestratorRaw(projectName)
+}
+
+// NewInspectionOrchestrator builds an orchestrator for commands that do not
+// operate on a specific project (list, regenerate, check, completion); no
+// project name validation (CLI-15).
+func NewInspectionOrchestrator(projectName string) (*Orchestrator, error) {
+	return newOrchestratorRaw(projectName)
+}
+
+func newOrchestratorRaw(projectName string) (*Orchestrator, error) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get working directory: %w", err)
+	}
+
+	if projectName == "" {
+		projectName = sanitizeProjectName(filepath.Base(cwd))
 	}
 
 	return &Orchestrator{
@@ -441,6 +463,21 @@ func validateProjectName(name string) error {
 		}
 	}
 	return nil
+}
+
+// sanitizeProjectName converts a directory basename to a compose-style
+// project name: lowercased, invalid characters replaced with '-' (CLI-15).
+func sanitizeProjectName(name string) string {
+	name = strings.ToLower(name)
+	var b strings.Builder
+	for _, r := range name {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '_' {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('-')
+		}
+	}
+	return strings.Trim(b.String(), "-")
 }
 
 // resolveComposeFile resolves the compose file: an explicit -f path, then
