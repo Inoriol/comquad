@@ -80,7 +80,7 @@ func TestTimers_WithTimezone(t *testing.T) {
 	if timerSec == nil {
 		t.Fatal("expected [Timer] section")
 	}
-	assertDirective(t, timerSec.Directives, "OnCalendar", "Europe/Paris *-*-* 00:00:00")
+	assertDirective(t, timerSec.Directives, "OnCalendar", "*-*-* 00:00:00 Europe/Paris") // D11: timezone last
 }
 
 func TestTimers_WithMissedFires(t *testing.T) {

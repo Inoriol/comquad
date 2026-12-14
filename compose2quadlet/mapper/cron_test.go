@@ -43,12 +43,12 @@ func TestCronToSystemdCalendar_Basic(t *testing.T) {
 		{
 			name:     "weekdays at 9am",
 			cron:     "0 9 * * 1-5",
-			expected: "*-*-* Mon..Fri 09:00:00",
+			expected: "Mon..Fri *-*-* 09:00:00", // D11: weekday first
 		},
 		{
 			name:     "sundays at noon",
 			cron:     "0 12 * * 0",
-			expected: "*-*-* Sun 12:00:00",
+			expected: "Sun *-*-* 12:00:00", // D11: weekday first
 		},
 		{
 			name:     "first day of month",
@@ -83,7 +83,7 @@ func TestCronToSystemdCalendar_Basic(t *testing.T) {
 		{
 			name:     "day of week names",
 			cron:     "0 0 * * mon,wed,fri",
-			expected: "*-*-* Mon,Wed,Fri 00:00:00",
+			expected: "Mon,Wed,Fri *-*-* 00:00:00", // D11: weekday first
 		},
 		{
 			name:     "complex expression",
@@ -162,7 +162,10 @@ func TestConvertMonth(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			result := convertMonth(tt.input)
+			result, err := convertMonth(tt.input)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
 			if result != tt.expected {
 				t.Errorf("expected %q, got %q", tt.expected, result)
 			}
@@ -214,7 +217,10 @@ func TestConvertField(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := convertField(tt.field, tt.min, tt.max)
+			result, err := convertField(tt.field, tt.min, tt.max)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
 			if result != tt.expected {
 				t.Errorf("expected %q, got %q", tt.expected, result)
 			}
