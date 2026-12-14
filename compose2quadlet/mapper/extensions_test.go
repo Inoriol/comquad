@@ -500,3 +500,30 @@ func TestServiceExtensions_OverrideBehavior(t *testing.T) {
 		t.Fatalf("expected MemoryMax=1G (from x-extension), got %s", memoryMaxValues[0])
 	}
 }
+
+// MAP-29: extension values convert with an explicit type switch; nil,
+// nested maps and newline values are rejected with a warning, never
+// rendered as "<nil>" or "%v".
+func TestFormatExtensionValue(t *testing.T) {
+	if got, ok := formatExtensionValue(nil); ok {
+		t.Errorf("nil should be rejected, got %v", got)
+	}
+	if got, ok := formatExtensionValue(map[string]interface{}{"a": "b"}); ok {
+		t.Errorf("nested map should be rejected, got %v", got)
+	}
+	if got, ok := formatExtensionValue("multi\nline"); ok {
+		t.Errorf("newline value should be rejected, got %v", got)
+	}
+	if got, ok := formatExtensionValue(uint(42)); !ok || got[0] != "42" {
+		t.Errorf("uint = %v (ok=%v), want 42", got, ok)
+	}
+	if got, ok := formatExtensionValue(3.5); !ok || got[0] != "3.5" {
+		t.Errorf("float = %v (ok=%v), want 3.5", got, ok)
+	}
+	if got, ok := formatExtensionValue(true); !ok || got[0] != "true" {
+		t.Errorf("bool = %v (ok=%v), want true", got, ok)
+	}
+	if got, ok := formatExtensionValue([]interface{}{"a", "b"}); !ok || len(got) != 2 {
+		t.Errorf("list = %v (ok=%v), want 2 items", got, ok)
+	}
+}
