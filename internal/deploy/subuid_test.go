@@ -3,6 +3,7 @@ package deploy
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -124,7 +125,10 @@ func TestAllocateStackRange(t *testing.T) {
 	regStart := RegistryStart(entries)
 
 	t.Run("first allocation", func(t *testing.T) {
-		base := AllocateStackRange(entries, nil)
+		base, err := AllocateStackRange(entries, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if base != regStart {
 			t.Errorf("expected %d, got %d", regStart, base)
 		}
@@ -132,7 +136,10 @@ func TestAllocateStackRange(t *testing.T) {
 
 	t.Run("second allocation skips used", func(t *testing.T) {
 		usedBases := []int{regStart}
-		base := AllocateStackRange(entries, usedBases)
+		base, err := AllocateStackRange(entries, usedBases)
+		if err != nil {
+			t.Fatal(err)
+		}
 		expected := regStart + AutoNSRangeSize
 		if base != expected {
 			t.Errorf("expected %d, got %d", expected, base)
@@ -141,12 +148,62 @@ func TestAllocateStackRange(t *testing.T) {
 
 	t.Run("skips gaps", func(t *testing.T) {
 		usedBases := []int{regStart, regStart + AutoNSRangeSize*2}
-		base := AllocateStackRange(entries, usedBases)
+		base, err := AllocateStackRange(entries, usedBases)
+		if err != nil {
+			t.Fatal(err)
+		}
 		expected := regStart + AutoNSRangeSize
 		if base != expected {
 			t.Errorf("expected %d (first gap), got %d", expected, base)
 		}
 	})
+}
+
+// INT-6: allocation must stay inside the containers entry's pool bounds.
+func TestAllocateStackRange_WithinContainersPool(t *testing.T) {
+	// containers:10000000:6553600 (the documented AutoNS setup)
+	entries := []SubuidEntry{
+		{Name: "root", Start: 0, Size: 1000},
+		{Name: "containers", Start: 10000000, Size: 6553600},
+	}
+
+	base, err := AllocateStackRange(entries, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if base < 10000000 || base+AutoNSRangeSize > 10000000+6553600 {
+		t.Errorf("base %d outside containers pool [10000000, %d)", base, 10000000+6553600)
+	}
+
+	// Allocating the same base twice must not overlap.
+	base2, err := AllocateStackRange(entries, []int{base})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if base2 == base {
+		t.Errorf("second allocation reused base %d", base)
+	}
+	if base2 < base+AutoNSRangeSize {
+		t.Errorf("second allocation %d overlaps first [%d, %d)", base2, base, base+AutoNSRangeSize)
+	}
+}
+
+// INT-6: exhausting the pool must fail with a clear error.
+func TestAllocateStackRange_Exhausted(t *testing.T) {
+	entries := []SubuidEntry{
+		{Name: "containers", Start: 0, Size: AutoNSRangeSize}, // exactly one slot
+	}
+	base, err := AllocateStackRange(entries, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = AllocateStackRange(entries, []int{base})
+	if err == nil {
+		t.Fatal("expected exhaustion error")
+	}
+	if !strings.Contains(err.Error(), "exhausted") {
+		t.Errorf("unexpected error: %v", err)
+	}
 }
 
 func TestValidateContainersEntryFile(t *testing.T) {

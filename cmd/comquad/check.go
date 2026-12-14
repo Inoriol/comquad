@@ -92,6 +92,12 @@ var checkCmd = &cobra.Command{
 						}
 					}
 				}
+				gidEntries, err := deploy.ParseSubgid()
+				if err != nil {
+					warnings = append(warnings, "AutoNS: failed to parse /etc/subgid: "+err.Error())
+				} else if deploy.FindContainersEntry(gidEntries) == nil {
+					warnings = append(warnings, "AutoNS: /etc/subgid missing 'containers' entry (required for AutoNS)")
+				}
 			}
 		}
 

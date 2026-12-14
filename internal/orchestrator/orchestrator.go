@@ -171,7 +171,10 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 		if stateErr == nil {
 			usedBases = deploy.CollectUsedBases(stateMgr.ListProjects())
 		}
-		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
+		stackBase, err := deploy.AllocateStackRange(subuidEntries, usedBases)
+		if err != nil {
+			return err
+		}
 
 		composeProject, err := o.loadComposeProject(composeFile)
 		if err != nil {
@@ -502,7 +505,10 @@ func (o *Orchestrator) Build(upOpts UpOptions) error {
 		if stateErr == nil {
 			usedBases = deploy.CollectUsedBases(stateMgr.ListProjects())
 		}
-		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
+		stackBase, err := deploy.AllocateStackRange(subuidEntries, usedBases)
+		if err != nil {
+			return err
+		}
 
 		composeProject, err := o.loadComposeProject(composeFile)
 		if err != nil {

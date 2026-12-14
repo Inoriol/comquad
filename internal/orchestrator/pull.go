@@ -101,7 +101,10 @@ func (o *Orchestrator) Pull(pullOpts PullOptions) error {
 		if stateErr == nil {
 			usedBases = deploy.CollectUsedBases(stateMgr.ListProjects())
 		}
-		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
+		stackBase, err := deploy.AllocateStackRange(subuidEntries, usedBases)
+		if err != nil {
+			return err
+		}
 
 		composeProject, err := o.loadComposeProject(composeFile)
 		if err != nil {
