@@ -111,7 +111,9 @@ func TestService_Restart_OnFailureWithCount(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", Restart: "on-failure:3"}
 	dirs := Service(svc, c2qtypes.DefaultConfig())
 	assertDirective(t, dirs, "Restart", "on-failure")
-	assertDirective(t, dirs, "StartLimitBurst", "3")
+	// MAP-5: StartLimitBurst belongs in [Unit].
+	unitDirs := RestartUnitDirectives(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, unitDirs, "StartLimitBurst", "3")
 }
 
 func TestService_Restart_UnlessStopped(t *testing.T) {
@@ -143,8 +145,15 @@ func TestService_DeployRestart(t *testing.T) {
 	dirs := Service(svc, c2qtypes.DefaultConfig())
 	assertDirective(t, dirs, "Restart", "on-failure")
 	assertDirective(t, dirs, "RestartSec", "10")
-	assertDirective(t, dirs, "StartLimitBurst", "5")
-	assertDirective(t, dirs, "RuntimeMaxSec", "600")
+	// MAP-4: window is not mapped to RuntimeMaxSec (it would kill a healthy
+	// service periodically).
+	if hasDirective(dirs, "RuntimeMaxSec", "600") {
+		t.Error("window must not produce RuntimeMaxSec")
+	}
+	// MAP-5: rate limiting belongs in [Unit].
+	unitDirs := RestartUnitDirectives(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, unitDirs, "StartLimitBurst", "5")
+	assertDirective(t, unitDirs, "StartLimitIntervalSec", "600")
 }
 
 func TestService_DeployResources(t *testing.T) {
@@ -192,4 +201,34 @@ func TestService_Noop(t *testing.T) {
 	if len(dirs) > 0 {
 		t.Fatalf("expected no directives for empty service, got %v", dirs)
 	}
+}
+
+// MAP-6: restart_policy without condition defaults to "any", and the
+// top-level restart: value is honoured when the policy has no condition.
+func TestService_DeployRestart_NoCondition(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", Deploy: &types.DeployConfig{
+		RestartPolicy: &types.RestartPolicy{},
+	}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "Restart", "always")
+}
+
+func TestService_DeployRestart_NoConditionHonoursTopLevelRestart(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", Restart: "on-failure", Deploy: &types.DeployConfig{
+		RestartPolicy: &types.RestartPolicy{},
+	}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "Restart", "on-failure")
+}
+
+// MAP-5: restart: on-failure:N emits StartLimitBurst in [Unit].
+func TestService_RestartOnFailureN(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", Restart: "on-failure:3"}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "Restart", "on-failure")
+	if hasDirective(dirs, "StartLimitBurst", "3") {
+		t.Error("StartLimitBurst must not be in [Service]")
+	}
+	unitDirs := RestartUnitDirectives(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, unitDirs, "StartLimitBurst", "3")
 }

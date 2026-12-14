@@ -140,15 +140,19 @@ func blkio(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
 }
 
 func restart(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
-	var dirs []c2qtypes.Directive
-
 	if svc.Deploy != nil && svc.Deploy.RestartPolicy != nil {
-		dirs = append(dirs, deployRestart(svc.Deploy.RestartPolicy)...)
-	} else if restartDirective(svc.Restart) {
-		dirs = append(dirs, resolveRestart(svc.Restart)...)
+		rp := svc.Deploy.RestartPolicy
+		// MAP-6: restart_policy without a condition defaults to "any", but
+		// the top-level restart: value is honoured when present.
+		if rp.Condition == "" && restartDirective(svc.Restart) {
+			return resolveRestart(svc.Restart)
+		}
+		return deployRestart(rp, cfg)
 	}
-
-	return dirs
+	if restartDirective(svc.Restart) {
+		return resolveRestart(svc.Restart)
+	}
+	return nil
 }
 
 func restartDirective(restart string) bool {
@@ -166,39 +170,75 @@ func resolveRestart(restart string) []c2qtypes.Directive {
 		dirs = append(dirs, c2qtypes.Directive{Key: "Restart", Values: []string{"on-failure"}})
 	case strings.HasPrefix(restart, "on-failure:"):
 		dirs = append(dirs, c2qtypes.Directive{Key: "Restart", Values: []string{"on-failure"}})
-		if n := strings.TrimPrefix(restart, "on-failure:"); n != "" {
-			dirs = append(dirs, c2qtypes.Directive{Key: "StartLimitBurst", Values: []string{n}})
-		}
+		// MAP-5: the burst limit goes to [Unit] via RestartUnitDirectives.
 	default:
 		return nil
 	}
 	return dirs
 }
 
-func deployRestart(rp *types.RestartPolicy) []c2qtypes.Directive {
+func deployRestart(rp *types.RestartPolicy, cfg *c2qtypes.Config) []c2qtypes.Directive {
 	var dirs []c2qtypes.Directive
 
 	switch rp.Condition {
-	case "any", "always":
+	case "", "any", "always":
+		// Compose defaults to condition "any" when unset (MAP-6).
 		dirs = append(dirs, c2qtypes.Directive{Key: "Restart", Values: []string{"always"}})
 	case "on-failure":
 		dirs = append(dirs, c2qtypes.Directive{Key: "Restart", Values: []string{"on-failure"}})
 	case "none", "no":
 		dirs = append(dirs, c2qtypes.Directive{Key: "Restart", Values: []string{"no"}})
 	default:
+		if cfg != nil {
+			cfg.Warn(c2qtypes.Warning{
+				Level:   c2qtypes.WarningSkipped,
+				Field:   "deploy.restart_policy.condition",
+				Message: fmt.Sprintf("unknown restart condition %q, no Restart= directive emitted", rp.Condition),
+			})
+		}
 		return nil
 	}
 	if rp.Delay != nil {
 		secs := max(1, int(math.Round(float64(*rp.Delay)/1e9)))
 		dirs = append(dirs, c2qtypes.Directive{Key: "RestartSec", Values: []string{strconv.Itoa(secs)}})
 	}
-	if rp.MaxAttempts != nil && *rp.MaxAttempts > 0 {
-		dirs = append(dirs, c2qtypes.Directive{Key: "StartLimitBurst", Values: []string{strconv.FormatUint(*rp.MaxAttempts, 10)}})
-		dirs = append(dirs, c2qtypes.Directive{Key: "StartLimitIntervalSec", Values: []string{"0"}})
+	// MAP-4: restart_policy.window decides whether a restart counts as
+	// successful — it has no RuntimeMaxSec equivalent, which would kill a
+	// healthy service periodically. It only feeds StartLimitIntervalSec in
+	// RestartUnitDirectives.
+	if rp.Window != nil && cfg != nil {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningSkipped,
+			Field:   "deploy.restart_policy.window",
+			Message: "restart_policy.window has no systemd equivalent and is ignored (it is not mapped to RuntimeMaxSec, which would kill the service)",
+		})
 	}
-	if rp.Window != nil {
-		secs := max(1, int(math.Round(float64(*rp.Window)/1e9)))
-		dirs = append(dirs, c2qtypes.Directive{Key: "RuntimeMaxSec", Values: []string{strconv.Itoa(secs)}})
+
+	return dirs
+}
+
+// RestartUnitDirectives returns the [Unit] directives for restart rate
+// limiting (MAP-5): StartLimitBurst and StartLimitIntervalSec belong in
+// [Unit], not [Service].
+func RestartUnitDirectives(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
+	var dirs []c2qtypes.Directive
+
+	if svc.Deploy != nil && svc.Deploy.RestartPolicy != nil {
+		rp := svc.Deploy.RestartPolicy
+		if rp.MaxAttempts != nil && *rp.MaxAttempts > 0 {
+			dirs = append(dirs, c2qtypes.Directive{Key: "StartLimitBurst", Values: []string{strconv.FormatUint(*rp.MaxAttempts, 10)}})
+			if rp.Window != nil {
+				secs := max(1, int(math.Round(float64(*rp.Window)/1e9)))
+				dirs = append(dirs, c2qtypes.Directive{Key: "StartLimitIntervalSec", Values: []string{strconv.Itoa(secs)}})
+			}
+			// Without a window, leave the systemd default interval.
+		}
+	}
+
+	if strings.HasPrefix(svc.Restart, "on-failure:") {
+		if n := strings.TrimPrefix(svc.Restart, "on-failure:"); n != "" {
+			dirs = append(dirs, c2qtypes.Directive{Key: "StartLimitBurst", Values: []string{n}})
+		}
 	}
 
 	return dirs

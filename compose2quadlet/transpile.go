@@ -100,6 +100,7 @@ func transpile(project *composetypes.Project, cfg *types.Config) ([]QuadletUnit,
 		var sections []Section
 
 		unitDirs := mapper.Unit(svc, cfg)
+		unitDirs = append(unitDirs, mapper.RestartUnitDirectives(svc, cfg)...)
 		if len(unitDirs) > 0 {
 			sections = append(sections, Section{Name: SectionUnit, Directives: unitDirs})
 		}
