@@ -15,6 +15,10 @@ func ApplyAutoUpdate(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 		if units[ui].Type != c2qtypes.UnitContainer {
 			continue
 		}
+		// D10: jobs are started manually or by timers, not auto-updated.
+		if isJobUnit(units[ui], cfg) {
+			continue
+		}
 		for si := range units[ui].Sections {
 			if units[ui].Sections[si].Name != c2qtypes.SectionContainer {
 				continue
