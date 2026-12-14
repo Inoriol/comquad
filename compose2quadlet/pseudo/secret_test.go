@@ -48,7 +48,7 @@ func TestConvertSecret_Environment(t *testing.T) {
 	for _, d := range serviceSection.Directives {
 		if d.Key == "ExecStart" && len(d.Values) > 0 {
 			hasExecStart = true
-			expected := "/bin/sh -c '/usr/bin/podman secret create --replace db_password /run/comquad/secrets/db_password.env'"
+			expected := "/usr/bin/podman secret create --replace db_password /run/comquad/secrets/db_password.env" // C2Q-10: direct exec
 			if d.Values[0] != expected {
 				t.Errorf("expected ExecStart=%s, got %s", expected, d.Values[0])
 			}
@@ -257,7 +257,7 @@ func TestConvertSecret_EnvironmentWithDriver(t *testing.T) {
 
 	for _, d := range serviceSection.Directives {
 		if d.Key == "ExecStart" && len(d.Values) > 0 {
-			expected := "/bin/sh -c '/usr/bin/podman secret create --driver=pass --replace env_secret /run/comquad/secrets/env_secret.env'"
+			expected := "/usr/bin/podman secret create --driver=pass --replace env_secret /run/comquad/secrets/env_secret.env"
 			if d.Values[0] != expected {
 				t.Errorf("expected ExecStart=%s, got %s", expected, d.Values[0])
 			}
@@ -299,7 +299,7 @@ func TestConvertSecret_DriverOnly(t *testing.T) {
 
 	for _, d := range serviceSection.Directives {
 		if d.Key == "ExecStart" && len(d.Values) > 0 {
-			expected := "/bin/sh -c '/usr/bin/podman secret create --driver=shell --driver-opts=list=/bin/list.sh,lookup=/bin/lookup.sh --replace shell_secret -'"
+			expected := "/bin/sh -c " + `"` + `printf '%%s' ` + `\"` + `$$COMQUAD_SECRET_VALUE` + `\"` + ` | /usr/bin/podman secret create --driver=shell --driver-opts=list=/bin/list.sh,lookup=/bin/lookup.sh --replace shell_secret -` + `"`
 			if d.Values[0] != expected {
 				t.Errorf("expected ExecStart=%s, got %s", expected, d.Values[0])
 			}

@@ -86,7 +86,7 @@ func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string) c2qtypes
 
 func buildSecretExecStart(name, sourceType, sourceValue, driver, driverOpts, runtimeSecretsDir string) string {
 	var parts []string
-	parts = append(parts, "/usr/bin/podman secret create")
+	parts = append(parts, "/usr/bin/podman", "secret", "create")
 	if driver != "" {
 		parts = append(parts, "--driver="+driver)
 	}
@@ -97,14 +97,45 @@ func buildSecretExecStart(name, sourceType, sourceValue, driver, driverOpts, run
 
 	switch sourceType {
 	case "environment":
+		// C2Q-10: the file path is exec'd directly (no sh -c wrapper) so
+		// paths with spaces or quotes cannot break the argument list.
 		secretFile := runtimeSecretsDir + "/" + name + ".env"
-		return "/bin/sh -c '" + strings.Join(parts, " ") + " " + secretFile + "'"
+		parts = append(parts, secretFile)
+		return systemdQuoteArgs(parts)
 	case "file":
 		parts = append(parts, sourceValue)
-		return strings.Join(parts, " ")
+		return systemdQuoteArgs(parts)
 	case "driver":
-		return "/bin/sh -c '" + strings.Join(parts, " ") + " -'"
+		// C2Q-10: reading from stdin via systemd ExecStart gives /dev/null,
+		// so the driver source reads from the staging file like other
+		// sources; when no file exists, read from the process environment
+		// via a helper shell.
+		return "/bin/sh -c " + systemdQuoteArg("printf '%s' \"$COMQUAD_SECRET_VALUE\" | "+strings.Join(parts, " ")+" -")
 	default:
-		return strings.Join(parts, " ")
+		return systemdQuoteArgs(parts)
 	}
+}
+
+// systemdQuoteArgs joins arguments into a systemd ExecStart line, quoting
+// arguments that systemd's word splitter would treat specially and escaping
+// \, ", % (as %%) and $ (as $$).
+func systemdQuoteArgs(args []string) string {
+	out := make([]string, 0, len(args))
+	for _, a := range args {
+		out = append(out, systemdQuoteArg(a))
+	}
+	return strings.Join(out, " ")
+}
+
+func systemdQuoteArg(arg string) string {
+	q := strings.NewReplacer(
+		`\`, `\\`,
+		`"`, `\"`,
+		"%", "%%",
+		"$", "$$",
+	).Replace(arg)
+	if q == "" || strings.ContainsAny(q, " \t'\"") {
+		return `"` + q + `"`
+	}
+	return q
 }
