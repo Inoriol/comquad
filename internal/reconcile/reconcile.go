@@ -193,21 +193,23 @@ func ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix string, units 
 			staleDir = quadletDir
 		}
 
-		old, _, err := readFile(filepath.Join(staleDir, name))
+		old, oldExists, err := readFile(filepath.Join(staleDir, name))
 		if err != nil {
 			return plan, err
 		}
-		oldBaseline, _, err := readFile(filepath.Join(baselineDir, name))
+		oldBaseline, baselineExists, err := readFile(filepath.Join(baselineDir, name))
 		if err != nil {
 			return plan, err
 		}
 		plan.Files = append(plan.Files, FilePlan{
-			Name:        name,
-			TargetPath:  filepath.Join(staleDir, name),
-			BasePath:    filepath.Join(baselineDir, name),
-			Status:      StatusRemoved,
-			OldContent:  old,
-			OldBaseline: oldBaseline,
+			Name:              name,
+			TargetPath:        filepath.Join(staleDir, name),
+			BasePath:          filepath.Join(baselineDir, name),
+			Status:            StatusRemoved,
+			OldContent:        old,
+			OldTargetExists:   oldExists,
+			OldBaseline:       oldBaseline,
+			OldBaselineExists: baselineExists,
 		})
 	}
 
@@ -555,7 +557,7 @@ func dedupe(names []string) []string {
 }
 
 func isQuadletFile(name string) bool {
-	for _, ext := range []string{".container", ".network", ".volume", ".image", ".build", ".cq-secret", ".cq-image", ".cq-build"} {
+	for _, ext := range []string{".container", ".network", ".volume", ".image", ".build", ".cq-secret", ".cq-image", ".cq-build", ".timer"} {
 		if strings.HasSuffix(name, ext) {
 			return true
 		}
