@@ -1,6 +1,7 @@
 package mapper
 
 import (
+	"strings"
 	"testing"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
@@ -43,5 +44,50 @@ func TestFormatPort_AppProtocolWarns(t *testing.T) {
 	FormatPortWithConfig(types.ServicePortConfig{Target: 80, Published: "80"}, "web", cfg2)
 	if len(cfg2.Warnings) != 0 {
 		t.Errorf("unexpected warnings: %v", cfg2.Warnings)
+	}
+}
+
+// MAP-17: anonymous volumes, unsupported volume types and bind options.
+func TestContainer_AnonymousVolume(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+		Volumes: []types.ServiceVolumeConfig{{Type: types.VolumeTypeVolume, Target: "/data"}},
+	}}
+	dirs := Container(svc, c2qtypes.DefaultConfig())
+	assertDirective(t, dirs, "Volume", "/data")
+}
+
+func TestContainer_UnsupportedVolumeTypesWarn(t *testing.T) {
+	for _, vt := range []string{types.VolumeTypeImage, types.VolumeTypeNamedPipe, types.VolumeTypeCluster} {
+		cfg := c2qtypes.DefaultConfig()
+		svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+			Volumes: []types.ServiceVolumeConfig{{Type: vt, Source: "x", Target: "/data"}},
+		}}
+		Container(svc, cfg)
+		found := false
+		for _, w := range cfg.Warnings {
+			if strings.Contains(w.Message, vt) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("volume type %s must warn", vt)
+		}
+	}
+}
+
+func TestContainer_CreateHostPathFalseWarns(t *testing.T) {
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{
+		Volumes: []types.ServiceVolumeConfig{{Type: types.VolumeTypeBind, Source: "/tmp/src", Target: "/data", Bind: &types.ServiceVolumeBind{CreateHostPath: false}}},
+	}}
+	cfg := c2qtypes.DefaultConfig()
+	Container(svc, cfg)
+	found := false
+	for _, w := range cfg.Warnings {
+		if strings.Contains(w.Field, "create_host_path") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("create_host_path: false must warn")
 	}
 }

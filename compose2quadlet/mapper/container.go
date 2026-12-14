@@ -527,16 +527,71 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 
 	for _, v := range svc.Volumes {
-		if v.Type == types.VolumeTypeBind {
+		switch v.Type {
+		case types.VolumeTypeBind:
+			if !cfg.PodmanVersion.AtLeast(4, 5) {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes.type=bind",
+					Message: "Mount= bind syntax requires podman >= 4.5.0",
+					Since:   "4.5.0",
+				})
+				continue
+			}
+			if v.Bind != nil && !bool(v.Bind.CreateHostPath) {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes.bind.create_host_path",
+					Message: "podman does not create missing host paths automatically; the deployment fails when the source is absent",
+				})
+			}
+			if strings.Contains(v.Source, ",") || strings.Contains(v.Target, ",") {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes",
+					Message: "paths containing commas cannot be expressed in Mount= syntax",
+				})
+				continue
+			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "Mount", Values: []string{formatBindMount(v, cfg.WorkingDirectory)}})
-		} else if v.Type == types.VolumeTypeTmpfs {
+		case types.VolumeTypeTmpfs:
+			if !cfg.PodmanVersion.AtLeast(4, 5) {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes.type=tmpfs",
+					Message: "Tmpfs= requires podman >= 4.5.0",
+					Since:   "4.5.0",
+				})
+				continue
+			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "Tmpfs", Values: []string{formatTmpfsMount(v)}})
-		} else {
+		case types.VolumeTypeVolume, "":
+			if v.Source == "" {
+				// Anonymous volume: no source, no rw suffix needed (MAP-17).
+				vol := v.Target
+				if v.ReadOnly {
+					vol += ":ro"
+				}
+				dirs = append(dirs, c2qtypes.Directive{Key: "Volume", Values: []string{vol}})
+				continue
+			}
 			vol := v.String()
 			if colon := strings.IndexByte(vol, ':'); colon > 0 {
 				vol = vol[:colon] + ".volume" + vol[colon:]
 			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "Volume", Values: []string{vol}})
+		default:
+			// image, npipe, cluster have no Quadlet equivalent (MAP-17).
+			cfg.Warn(c2qtypes.Warning{
+				Level:   c2qtypes.WarningSkipped,
+				Service: svc.Name,
+				Field:   "volumes.type=" + v.Type,
+				Message: "volume type " + v.Type + " has no Quadlet equivalent, skipped",
+			})
 		}
 	}
 
