@@ -87,7 +87,7 @@ func (o *Orchestrator) prepareDeployment(pullStrategy string, dryRun bool) (*pre
 	}
 
 	if selinuxEnabled && !output.IsJSONMode() {
-		logger.Action(fmt.Sprintf("SELinux detected, adding :z/:Z labels to volumes"))
+		logger.Action("SELinux detected, adding :z/:Z labels to volumes")
 	}
 
 	secretsDir, err := resolveSecretsDir(o.projectName)
@@ -273,7 +273,7 @@ func (a *appliedDeployment) rollback(o *Orchestrator, prepared *preparedDeployme
 // baseline, registers state, and prepares units. On failure the touched
 // files and baselines are rolled back.
 func (o *Orchestrator) applyDeployment(prepared *preparedDeployment, showDiff bool) (*appliedDeployment, error) {
-	if !prepared.dryRun && showDiff && o.projectDeployed() && prepared.plan.HasChanges() {
+	if !prepared.dryRun && showDiff && !logger.IsQuiet() && o.projectDeployed() && prepared.plan.HasChanges() {
 		if output.IsJSONMode() {
 			// In JSON mode, skip diff and confirmation
 		} else {

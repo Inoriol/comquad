@@ -101,7 +101,7 @@ Compose `build:` blocks produce `.build` units. Dockerfile `FROM` references are
 
 Image pulling is delegated to systemd via `.image` quadlet units. The `--pull` flag value (`always`/`missing`/`never`) is applied as `Policy=` on `.image` units during the `up` lifecycle, allowing quadlet to enforce the pull behavior natively (requires podman >= 5.6). On older podman versions, a verbose-mode warning is emitted and the `Policy=` directive is ignored.
 
-The `comquad build` command provides explicit control over image building. It transpiles the compose file, reconciles quadlet files, and starts `.build` units via systemd without starting `.container` units. The default pull strategy is `always` to ensure base images are re-pulled during builds.
+The `comquad build` command provides explicit control over image building. It transpiles the compose file, reconciles quadlet files, and starts `.build` units via systemd without starting `.container` units. The default pull strategy is `always` to ensure base images are re-pulled during builds. The `--pull` strategy is applied to both `.image` units (`Policy=`) and `.build` units (`Pull=`, requires podman >= 5.2). Note: `.build` units are restarted on every `up`/`build`; detecting changed build contexts to skip unchanged builds is not implemented yet.
 
 ## Service Resolution
 

@@ -154,7 +154,7 @@ func printPsTable(containers []ContainerInfo, projectName string, jobNames map[s
 	tw := table.NewWriter()
 	tw.SetStyle(table.StyleLight)
 	tw.SetColumnConfigs([]table.ColumnConfig{
-		{Number: 4, WidthMax: 30},
+		{Number: 3, WidthMax: 30}, // COMMAND
 	})
 	tw.AppendHeader(table.Row{"NAME", "IMAGE", "COMMAND", "TYPE", "SERVICE", "CREATED", "STATUS", "PORTS"})
 
