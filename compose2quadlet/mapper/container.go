@@ -762,6 +762,11 @@ func t3Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 }
 
 func buildImageTag(svc types.ServiceConfig, cfg *c2qtypes.Config) string {
+	// MAP-22: an explicit image: names the built image; build.tags take
+	// precedence only when they are explicitly set.
+	if svc.Image != "" {
+		return normalizeImageForBuild(svc.Image, cfg)
+	}
 	if svc.Build != nil && len(svc.Build.Tags) > 0 {
 		return svc.Build.Tags[0]
 	}
@@ -770,6 +775,13 @@ func buildImageTag(svc types.ServiceConfig, cfg *c2qtypes.Config) string {
 		tag = cfg.ProjectName + "_" + svc.Name + ":latest"
 	}
 	return tag
+}
+
+func normalizeImageForBuild(img string, cfg *c2qtypes.Config) string {
+	if cfg.SkipImageNormalization {
+		return img
+	}
+	return normalizeImage(img)
 }
 
 // formatStopTimeout renders a compose stop_grace_period duration as the

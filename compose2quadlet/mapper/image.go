@@ -16,6 +16,11 @@ func Images(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 		if svc.Image == "" {
 			continue
 		}
+		// MAP-22: services with a build: block get their image from the
+		// build, not from a registry pull.
+		if svc.Build != nil {
+			continue
+		}
 		var dirs []c2qtypes.Directive
 		img := svc.Image
 		if !cfg.SkipImageNormalization {
