@@ -34,7 +34,7 @@ var logsCmd = &cobra.Command{
 func init() {
 	logsCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	logsCmd.Flags().BoolVarP(&follow, "follow", "f", false, "Follow log output")
-	logsCmd.Flags().StringVar(&logTail, "tail", "", "Number of lines to show from the end of logs (default: all)")
+	logsCmd.Flags().StringVar(&logTail, "tail", "", `Number of lines to show from the end of logs (default: all in batch mode; 10 with --follow, pass an explicit value to override)`)
 	logsCmd.Flags().StringVar(&logSince, "since", "", "Show logs since a specific time (e.g. '10m', '2024-01-01 12:00:00')")
 	logsCmd.Flags().BoolVarP(&logTime, "time", "t", false, "Display timestamps in RFC3339Nano format")
 }
