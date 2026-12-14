@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -32,6 +31,28 @@ func commandPath(cmd *cobra.Command) []string {
 	return path
 }
 
+// resetHelpFlags clears the help flag values and Changed markers on every
+// command. pflag does not reset values between parses, so a previous
+// Execute("--help") would make later Execute calls short-circuit into help
+// instead of running the command.
+func resetHelpFlags() {
+	walkCommands(rootCmd, func(c *cobra.Command) {
+		if f := c.Flags().Lookup("help"); f != nil {
+			f.Value.Set("false")
+			f.Changed = false
+		}
+	})
+}
+
+// testExecute runs the given args against the full command tree and resets
+// parse state so subsequent executions behave like a fresh process.
+func testExecute(args ...string) error {
+	resetHelpFlags()
+	root := buildTestRoot()
+	root.SetArgs(args)
+	return root.Execute()
+}
+
 func TestAllCommandsHelpNoPanic(t *testing.T) {
 	root := buildTestRoot()
 	var cmds []*cobra.Command
@@ -46,18 +67,13 @@ func TestAllCommandsHelpNoPanic(t *testing.T) {
 	for _, c := range cmds {
 		c := c
 		t.Run(fmt.Sprintf("%s", commandPath(c)), func(t *testing.T) {
-			var out bytes.Buffer
-			root.SetOut(&out)
-			root.SetErr(&out)
-			args := append(commandPath(c), "--help")
-			root.SetArgs(args)
 			defer func() {
 				if r := recover(); r != nil {
-					t.Fatalf("panic on --help of %v: %v", args, r)
+					t.Fatalf("panic on --help of %v: %v", commandPath(c), r)
 				}
 			}()
-			if err := root.Execute(); err != nil {
-				t.Errorf("--help of %v returned error: %v\noutput: %s", args, err, out.String())
+			if err := testExecute(append(commandPath(c), "--help")...); err != nil {
+				t.Errorf("--help of %v returned error: %v", commandPath(c), err)
 			}
 		})
 	}
@@ -104,9 +120,7 @@ func TestUnsupportedFlagsFailLoudly(t *testing.T) {
 		args := args
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			verbose, jsonOutput, quiet, projectName = false, false, false, ""
-			root := buildTestRoot()
-			root.SetArgs(args)
-			err := root.Execute()
+			err := testExecute(args...)
 			if err == nil {
 				t.Fatalf("expected error for %v, got nil", args)
 			}
@@ -187,9 +201,7 @@ func TestComposeFlagTranslation(t *testing.T) {
 			composeLogsFollow, composeUpDetach, composeDownVolumes = false, false, false
 			verbose, jsonOutput, quiet, projectName = false, false, false, ""
 
-			root := buildTestRoot()
-			root.SetArgs(tc.args)
-			err := root.Execute()
+			err := testExecute(tc.args...)
 			if tc.wantErr && err == nil {
 				t.Errorf("expected error for args %v, got nil", tc.args)
 			}
