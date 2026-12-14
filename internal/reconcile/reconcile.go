@@ -123,7 +123,10 @@ func ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix string, units 
 		filename := u.Name + "." + string(u.Type)
 		expected[filename] = true
 
-		newContent := serialization.Marshal(u)
+		newContent, err := serialization.Marshal(u)
+		if err != nil {
+			return plan, err
+		}
 
 		// Timer files go to systemd unit directory, others go to quadlet directory
 		var targetDir string
@@ -168,7 +171,11 @@ func ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix string, units 
 			disk := serialization.Unmarshal(diskContent, u.Type, u.Name)
 			merged, conflicts := MergeUnit(base, disk, u)
 			fp.Conflicts = conflicts
-			fp.NewContent = serialization.Marshal(merged)
+			mergedContent, err := serialization.Marshal(merged)
+			if err != nil {
+				return plan, err
+			}
+			fp.NewContent = mergedContent
 			if fp.NewContent != diskContent {
 				fp.Status = StatusChanged
 			}

@@ -2,6 +2,7 @@ package serialization
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -10,10 +11,16 @@ import (
 	c2q "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
 
-func Marshal(unit c2q.QuadletUnit) string {
+// Marshal renders a unit to ini text. Values containing newlines are a hard
+// error (D12): a multi-line value could inject a new section header or
+// directive into the unit file. Multi-line content must go through Secret=
+// or files.
+func Marshal(unit c2q.QuadletUnit) (string, error) {
 	var b strings.Builder
-	writeUnit(&b, unit)
-	return b.String()
+	if err := writeUnit(&b, unit); err != nil {
+		return "", err
+	}
+	return b.String(), nil
 }
 
 func Write(w io.Writer, units []c2q.QuadletUnit) error {
@@ -37,7 +44,7 @@ func WriteUnits(dir string, units []c2q.QuadletUnit) error {
 	for _, u := range units {
 		fileName := u.Name + "." + string(u.Type)
 		path := filepath.Join(dir, fileName)
-		f, err := os.Create(path)
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 		if err != nil {
 			return err
 		}
@@ -47,6 +54,23 @@ func WriteUnits(dir string, units []c2q.QuadletUnit) error {
 		}
 		if err := f.Close(); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// validateDirective rejects values with embedded newlines (D12) and keys
+// with characters that would corrupt the ini format.
+func validateDirective(unitName, section, key string, values []string) error {
+	if key == "" {
+		return fmt.Errorf("unit %s: section [%s]: empty directive key", unitName, section)
+	}
+	if strings.ContainsAny(key, "=[]\n\r") {
+		return fmt.Errorf("unit %s: section [%s]: invalid directive key %q", unitName, section, key)
+	}
+	for _, v := range values {
+		if strings.ContainsAny(v, "\n\r") {
+			return fmt.Errorf("unit %s: section [%s]: %s= value contains a newline (multi-line values are not allowed in quadlet units)", unitName, section, key)
 		}
 	}
 	return nil
@@ -68,6 +92,9 @@ func writeUnit(w io.Writer, unit c2q.QuadletUnit) error {
 			return err
 		}
 		for _, d := range sec.Directives {
+			if err := validateDirective(unit.Name, sec.Name, d.Key, d.Values); err != nil {
+				return err
+			}
 			if len(d.Values) == 0 {
 				if _, err := io.WriteString(w, d.Key+"=\n"); err != nil {
 					return err
