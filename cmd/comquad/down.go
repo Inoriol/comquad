@@ -8,7 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/Inoriol/comquad/internal/logger"
 	"github.com/Inoriol/comquad/internal/orchestrator"
+	"github.com/Inoriol/comquad/internal/output"
 )
 
 var downRemoveVolumes bool
@@ -27,11 +29,11 @@ var downCmd = &cobra.Command{
 			return err
 		}
 
-		if !downYes && !dryRun && isStdinTerminal() {
+		if !downYes && !dryRun && isStdinTerminal() && !output.IsJSONMode() && !logger.IsQuiet() {
 			if downRemoveVolumes {
-				fmt.Printf("WARNING: This will permanently delete all named volumes for project %q.\n", o.ProjectName())
+				fmt.Fprintf(os.Stderr, "WARNING: This will permanently delete all named volumes for project %q.\n", o.ProjectName())
 			}
-			fmt.Printf("Are you sure you want to remove project %q? [y/N]: ", o.ProjectName())
+			fmt.Fprintf(os.Stderr, "Are you sure you want to remove project %q? [y/N]: ", o.ProjectName())
 			reader := bufio.NewReader(os.Stdin)
 			response, err := reader.ReadString('\n')
 			if err != nil {

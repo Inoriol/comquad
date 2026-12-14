@@ -35,6 +35,9 @@ type Orchestrator struct {
 	// process cwd (CLI-6).
 	resolvedComposeDir string
 
+	removeNetworks func(projectName string) error
+	removeVolumes  func(projectName string) error
+
 	newState       func() (deploy.StateStore, error)
 	newSystemd     func() (deploy.SystemdClient, error)
 	listContainers func(projectName string, all bool) ([]ContainerInfo, error)
@@ -99,6 +102,8 @@ func newOrchestratorRaw(projectName string) (*Orchestrator, error) {
 		listContainers: func(projectName string, all bool) ([]ContainerInfo, error) {
 			return listContainersFromPodman(projectName, all)
 		},
+		removeNetworks: deploy.RemoveNetworks,
+		removeVolumes:  deploy.RemoveVolumes,
 		newJournalCmd: func(name string, args ...string) *exec.Cmd {
 			return exec.Command(name, args...)
 		},

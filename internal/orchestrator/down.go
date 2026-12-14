@@ -24,7 +24,7 @@ func (o *Orchestrator) Down(downOpts DownOptions) error {
 		if output.IsJSONMode() {
 			return output.PrintJSON(&output.DownData{
 				Project:         o.projectName,
-				RemovedFiles:    state.Files,
+				RemovedFiles:    baseNames(state.Files),
 				RemovedNetworks: o.collectResources(state, ".network"),
 				Success:         true,
 			})
@@ -173,14 +173,22 @@ func (o *Orchestrator) Down(downOpts DownOptions) error {
 		return fmt.Errorf("failed to reload systemd daemon: %w", err)
 	}
 
-	if err := deploy.RemoveNetworks(o.projectName); err != nil {
-		logger.Error("failed to remove networks: " + err.Error())
+	// Network/volume removal failures keep the project registered so the
+	// removal can be retried with a later down (CLI-16).
+	var removalErrs []error
+	if err := o.removeNetworks(o.projectName); err != nil {
+		removalErrs = append(removalErrs, fmt.Errorf("failed to remove networks: %w", err))
 	}
 
 	if downOpts.RemoveVolumes {
-		if err := deploy.RemoveVolumes(o.projectName); err != nil {
-			logger.Error("failed to remove volumes: " + err.Error())
+		if err := o.removeVolumes(o.projectName); err != nil {
+			removalErrs = append(removalErrs, fmt.Errorf("failed to remove volumes: %w", err))
 		}
+	}
+
+	if err := errors.Join(removalErrs...); err != nil {
+		logger.Warn("Some resources could not be removed; the project stays registered for retry")
+		return err
 	}
 
 	if err := stateMgr.UnregisterProject(o.projectName); err != nil {
@@ -245,6 +253,7 @@ func baseNames(paths []string) []string {
 }
 
 func (o *Orchestrator) stopUnits(dbusMgr deploy.SystemdClient, projectFiles []string) error {
+	var errs []error
 	for _, f := range projectFiles {
 		if strings.HasSuffix(f, ".container") {
 			unitName := ContainerFileToUnitName(f)
@@ -252,12 +261,13 @@ func (o *Orchestrator) stopUnits(dbusMgr deploy.SystemdClient, projectFiles []st
 				logger.Print("Stopping unit: " + unitName)
 			}
 			if err := dbusMgr.StopUnit(unitName); err != nil {
-				return fmt.Errorf("failed to stop unit %s: %w", unitName, err)
+				// Continue stopping the remaining units; report everything (CLI-16).
+				errs = append(errs, fmt.Errorf("failed to stop unit %s: %w", unitName, err))
 			}
 		}
 	}
 
-	return nil
+	return errors.Join(errs...)
 }
 
 func (o *Orchestrator) verifyUnitsStopped(dbusMgr deploy.SystemdClient, projectFiles []string) error {

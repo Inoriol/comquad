@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -381,5 +382,51 @@ func TestDown_StopsPseudoImageAndBuildUnits(t *testing.T) {
 	}
 	if len(expectedStopped) > 0 {
 		t.Errorf("expected units not stopped: %v, got stopped: %v", expectedStopped, sys.stoppedUnits)
+	}
+}
+
+// CLI-16: a failed network/volume removal returns an error and keeps the
+// project registered so the removal can be retried.
+func TestDown_RemovalFailureKeepsProjectRegistered(t *testing.T) {
+	dir := t.TempDir()
+	files := []string{filepath.Join(dir, "cq-myapp-web.container")}
+	state := newMockStateStore(map[string]deploy.ProjectState{
+		"myapp": makeProjectState("myapp", dir, files),
+	})
+	o := newTestOrchestrator("myapp", dir, state, newMockSystemdClient())
+	o.removeNetworks = func(string) error { return fmt.Errorf("podman network rm failed") }
+
+	err := o.Down(DownOptions{})
+	if err == nil || !strings.Contains(err.Error(), "failed to remove networks") {
+		t.Fatalf("expected removal error, got %v", err)
+	}
+	if _, ok := state.projects["myapp"]; !ok {
+		t.Error("project was unregistered despite failed removal")
+	}
+}
+
+// CLI-16: dry-run JSON reports base names like the real run.
+func TestDown_DryRunJSONBaseNames(t *testing.T) {
+	dir := t.TempDir()
+	files := []string{filepath.Join(dir, "cq-myapp-web.container")}
+	state := newMockStateStore(map[string]deploy.ProjectState{
+		"myapp": makeProjectState("myapp", dir, files),
+	})
+	o := newTestOrchestrator("myapp", dir, state, newMockSystemdClient())
+
+	r, w, _ := os.Pipe()
+	oldStdout := os.Stdout
+	os.Stdout = w
+	output.SetJSONMode(true)
+	err := o.Down(DownOptions{DryRun: true})
+	output.SetJSONMode(false)
+	os.Stdout = oldStdout
+	w.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := io.ReadAll(r)
+	if !strings.Contains(string(data), `"cq-myapp-web.container"`) {
+		t.Errorf("dry-run JSON should use base names, got: %s", data)
 	}
 }

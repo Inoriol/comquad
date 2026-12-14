@@ -238,6 +238,8 @@ func newTestOrchestrator(projectName, cwd string, state *mockStateStore, sys *mo
 		newJournalCmd: func(name string, args ...string) *exec.Cmd {
 			return exec.Command(name, args...)
 		},
+		removeNetworks: func(string) error { return nil },
+		removeVolumes:  func(string) error { return nil },
 	}
 }
 
