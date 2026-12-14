@@ -108,7 +108,7 @@ func (o *Orchestrator) registerState(projectFiles []string, autoNSRange *deploy.
 
 	return stateMgr.RegisterProject(deploy.ProjectState{
 		ProjectName: o.projectName,
-		SourcePath:  o.cwd,
+		SourcePath:  o.sourcePath(),
 		Files:       projectFiles,
 		Resources:   resources,
 		AutoNSRange: autoNSRange,
@@ -205,7 +205,7 @@ func (o *Orchestrator) startContainers(projectFiles []string, res reconcile.Resu
 	}
 
 	// Start service container units (skip jobs and anchor if already started)
-	composeProject, _ := o.loadComposeProject(o.resolveComposeFile())
+	composeProject, _ := o.loadComposeProject(o.resolveComposeFileLenient())
 	jobNames := make(map[string]bool)
 	if composeProject != nil {
 		for name := range composeProject.Jobs {

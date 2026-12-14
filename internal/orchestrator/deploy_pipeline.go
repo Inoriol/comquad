@@ -38,10 +38,14 @@ func (o *Orchestrator) prepareDeployment(pullStrategy string, dryRun bool) (*pre
 	if !output.IsJSONMode() {
 		logger.Action("Reading compose file...")
 	}
-	composeFile := o.resolveComposeFile()
+	composeFile, err := o.resolveComposeFile()
+	if err != nil {
+		return nil, err
+	}
 	if composeFile == "" {
 		return nil, fmt.Errorf("no compose file found in current directory (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)")
 	}
+	o.resolvedComposeDir = filepath.Dir(composeFile)
 
 	if !dryRun {
 		if !output.IsJSONMode() {

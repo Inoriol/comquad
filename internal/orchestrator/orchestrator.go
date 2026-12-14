@@ -30,6 +30,11 @@ type Orchestrator struct {
 	composePath string
 	profiles    []string
 
+	// resolvedComposeDir is set by prepareDeployment to the directory of the
+	// resolved compose file; SourcePath is recorded from it instead of the
+	// process cwd (CLI-6).
+	resolvedComposeDir string
+
 	newState       func() (deploy.StateStore, error)
 	newSystemd     func() (deploy.SystemdClient, error)
 	listContainers func(projectName string, all bool) ([]ContainerInfo, error)
@@ -438,17 +443,63 @@ func validateProjectName(name string) error {
 	return nil
 }
 
-func (o *Orchestrator) resolveComposeFile() string {
+// resolveComposeFile resolves the compose file: an explicit -f path, then
+// COMPOSE_FILE (single path), then the current directory (CLI-6). An explicit
+// path that does not exist is an error, not a silent cwd fallback.
+func (o *Orchestrator) resolveComposeFile() (string, error) {
 	if o.composePath != "" {
 		info, err := os.Stat(o.composePath)
-		if err == nil {
-			if info.IsDir() {
-				return findComposeFile(o.composePath)
-			}
-			return o.composePath
+		if err != nil {
+			return "", fmt.Errorf("compose file %q not found", o.composePath)
 		}
+		if info.IsDir() {
+			found := findComposeFile(o.composePath)
+			if found == "" {
+				return "", fmt.Errorf("no compose file found in %s (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)", o.composePath)
+			}
+			return found, nil
+		}
+		return o.composePath, nil
 	}
-	return findComposeFile(o.cwd)
+
+	if envPath := os.Getenv("COMPOSE_FILE"); envPath != "" {
+		if strings.Contains(envPath, ":") {
+			return "", fmt.Errorf("multiple compose files in COMPOSE_FILE are not supported yet")
+		}
+		info, err := os.Stat(envPath)
+		if err != nil {
+			return "", fmt.Errorf("compose file %q from COMPOSE_FILE not found", envPath)
+		}
+		if info.IsDir() {
+			found := findComposeFile(envPath)
+			if found == "" {
+				return "", fmt.Errorf("no compose file found in %s (from COMPOSE_FILE)", envPath)
+			}
+			return found, nil
+		}
+		return envPath, nil
+	}
+
+	return findComposeFile(o.cwd), nil
+}
+
+// resolveComposeFileLenient is the old signature for inspection commands that
+// re-parse the compose file opportunistically and ignore errors (CLI-7).
+func (o *Orchestrator) resolveComposeFileLenient() string {
+	f, err := o.resolveComposeFile()
+	if err != nil {
+		return ""
+	}
+	return f
+}
+
+// sourcePath returns the directory recorded as the project source: the
+// resolved compose file's directory when a deployment ran, else the cwd.
+func (o *Orchestrator) sourcePath() string {
+	if o.resolvedComposeDir != "" {
+		return o.resolvedComposeDir
+	}
+	return o.cwd
 }
 
 func findComposeFile(dir string) string {

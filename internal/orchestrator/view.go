@@ -119,7 +119,7 @@ func (o *Orchestrator) viewProject(state deploy.ProjectState) error {
 		return fmt.Errorf("failed to list units: %w", err)
 	}
 
-	composeProject, _ := o.loadComposeProject(o.resolveComposeFile())
+	composeProject, _ := o.loadComposeProject(o.resolveComposeFileLenient())
 	jobNames := make(map[string]bool)
 	if composeProject != nil {
 		for name := range composeProject.Jobs {
