@@ -305,7 +305,7 @@ The **Since** column tracks the minimum version required for each mapping:
 | `healthcheck.timeout` | 1 | `HealthTimeout=` | `[Container]` | 4.5.0 | `podman run --health-timeout <timeout>` |
 | `healthcheck.retries` | 1 | `HealthRetries=` | `[Container]` | 4.5.0 | `podman run --health-retries <n>` |
 | `healthcheck.start_period` | 1 | `HealthStartPeriod=` | `[Container]` | 4.5.0 | `podman run --health-start-period <period>` |
-| `healthcheck.start_interval` | 1 | `HealthStartupInterval=` | `[Container]` | 4.5.0 | `podman run --health-startup-interval <interval>` |
+| `healthcheck.start_interval` | 1 | `HealthStartupInterval=` | `[Container]` | 5.0.0 | `podman run --health-startup-interval <interval>` |
 
 ---
 

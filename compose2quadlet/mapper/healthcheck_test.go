@@ -11,32 +11,31 @@ func TestHealthcheck_CMD(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", WorkloadSpec: types.WorkloadSpec{HealthCheck: &types.HealthCheckConfig{Test: types.HealthCheckTest{"CMD", "curl", "localhost"}}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Healthcheck(svc, cfg)
-	assertDirective(t, dirs, "HealthCmd", "curl localhost")
+	assertDirective(t, dirs, "HealthCmd", `["curl","localhost"]`) // MAP-10: CMD array as JSON
 }
 
 func TestHealthcheck_CMDSHELL(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", WorkloadSpec: types.WorkloadSpec{HealthCheck: &types.HealthCheckConfig{Test: types.HealthCheckTest{"CMD-SHELL", "curl -f http://localhost || exit 1"}}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Healthcheck(svc, cfg)
-	assertDirective(t, dirs, "HealthCmd", "/bin/sh -c curl -f http://localhost || exit 1")
+	assertDirective(t, dirs, "HealthCmd", "curl -f http://localhost || exit 1") // MAP-10: no unquoted /bin/sh prefix
 }
 
 func TestHealthcheck_NONE(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", WorkloadSpec: types.WorkloadSpec{HealthCheck: &types.HealthCheckConfig{Test: types.HealthCheckTest{"NONE"}}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Healthcheck(svc, cfg)
-	if len(dirs) > 0 {
-		t.Fatalf("expected no directives for NONE test, got %v", dirs)
-	}
+	// MAP-10: HealthCmd=none disables an image-defined HEALTHCHECK.
+	assertDirective(t, dirs, "HealthCmd", "none")
 }
 
 func TestHealthcheck_Disable(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", WorkloadSpec: types.WorkloadSpec{HealthCheck: &types.HealthCheckConfig{Disable: true, Test: types.HealthCheckTest{"CMD", "curl", "localhost"}}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Healthcheck(svc, cfg)
-	if len(dirs) > 0 {
-		t.Fatalf("expected no directives when disabled, got %v", dirs)
-	}
+	// MAP-10: disable: true emits HealthCmd=none so an image-defined
+	// HEALTHCHECK does not stay active.
+	assertDirective(t, dirs, "HealthCmd", "none")
 }
 
 func TestHealthcheck_Interval(t *testing.T) {
