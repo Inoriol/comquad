@@ -176,6 +176,12 @@ func formatExtensionValue(value interface{}) ([]string, bool) {
 	}
 }
 
+// MergeDirectives merges x-extension overrides into the compose-generated
+// directives (MAP-1). For each key present in override, ALL base directives
+// with that key are replaced by the override ones (documented replace
+// semantics; multi-value keys like Environment= are replaced wholesale, not
+// appended). Keys only in base stay as-is, in base order; override-only keys
+// are appended in override order.
 func MergeDirectives(base, override []c2qtypes.Directive) []c2qtypes.Directive {
 	if len(override) == 0 {
 		return base
@@ -184,29 +190,31 @@ func MergeDirectives(base, override []c2qtypes.Directive) []c2qtypes.Directive {
 		return override
 	}
 
-	directiveMap := make(map[string]*c2qtypes.Directive)
-	var order []string
-
-	for i := range base {
-		key := base[i].Key
-		if _, exists := directiveMap[key]; !exists {
-			order = append(order, key)
+	overrideByKey := make(map[string][]c2qtypes.Directive)
+	var overrideKeys []string
+	for _, d := range override {
+		if _, ok := overrideByKey[d.Key]; !ok {
+			overrideKeys = append(overrideKeys, d.Key)
 		}
-		directiveMap[key] = &base[i]
-	}
-
-	for i := range override {
-		key := override[i].Key
-		if _, exists := directiveMap[key]; !exists {
-			order = append(order, key)
-		}
-		directiveMap[key] = &override[i]
+		overrideByKey[d.Key] = append(overrideByKey[d.Key], d)
 	}
 
 	var result []c2qtypes.Directive
-	for _, key := range order {
-		result = append(result, *directiveMap[key])
+	emitted := make(map[string]bool)
+	for _, d := range base {
+		if repl, ok := overrideByKey[d.Key]; ok {
+			if !emitted[d.Key] {
+				result = append(result, repl...)
+				emitted[d.Key] = true
+			}
+			continue
+		}
+		result = append(result, d)
 	}
-
+	for _, k := range overrideKeys {
+		if !emitted[k] {
+			result = append(result, overrideByKey[k]...)
+		}
+	}
 	return result
 }

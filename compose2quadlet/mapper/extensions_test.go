@@ -527,3 +527,61 @@ func TestFormatExtensionValue(t *testing.T) {
 		t.Errorf("list = %v (ok=%v), want 2 items", got, ok)
 	}
 }
+
+// MAP-1: repeated base keys must survive an x-extension override; only the
+// overridden key is replaced.
+func TestMergeDirectives_PreservesRepeatedKeys(t *testing.T) {
+	base := []c2qtypes.Directive{
+		{Key: "Label", Values: []string{"a=1"}},
+		{Key: "Label", Values: []string{"b=2"}},
+		{Key: "Label", Values: []string{"c=3"}},
+		{Key: "Environment", Values: []string{"A=1"}},
+		{Key: "Environment", Values: []string{"B=2"}},
+		{Key: "PublishPort", Values: []string{"8080:80"}},
+		{Key: "PublishPort", Values: []string{"8443:443"}},
+		{Key: "PublishPort", Values: []string{"9090:90"}},
+		{Key: "PublishPort", Values: []string{"9091:91"}},
+		{Key: "Timezone", Values: []string{"UTC"}},
+	}
+	override := []c2qtypes.Directive{
+		{Key: "Timezone", Values: []string{"Europe/Berlin"}},
+		{Key: "Notify", Values: []string{"healthy"}},
+	}
+
+	out := MergeDirectives(base, override)
+
+	count := func(key string) int {
+		n := 0
+		for _, d := range out {
+			if d.Key == key {
+				n++
+			}
+		}
+		return n
+	}
+	if got := count("Label"); got != 3 {
+		t.Errorf("Label count = %d, want 3", got)
+	}
+	if got := count("Environment"); got != 2 {
+		t.Errorf("Environment count = %d, want 2", got)
+	}
+	if got := count("PublishPort"); got != 4 {
+		t.Errorf("PublishPort count = %d, want 4", got)
+	}
+	// Overridden key replaced once with the override value.
+	found := false
+	for _, d := range out {
+		if d.Key == "Timezone" {
+			if d.Values[0] != "Europe/Berlin" {
+				t.Errorf("Timezone not replaced: %v", d.Values)
+			}
+			found = true
+		}
+	}
+	if !found {
+		t.Error("Timezone directive missing")
+	}
+	if got := count("Notify"); got != 1 {
+		t.Errorf("override-only key missing: Notify count = %d", got)
+	}
+}
