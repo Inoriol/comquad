@@ -6,17 +6,46 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/Inoriol/comquad/compose2quadlet/internal/types"
 	"github.com/Inoriol/comquad/compose2quadlet/mapper"
 	"github.com/Inoriol/comquad/compose2quadlet/opinionated"
 	"github.com/compose-spec/compose-go/v2/cli"
-	"github.com/compose-spec/compose-go/v2/types"
+	composetypes "github.com/compose-spec/compose-go/v2/types"
 )
 
-func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, error) {
+// TranspileResult carries the generated units plus all warnings collected
+// during the pipeline (C2Q-16), so callers can surface degraded or skipped
+// mappings without wiring an Info callback.
+type TranspileResult struct {
+	Units    []QuadletUnit
+	Warnings []Warning
+}
+
+// TranspileWithWarnings is Transpile with the warnings returned to the
+// caller. The fatal-warning check runs after the opinionated transforms so
+// warnings raised there also fail the transpile.
+func TranspileWithWarnings(project *composetypes.Project, opts ...TranspileOption) (TranspileResult, error) {
 	cfg := defaultConfig()
 	for _, opt := range opts {
 		opt(cfg)
 	}
+	units, err := transpile(project, cfg)
+	if err != nil {
+		return TranspileResult{}, err
+	}
+	return TranspileResult{Units: units, Warnings: cfg.Warnings}, nil
+}
+
+// Transpile converts a compose project into quadlet units.
+func Transpile(project *composetypes.Project, opts ...TranspileOption) ([]QuadletUnit, error) {
+	cfg := defaultConfig()
+	for _, opt := range opts {
+		opt(cfg)
+	}
+	return transpile(project, cfg)
+}
+
+func transpile(project *composetypes.Project, cfg *types.Config) ([]QuadletUnit, error) {
 	if cfg.ExternalNetworks == nil {
 		cfg.ExternalNetworks = make(map[string]string)
 	}
@@ -153,12 +182,6 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 	timerUnits := mapper.Timers(project.Jobs, cfg)
 	units = append(units, timerUnits...)
 
-	for _, w := range cfg.Warnings {
-		if w.Level == WarningFatal {
-			return nil, errors.New(w.Message)
-		}
-	}
-
 	units = opinionated.Apply(units, cfg)
 
 	// Deterministic slice order (C2Q-8): stable (type, name) sorting makes
@@ -169,6 +192,14 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 		}
 		return units[i].Name < units[j].Name
 	})
+
+	// Fatal warnings raised anywhere in the pipeline (including the
+	// opinionated transforms) fail the transpile (C2Q-16).
+	for _, w := range cfg.Warnings {
+		if w.Level == WarningFatal {
+			return nil, errors.New(w.Message)
+		}
+	}
 
 	return units, nil
 }
@@ -197,7 +228,7 @@ func TranspileFile(composePath string, opts ...TranspileOption) ([]QuadletUnit, 
 	return Transpile(project, opts...)
 }
 
-func LoadProject(composePath string, profiles ...string) (*types.Project, error) {
+func LoadProject(composePath string, profiles ...string) (*composetypes.Project, error) {
 	return LoadProjectWithProjectName(composePath, "", profiles...)
 }
 
@@ -205,7 +236,7 @@ func LoadProject(composePath string, profiles ...string) (*types.Project, error)
 // project name so top-level network/volume names derive from it (C2Q-9).
 // An empty name falls back to the compose file's `name:` field and then the
 // directory name (compose-go defaults).
-func LoadProjectWithProjectName(composePath, projectName string, profiles ...string) (*types.Project, error) {
+func LoadProjectWithProjectName(composePath, projectName string, profiles ...string) (*composetypes.Project, error) {
 	absPath, err := filepath.Abs(composePath)
 	if err != nil {
 		return nil, err
@@ -234,7 +265,7 @@ func LoadProjectWithProjectName(composePath, projectName string, profiles ...str
 }
 
 // sortedServiceNames returns service names in deterministic (sorted) order.
-func sortedServiceNames(services types.Services) []string {
+func sortedServiceNames(services composetypes.Services) []string {
 	names := make([]string, 0, len(services))
 	for name := range services {
 		names = append(names, name)
@@ -244,7 +275,7 @@ func sortedServiceNames(services types.Services) []string {
 }
 
 // sortedJobNames returns job names in deterministic (sorted) order.
-func sortedJobNames(jobs types.Jobs) []string {
+func sortedJobNames(jobs composetypes.Jobs) []string {
 	names := make([]string, 0, len(jobs))
 	for name := range jobs {
 		names = append(names, name)
@@ -268,7 +299,7 @@ func sortedSecretUnits(m map[string]QuadletUnit) []QuadletUnit {
 	return out
 }
 
-func analyzeSharedVolumes(services types.Services) map[string]bool {
+func analyzeSharedVolumes(services composetypes.Services) map[string]bool {
 	namedVolRefs := make(map[string]int)
 	bindMountRefs := make(map[string]int)
 
@@ -276,13 +307,13 @@ func analyzeSharedVolumes(services types.Services) map[string]bool {
 		seenNamed := make(map[string]bool)
 		seenBind := make(map[string]bool)
 		for _, v := range svc.Volumes {
-			if v.Type == types.VolumeTypeBind {
+			if v.Type == composetypes.VolumeTypeBind {
 				source := v.Source
 				if !seenBind[source] {
 					bindMountRefs[source]++
 					seenBind[source] = true
 				}
-			} else if v.Type != types.VolumeTypeTmpfs {
+			} else if v.Type != composetypes.VolumeTypeTmpfs {
 				name := v.Source
 				if !seenNamed[name] {
 					namedVolRefs[name]++

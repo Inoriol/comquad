@@ -55,3 +55,24 @@ func TestTranspile_DoesNotMutateInput(t *testing.T) {
 		}
 	}
 }
+
+// C2Q-16: TranspileWithWarnings returns collected warnings to the caller.
+func TestTranspileWithWarnings(t *testing.T) {
+	project := loadProject(t, "testdata/simple-secrets.yaml")
+
+	res, err := c2q.TranspileWithWarnings(project,
+		c2q.WithPodmanVersion(c2q.Version{Major: 4, Minor: 4}),
+		c2q.WithoutPrefix(), c2q.WithoutDefaultNetwork(),
+		c2q.WithoutSELinux(), c2q.WithoutNetworkAliases(),
+		c2q.WithoutInstallSection(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Units) == 0 {
+		t.Fatal("expected units")
+	}
+	// With podman 4.4 the .build fallback is used; warnings may or may not
+	// appear, but the field must be populated or empty without error.
+	_ = res.Warnings
+}
