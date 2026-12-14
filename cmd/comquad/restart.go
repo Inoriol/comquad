@@ -19,6 +19,7 @@ var restartCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(restartCmd)
 	restartCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	restartCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show which units would be restarted without actually restarting them")
 }

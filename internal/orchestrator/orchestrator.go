@@ -114,6 +114,42 @@ func (o *Orchestrator) ProjectName() string {
 	return o.projectName
 }
 
+// ListProjectNames returns the deployed project names for shell completion.
+func (o *Orchestrator) ListProjectNames() []string {
+	sm, err := o.newState()
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, p := range sm.ListProjects() {
+		names = append(names, p.ProjectName)
+	}
+	return names
+}
+
+// ListServiceNames returns the deployed project's service and job short
+// names for shell completion.
+func (o *Orchestrator) ListServiceNames() []string {
+	sm, err := o.newState()
+	if err != nil {
+		return nil
+	}
+	state, ok := sm.GetProject(o.projectName)
+	if !ok {
+		return nil
+	}
+	prefix := "cq-" + o.projectName + "-"
+	var names []string
+	for _, f := range state.Files {
+		base := filepath.Base(f)
+		if !strings.HasSuffix(base, ".container") {
+			continue
+		}
+		names = append(names, strings.TrimPrefix(strings.TrimSuffix(base, ".container"), prefix))
+	}
+	return names
+}
+
 func (o *Orchestrator) Up(upOpts UpOptions) error {
 	prepared, err := o.prepareDeployment(upOpts.PullStrategy, upOpts.DryRun)
 	if err != nil {

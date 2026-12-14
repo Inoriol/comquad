@@ -32,6 +32,7 @@ var logsCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(logsCmd)
 	logsCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	logsCmd.Flags().BoolVarP(&follow, "follow", "f", false, "Follow log output")
 	logsCmd.Flags().StringVar(&logTail, "tail", "", `Number of lines to show from the end of logs (default: all in batch mode; 10 with --follow, pass an explicit value to override)`)

@@ -389,7 +389,10 @@ Commands check `output.IsJSONMode()` and emit JSON instead of human-readable tab
 | `down` | `DownData` | Removal summary |
 | `up` | `UpData` | Deployment summary |
 | `pull` | `PullData` | Pull summary |
-| `logs` | `LogsData` | Structured log entries (batch mode) |
+| `logs` | `LogsData` | Structured log entries (batch mode); JSON lines in follow mode |
+| `run` | `RunData` | Manual job run result |
+
+`build`, `exec`, `edit`, `regenerate` and `check` do not emit a JSON data payload yet; with `--json` they suppress operational output and report errors through the error envelope.
 
 When adding JSON support to a new command:
 

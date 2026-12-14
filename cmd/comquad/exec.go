@@ -39,6 +39,7 @@ var execCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(execCmd)
 	// Stop flag parsing at the first positional argument so the container
 	// command and its own flags are passed through untouched:
 	// `comquad exec web ls -l` must reach the container as `ls -l`.

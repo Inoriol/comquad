@@ -37,6 +37,7 @@ var pullCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(pullCmd)
 	pullCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	pullCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without pulling anything")
 	pullCmd.Flags().BoolVar(&pullNoDiff, "no-diff", false, "Apply changes without showing a diff or asking for confirmation")

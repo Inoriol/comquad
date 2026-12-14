@@ -19,6 +19,7 @@ var stopCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(stopCmd)
 	stopCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	stopCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show which units would be stopped without actually stopping them")
 }

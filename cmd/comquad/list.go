@@ -30,5 +30,6 @@ var listCmd = &cobra.Command{
 }
 
 func init() {
+	listCmd.ValidArgsFunction = completeProjectNames
 	listCmd.Flags().StringVarP(&projectName, "name", "n", "", "Filter by project name")
 }
