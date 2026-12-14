@@ -107,23 +107,49 @@ func resolveContainerName(units []c2qtypes.QuadletUnit, unitName string, compose
 	return cfg.ProjectName + "-" + composeServiceName
 }
 
+// appendVolumeOption appends the idmap option to a Volume= value, adding
+// it to the options field when one exists (C2Q-6) and skipping when the
+// option list already carries idmap.
 func appendVolumeOption(value string, opt string) string {
-	if strings.Contains(value, "idmap") {
+	first := strings.IndexByte(value, ':')
+	if first < 0 {
+		return value
+	}
+	second := strings.IndexByte(value[first+1:], ':')
+	if second < 0 {
+		return value + ":" + opt
+	}
+	if hasVolumeOption(value, "idmap") {
 		return value
 	}
 	return value + "," + opt
 }
 
 func appendMountOption(value string, opt string) string {
-	if strings.Contains(value, "idmap") {
+	if strings.Contains(value, "options="+opt) || strings.Contains(value, ","+opt) {
 		return value
 	}
 	if idx := strings.Index(value, "options="); idx != -1 {
-		existing := value[idx+8:]
-		if commaIdx := strings.Index(existing, ","); commaIdx != -1 {
-			existing = existing[:commaIdx]
-		}
-		return value + "," + opt
+		return value + ",options=" + opt
 	}
 	return value + ",options=" + opt
+}
+
+// hasVolumeOption reports whether the options field contains the option.
+func hasVolumeOption(value, opt string) bool {
+	first := strings.IndexByte(value, ':')
+	if first < 0 {
+		return false
+	}
+	second := strings.IndexByte(value[first+1:], ':')
+	if second < 0 {
+		return false
+	}
+	rest := value[first+second+2:]
+	for _, o := range strings.Split(rest, ",") {
+		if o == opt {
+			return true
+		}
+	}
+	return false
 }

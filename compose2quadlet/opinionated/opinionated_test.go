@@ -318,7 +318,7 @@ func TestApplySELinux_Volume(t *testing.T) {
 
 	result := ApplySELinux(units, cfg)
 	sec := result[0].Sections[0]
-	assertDirectiveValue(t, sec, "Volume", "/data:/data,Z")
+	assertDirectiveValue(t, sec, "Volume", "/data:/data:Z") // C2Q-6: options field
 }
 
 func TestApplySELinux_Volume_Shared(t *testing.T) {
@@ -330,11 +330,12 @@ func TestApplySELinux_Volume_Shared(t *testing.T) {
 		}),
 	}
 	cfg := c2qtypes.DefaultConfig()
+	cfg.ProjectName = "myapp" // C2Q-5: the prefix is stripped exactly
 	cfg.SharedVolumes = map[string]bool{"data": true}
 
 	result := ApplySELinux(units, cfg)
 	sec := result[0].Sections[0]
-	assertDirectiveValue(t, sec, "Volume", "cq-myapp-data.volume:/data,z")
+	assertDirectiveValue(t, sec, "Volume", "cq-myapp-data.volume:/data:z") // C2Q-6
 }
 
 func TestApplySELinux_Mount(t *testing.T) {
