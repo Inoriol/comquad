@@ -46,7 +46,14 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 				dockerfilePath = filepath.Join(cfg.WorkingDirectory, dockerfilePath)
 			}
 			content, err := os.ReadFile(dockerfilePath)
-			if err == nil {
+			if err != nil {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningDegraded,
+					Service: name,
+					Field:   "build.dockerfile",
+					Message: fmt.Sprintf("failed to read Dockerfile for normalization: %v", err),
+				})
+			} else {
 				patched, err := PatchDockerfileFROM(bytes.NewReader(content), cfg.SkipImageNormalization)
 				if err == nil {
 					patchedPath := filepath.Join(cfg.BuildCacheDir, name+".Dockerfile")
@@ -125,7 +132,9 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 		}
 		for _, secret := range build.Secrets {
 			if secret.Source != "" {
-				dirs = append(dirs, c2qtypes.Directive{Key: "Secret", Values: []string{secret.Source}})
+				// MAP-26: .build Secret= uses podman build's
+				// --secret id=<name>,src=<source> syntax.
+				dirs = append(dirs, c2qtypes.Directive{Key: "Secret", Values: []string{"id=" + secret.Source + ",src=" + secret.Source}})
 			}
 		}
 		if len(build.Args) > 0 {

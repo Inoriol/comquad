@@ -156,7 +156,7 @@ func TestBuilds_Secrets(t *testing.T) {
 	cfg := c2qtypes.DefaultConfig()
 	units := Builds(services, cfg)
 	dirs := units[0].Sections[0].Directives
-	assertDirective(t, dirs, "Secret", "mysecret")
+	assertDirective(t, dirs, "Secret", "id=mysecret,src=mysecret") // MAP-26: --secret syntax
 }
 
 func TestBuilds_Args(t *testing.T) {

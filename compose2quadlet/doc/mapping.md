@@ -434,7 +434,6 @@ Generated as companion unit for every service with `image:`.
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
 | `labels` (map/list) | 1 | `Label=` | `[Container]` | 4.4.0 | `podman run --label <key>=<value>` |
-| `label_file` | 1 | `Label=` | `[Container]` | — | `podman run --label-file <file>` |
 | `annotations` (map/list) | 1 | `Annotation=` | `[Container]` | 4.4.0 | `podman run --annotation <key>=<value>` |
 | `container_name` | 1 | `ContainerName=` | `[Container]` | 4.4.0 | `podman run --name <name>` |
 | `service_name` (derived from svc.Name) | 1 | `ServiceName=` | `[Container]` | 5.3.0 | — (quadlet unit naming) |

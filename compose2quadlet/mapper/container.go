@@ -14,6 +14,7 @@ import (
 
 func Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
 	var dirs []c2qtypes.Directive
+	warnUnsupportedFields(svc, cfg)
 	dirs = append(dirs, t0Container(svc, cfg)...)
 	dirs = append(dirs, t1Container(svc, cfg)...)
 	dirs = append(dirs, t3Container(svc, cfg)...)
