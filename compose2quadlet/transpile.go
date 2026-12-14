@@ -73,6 +73,13 @@ func transpile(project *composetypes.Project, cfg *types.Config) ([]QuadletUnit,
 
 	cfg.SharedVolumes = analyzeSharedVolumes(project.Services)
 
+	cfg.ContainerNames = make(map[string]string)
+	for name, s := range project.Services {
+		if s.ContainerName != "" {
+			cfg.ContainerNames[name] = s.ContainerName
+		}
+	}
+
 	cfg.JobNames = make(map[string]bool)
 	for name := range project.Jobs {
 		cfg.JobNames[name] = true

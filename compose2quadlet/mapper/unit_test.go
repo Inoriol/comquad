@@ -1,6 +1,7 @@
 package mapper
 
 import (
+	"strings"
 	"testing"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
@@ -70,7 +71,17 @@ func TestUnit_DependsOn_ServiceHealthy(t *testing.T) {
 	if len(serviceDirs) == 0 {
 		t.Fatal("expected ExecStartPre for service_healthy dependency")
 	}
-	assertDirective(t, serviceDirs, "ExecStartPre", "/bin/sh -c 'while ! /usr/bin/podman healthcheck run db; do sleep 1; done'")
+	// MAP-27: the poll has a 120s cap instead of blocking forever.
+	found := false
+	for _, d := range serviceDirs {
+		if d.Key == "ExecStartPre" && strings.Contains(d.Values[0], "podman healthcheck run db") &&
+			strings.Contains(d.Values[0], "seq 1 120") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected a bounded health poll ExecStartPre, got %v", serviceDirs)
+	}
 }
 
 func TestUnit_DependsOn_ServiceCompletedSuccessfully(t *testing.T) {
@@ -103,7 +114,17 @@ func TestUnit_DependsOn_MixedConditions(t *testing.T) {
 	if len(serviceDirs) != 1 {
 		t.Fatalf("expected 1 ExecStartPre, got %d", len(serviceDirs))
 	}
-	assertDirective(t, serviceDirs, "ExecStartPre", "/bin/sh -c 'while ! /usr/bin/podman healthcheck run db; do sleep 1; done'")
+	// MAP-27: the poll has a 120s cap instead of blocking forever.
+	found := false
+	for _, d := range serviceDirs {
+		if d.Key == "ExecStartPre" && strings.Contains(d.Values[0], "podman healthcheck run db") &&
+			strings.Contains(d.Values[0], "seq 1 120") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected a bounded health poll ExecStartPre, got %v", serviceDirs)
+	}
 }
 
 func TestUnit_PseudoImage_Deps(t *testing.T) {

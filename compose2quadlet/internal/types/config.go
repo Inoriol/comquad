@@ -30,6 +30,7 @@ type Config struct {
 	SkipImageNormalization bool
 	SystemdSpecifiers      bool
 	SharedVolumes          map[string]bool
+	ContainerNames         map[string]string
 	Info                   func(string)
 	PatchedDockerfiles     map[string]string
 	ExternalNetworks       map[string]string
