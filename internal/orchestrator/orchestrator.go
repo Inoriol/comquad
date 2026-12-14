@@ -349,21 +349,13 @@ func (o *Orchestrator) projectDeployed() bool {
 	return exists
 }
 
-func isTerminal(f *os.File) bool {
-	fi, err := f.Stat()
-	if err != nil {
-		return false
-	}
-	return (fi.Mode() & os.ModeCharDevice) != 0
-}
-
 func noColorDisabled() bool {
 	_, found := os.LookupEnv("NO_COLOR")
 	return found
 }
 
 func colorizeDiff(diff string) string {
-	if !isTerminal(os.Stdout) || noColorDisabled() {
+	if !isStdoutInteractive() || noColorDisabled() {
 		return diff
 	}
 

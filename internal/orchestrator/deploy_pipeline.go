@@ -275,7 +275,7 @@ func (o *Orchestrator) applyDeployment(prepared *preparedDeployment, showDiff bo
 			// In JSON mode, skip diff and confirmation
 		} else {
 			fmt.Print(colorizeDiff(prepared.plan.Diff()))
-			if isTerminal(os.Stdin) {
+			if isStdinInteractive() {
 				proceed, err := confirmUpdate()
 				if err != nil {
 					return nil, err
@@ -284,6 +284,10 @@ func (o *Orchestrator) applyDeployment(prepared *preparedDeployment, showDiff bo
 					logger.Print("Update cancelled — no changes applied.")
 					return nil, nil
 				}
+			} else {
+				// Never apply changes without confirmation from a script
+				// or CI run (CLI-17).
+				return nil, fmt.Errorf("changes detected but stdin is not interactive; re-run with --no-diff to apply without confirmation")
 			}
 		}
 	}
