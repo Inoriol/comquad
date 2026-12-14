@@ -192,9 +192,6 @@ msgstr "ສະຫຼັບເປັນ http"
 msgid "Switch to https"
 msgstr "ສະຫຼັບເປັນ https"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການ${action}ໂປຣເຈັກ"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -236,9 +233,6 @@ msgstr "ປິດ"
 msgid "Failed to load project details"
 msgstr "ໂຫຼດລາຍລະອຽດໂປຣເຈັກລົ້ມເຫຼວ"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "${action}ໂປຣເຈັກລົ້ມເຫຼວ"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -351,3 +345,27 @@ msgstr "ລອງໃໝ່"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "ມີຂໍ້ຜິດພາດທີ່ບໍ່ຄາດຄິດເກີດຂຶ້ນ"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

@@ -192,9 +192,6 @@ msgstr "切换到 http"
 msgid "Switch to https"
 msgstr "切换到 https"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "您确定要${action}项目吗"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -236,9 +233,6 @@ msgstr "关闭"
 msgid "Failed to load project details"
 msgstr "加载项目详情失败"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "${action}项目失败"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -351,3 +345,27 @@ msgstr "重试"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "发生了意外错误"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

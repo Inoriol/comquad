@@ -181,9 +181,6 @@ msgstr "http に切り替え"
 msgid "Switch to https"
 msgstr "https に切り替え"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "プロジェクトを${action}してもよろしいですか"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -225,9 +222,6 @@ msgstr "閉じる"
 msgid "Failed to load project details"
 msgstr "プロジェクト詳細の読み込みに失敗しました"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "プロジェクトの${action}に失敗しました"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -340,3 +334,27 @@ msgstr "もう一度試してください"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "予期しないエラーが発生しました"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

@@ -192,9 +192,6 @@ msgstr "Http'ye geç"
 msgid "Switch to https"
 msgstr "Https'ye geç"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "Projeyi ${action} yapmak istediğinizden emin misiniz"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -236,9 +233,6 @@ msgstr "Kapat"
 msgid "Failed to load project details"
 msgstr "Proje ayrıntıları yüklenemedi"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "Projeyi ${action} işlemi başarısız oldu"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -351,3 +345,27 @@ msgstr "Tekrar dene"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "Beklenmeyen bir hata oluştu"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

@@ -192,9 +192,6 @@ msgstr "التبديل إلى http"
 msgid "Switch to https"
 msgstr "التبديل إلى https"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "هل أنت متأكد أنك تريد ${action} المشروع"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -236,9 +233,6 @@ msgstr "إغلاق"
 msgid "Failed to load project details"
 msgstr "فشل تحميل تفاصيل المشروع"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "فشل ${action} المشروع"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -312,9 +306,6 @@ msgstr "سحب"
 msgid "Quadlet files are up to date. Nothing to deploy."
 msgstr "ملفات Quadlet محدثة. لا شيء لنشره."
 
-#: src/StackDeploy.tsx
-msgid "File changes (${count})"
-msgstr "تغييرات الملفات (${count})"
 
 #: src/DirectoryPicker.tsx
 msgid "Select Project Directory"
@@ -355,3 +346,27 @@ msgstr "حاول مرة أخرى"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "حدث خطأ غير متوقع"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

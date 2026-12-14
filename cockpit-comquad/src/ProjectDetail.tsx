@@ -122,7 +122,12 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
             await loadData();
             onRefresh();
         } catch (err) {
-            setActionError(err instanceof Error ? err.message : _('Failed to ${action} project'));
+            const fallback = err instanceof Error ? err.message : ({
+                update: _('Failed to update project'),
+                stop: _('Failed to stop project'),
+                remove: _('Failed to remove project'),
+            }[action] ?? _('Action failed'));
+            setActionError(fallback);
         } finally {
             setActionLoading(false);
             setConfirmModal({ open: false, action: '', title: '' });
@@ -521,7 +526,9 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                 <ModalHeader title={confirmModal.title} />
                 <ModalBody>
                     <div style={{ fontSize: '1.1rem', padding: '0.5rem 0' }}>
-                        {_('Are you sure you want to ${action} project', { action: confirmModal.action })} <strong>{project.name}</strong>?
+                        {confirmModal.action === 'update' && _('Are you sure you want to update project ${name}?', { name: project.name })}
+                        {confirmModal.action === 'stop' && _('Are you sure you want to stop project ${name}?', { name: project.name })}
+                        {confirmModal.action === 'remove' && _('Are you sure you want to remove project ${name}?', { name: project.name })}
                   </div>
                     {confirmModal.action === 'remove' && (
                         <div style={{ marginTop: '0.5rem' }}>

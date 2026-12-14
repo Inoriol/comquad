@@ -192,9 +192,6 @@ msgstr "Перемкнути на http"
 msgid "Switch to https"
 msgstr "Перемкнути на https"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "Ви впевнені, що хочете ${action} проєкт"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -236,9 +233,6 @@ msgstr "Закрити"
 msgid "Failed to load project details"
 msgstr "Не вдалося завантажити відомості про проєкт"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "Не вдалося ${action} проєкт"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -351,3 +345,27 @@ msgstr "Спробувати знову"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "Сталася неочікувана помилка"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

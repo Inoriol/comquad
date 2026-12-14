@@ -193,9 +193,6 @@ msgstr ""
 msgid "Switch to https"
 msgstr ""
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr ""
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -237,9 +234,6 @@ msgstr ""
 msgid "Failed to load project details"
 msgstr ""
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr ""
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -313,9 +307,6 @@ msgstr ""
 msgid "Quadlet files are up to date. Nothing to deploy."
 msgstr ""
 
-#: src/StackDeploy.tsx
-msgid "File changes (${count})"
-msgstr ""
 
 #: src/DirectoryPicker.tsx
 msgid "Select Project Directory"
@@ -355,4 +346,28 @@ msgstr ""
 
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
 msgstr ""

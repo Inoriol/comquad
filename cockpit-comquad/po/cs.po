@@ -192,9 +192,6 @@ msgstr "Přepnout na http"
 msgid "Switch to https"
 msgstr "Přepnout na https"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "Opravdu chcete ${action} projekt"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -236,9 +233,6 @@ msgstr "Zavřít"
 msgid "Failed to load project details"
 msgstr "Nepodařilo se načíst podrobnosti projektu"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "Nepodařilo se ${action} projekt"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -312,9 +306,6 @@ msgstr "Stáhnout"
 msgid "Quadlet files are up to date. Nothing to deploy."
 msgstr "Soubory Quadlet jsou aktuální. Není co nasazovat."
 
-#: src/StackDeploy.tsx
-msgid "File changes (${count})"
-msgstr "Změny souborů (${count})"
 
 #: src/DirectoryPicker.tsx
 msgid "Select Project Directory"
@@ -355,3 +346,27 @@ msgstr "Zkusit znovu"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "Došlo k neočekávané chybě"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

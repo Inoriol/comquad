@@ -181,9 +181,6 @@ msgstr "Beralih ke http"
 msgid "Switch to https"
 msgstr "Beralih ke https"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "Apakah Anda yakin ingin ${action} proyek"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -225,9 +222,6 @@ msgstr "Tutup"
 msgid "Failed to load project details"
 msgstr "Gagal memuat detail proyek"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "Gagal ${action} proyek"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -340,3 +334,27 @@ msgstr "Coba lagi"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "Terjadi kesalahan yang tidak terduga"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

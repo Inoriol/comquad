@@ -181,9 +181,6 @@ msgstr "http-ზე გადართვა"
 msgid "Switch to https"
 msgstr "https-ზე გადართვა"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "დარწმუნებული ხართ, რომ გსურთ პროექტის ${action}"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -225,9 +222,6 @@ msgstr "დახურვა"
 msgid "Failed to load project details"
 msgstr "პროექტის დეტალების ჩატვირთვა ვერ მოხერხდა"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "პროექტის ${action} ვერ მოხერხდა"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -340,3 +334,27 @@ msgstr "სცადეთ ხელახლა"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "მოხდა მოულოდნელი შეცდომა"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""

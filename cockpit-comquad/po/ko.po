@@ -192,9 +192,6 @@ msgstr "http로 전환"
 msgid "Switch to https"
 msgstr "https로 전환"
 
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "프로젝트를 ${action}하시겠습니까?"
 
 #: src/ProjectDetail.tsx
 msgid "Delete volumes (-d flag)"
@@ -236,9 +233,6 @@ msgstr "닫기"
 msgid "Failed to load project details"
 msgstr "프로젝트 세부 정보 로드 실패"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "프로젝트 ${action} 실패"
 
 #: src/ProjectDetail.tsx
 msgid "Failed to load unit file."
@@ -351,3 +345,27 @@ msgstr "다시 시도"
 #: src/ErrorBoundary.tsx
 msgid "An unexpected error occurred"
 msgstr "예기치 않은 오류가 발생했습니다"
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx
+msgid "Failed to remove project"
+msgstr ""
