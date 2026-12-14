@@ -14,11 +14,11 @@ See [Pseudo-Quadlet Fallback](#pseudo-quadlet-fallback) section for details.
 
 Sources:
 - [Compose Specification](https://github.com/compose-spec/compose-spec/blob/main/spec.md)
-- [Quadlet podman-systemd.unit(5)](../podman-systemd.unit.5.md)
-- [systemd.resource-control(5)](../systemd.resource-control)
-- [systemd.service(5)](../systemd.service)
+- [Quadlet podman-systemd.unit(5)](https://github.com/containers/podman/blob/main/docs/source/markdown/podman-systemd.unit.5.md)
+- [systemd.resource-control(5)](https://www.freedesktop.org/software/systemd/man/systemd.resource-control.html)
+- [systemd.service(5)](https://www.freedesktop.org/software/systemd/man/systemd.service.html)
 - [systemd.exec(5)](https://www.freedesktop.org/software/systemd/man/systemd.exec.html)
-- [Podman Release Notes](../podman-RELEASE_NOTES.md)
+- [Podman Release Notes](https://github.com/containers/podman/blob/main/RELEASE_NOTES.md)
 
 ## Version Column Legend
 
@@ -393,7 +393,7 @@ Generated as companion unit for every service with `image:`.
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
 | `networks.<name>.driver` | 1 | `Driver=` | `[Network]` | 4.4.0 | `podman network create --driver <driver>` |
-| `networks.<name>.driver_opts` | 1 | `Options=` | `[Network]` | 4.4.0 | `podman network create --opt <key>=<value>` |
+| `networks.<name>.driver_opts` | 1 | `Options=` | `[Network]` | 6.0.0 | `podman network create --opt <key>=<value>` |
 | `networks.<name>.ipam.driver` | 1 | `IPAMDriver=` | `[Network]` | 4.4.0 | `podman network create --ipam-driver <driver>` |
 | `networks.<name>.ipam.config[].subnet` | 1 | `Subnet=` | `[Network]` | 4.4.0 | `podman network create --subnet <subnet>` |
 | `networks.<name>.ipam.config[].gateway` | 1 | `Gateway=` | `[Network]` | 4.4.0 | `podman network create --gateway <gateway>` |
@@ -404,11 +404,11 @@ Generated as companion unit for every service with `image:`.
 | `networks.<name>.external` | — | *(skip generation)* | — | — | — |
 | `networks.<name>.labels` | 1 | `Label=` | `[Network]` | 5.6.0 | `podman network create --label <key>=<value>` |
 | `networks.<name>.attachable` | 4 | — | — | — | — |
-| `networks.<name>.dns` | 1 | `DNS=` | `[Network]` | 4.7.0 | `podman network create --dns <server>` |
-| `networks.<name>.interface_name` | 1 | `InterfaceName=` | `[Network]` | 5.6.0 | `podman network create --interface-name <name>` |
-| `networks.<name>.disable_dns` | 1 | `DisableDNS=` | `[Network]` | 4.4.0 | `podman network create --disable-dns` |
-| `networks.<name>.delete_on_stop` | 1 | `NetworkDeleteOnStop=` | `[Network]` | 5.5.0 | — (quadlet lifecycle management) |
 | `networks.<name>.name` | 1 | `NetworkName=` | `[Network]` | 4.7.0 | `podman network create <name>` (positional) |
+
+Note: `dns`, `interface_name`, `disable_dns` and `delete_on_stop` are not
+Compose fields; they are Quadlet-only directives settable via `x-network`
+(see section 17).
 
 ---
 
@@ -417,15 +417,12 @@ Generated as companion unit for every service with `image:`.
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
 | `volumes.<name>.driver` | 1 | `Driver=` | `[Volume]` | 4.7.0 | `podman volume create --driver <driver>` |
-| `volumes.<name>.driver_opts` | 1 | `Options=` | `[Volume]` | 6.0.0 | `podman volume create --opt <key>=<value>` |
+| `volumes.<name>.driver_opts` | 1 | `Type=` / `Device=` / `Options=` | `[Volume]` | 6.0.0 | `type`→`Type=`, `device`→`Device=`, `o`→`Options=`, others → `Options=<key>=<value>` |
 | `volumes.<name>.external` | — | *(skip generation)* | — | — | — |
 | `volumes.<name>.labels` | 1 | `Label=` | `[Volume]` | 4.7.0 | `podman volume create --label <key>=<value>` |
 | `volumes.<name>.name` | 1 | `VolumeName=` | `[Volume]` | 4.7.0 | `podman volume create <name>` (positional) |
-| `volumes.<name>.uid` | 1 | `UID=` | `[Volume]` | 6.0.0 | `podman volume create --uid <uid>` |
-| `volumes.<name>.gid` | 1 | `GID=` | `[Volume]` | 6.0.0 | `podman volume create --gid <gid>` |
-| `volumes.<name>.copy` | 1 | `Copy=` | `[Volume]` | 4.7.0 | `podman volume create --opt o=copy` |
-| `volumes.<name>.device` | 1 | `Device=` | `[Volume]` | 4.7.0 | `podman volume create --opt device=<device>` |
-| `volumes.<name>.type` | 1 | `Type=` | `[Volume]` | 4.7.0 | `podman volume create --opt type=<type>` |
+Note: `uid`, `gid`, `copy`, `device` and `type` are not Compose fields;
+they are Quadlet-only directives settable via `x-volume` (see section 17).
 
 ---
 
@@ -457,7 +454,7 @@ Jobs share the same namespace as services and support most container configurati
 | `jobs.<name>.extends` | 4 | — | — | — | Multi-file composition; handled by compose-go loader |
 | `jobs.<name>.triggers.manual` | — | *(orchestration only)* | — | — | Controls whether `comquad run` is allowed |
 | `jobs.<name>.triggers.schedule` | — | `OnCalendar=` | `[Timer]` | — | Cron expression → systemd calendar |
-| `jobs.<name>.triggers.schedule[].timezone` | — | `OnCalendar=<tz> <calendar>` | `[Timer]` | — | Timezone prefix for OnCalendar |
+| `jobs.<name>.triggers.schedule[].timezone` | — | `OnCalendar=<calendar> <tz>` | `[Timer]` | — | Timezone is the trailing OnCalendar component (D11) |
 | `jobs.<name>.triggers.schedule[].missed_fires` | — | `Persistent=true` | `[Timer]` | — | When `one` (default), catch up missed runs |
 | `jobs.<name>.triggers.schedule[].concurrency` | 4 | — | — | — | `forbid` is default systemd behavior |
 
@@ -503,7 +500,7 @@ WantedBy=timers.target
 | Aspect | Service | Job |
 |---|---|---|
 | Lifecycle | Long-running | Runs to completion |
-| Restart policy | `Restart=always/on-failure` | `Restart=no` (oneshot) |
+| Restart policy | `Restart=always/on-failure` | none generated (jobs run to completion) |
 | Network aliases | Auto-injected | Not injected |
 | Default network | Auto-attached | Not auto-attached |
 | Timer | N/A | Generated if `triggers.schedule` present |
@@ -695,31 +692,8 @@ Artifact quadlets manage OCI artifacts. Entirely Quadlet-specific (since 5.7.0).
 
 ## 18. Mapping Counts
 
-| Priority | Count | Min podman/systemd |
-|---|---|---|
-| **1** Direct Quadlet | ~77 fields | 4.4.0 baseline, ~15 later additions |
-| **2** Systemd `[Service]`/`[Unit]` | ~30 fields | sd 208 baseline, ~5 later additions |
-| **3** PodmanArgs passthrough | ~15 fields | 4.6.0 (PodmanArgs added) |
-| **4** Unsupported | ~52 fields | — |
-| **—** Structural | ~15 fields | 4.4.0 baseline + jobs/timers |
-
-**Total: ~189 compose fields tracked.**
-
-### Quadlet-only directives (no Compose equivalent)
-
-| Section | Count | Notes |
-|---|---|---|
-| `[Container]` | 29 | User namespaces, health startup, reload, timezone, … |
-| `[Network]` | 1 | `ContainersConfModule=` |
-| `[Volume]` | 4 | `User=`/`Group=`/`Image=`/`ContainersConfModule=` |
-| `[Build]` | 15 | Registry auth, DNS, env, retry, … |
-| `[Image]` | 8 | Registry auth, TLS, all-tags, … |
-| `.pod` | 25 | Entire pod unit type |
-| `.kube` | 14 | Entire kube unit type |
-| `.artifact` | 13 | Entire artifact unit type |
-| `[Quadlet]` | 1 | `DefaultDependencies=` |
-
-**Total: ~110 quadlet-only directives**
+The counts in this section were hand-maintained and drifted from the code;
+they were removed. Derive counts from the tables above when needed.
 
 ## Version Requirement Summary
 

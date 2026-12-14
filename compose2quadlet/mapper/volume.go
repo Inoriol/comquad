@@ -30,8 +30,19 @@ func Volumes(volumes types.Volumes, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit
 		}
 		if len(vc.DriverOpts) > 0 {
 			if cfg.PodmanVersion.AtLeast(6, 0) {
+				// NFS-style driver_opts map to the dedicated [Volume]
+				// directives; everything else is a generic option.
 				for _, k := range sortedKeys(vc.DriverOpts) {
-					dirs = append(dirs, c2qtypes.Directive{Key: "Options", Values: []string{k + "=" + vc.DriverOpts[k]}})
+					switch k {
+					case "type":
+						dirs = append(dirs, c2qtypes.Directive{Key: "Type", Values: []string{vc.DriverOpts[k]}})
+					case "device":
+						dirs = append(dirs, c2qtypes.Directive{Key: "Device", Values: []string{vc.DriverOpts[k]}})
+					case "o":
+						dirs = append(dirs, c2qtypes.Directive{Key: "Options", Values: []string{vc.DriverOpts[k]}})
+					default:
+						dirs = append(dirs, c2qtypes.Directive{Key: "Options", Values: []string{k + "=" + vc.DriverOpts[k]}})
+					}
 				}
 			} else {
 				cfg.Warn(c2qtypes.Warning{
