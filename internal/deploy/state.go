@@ -44,17 +44,10 @@ type StateManager struct {
 
 // NewStateManager initializes a new state manager with a default path
 func NewStateManager() (*StateManager, error) {
-	home, err := os.UserHomeDir()
+	statePath, err := stateFilePath()
 	if err != nil {
 		return nil, err
 	}
-
-	stateDir := os.Getenv("XDG_STATE_HOME")
-	if stateDir == "" {
-		stateDir = filepath.Join(home, ".local", "state")
-	}
-
-	statePath := filepath.Join(stateDir, "comquad", "projects.json")
 
 	sm := &StateManager{
 		StateFilePath: statePath,
@@ -69,6 +62,21 @@ func NewStateManager() (*StateManager, error) {
 	}
 
 	return sm, nil
+}
+
+// stateFilePath resolves the projects.json path from XDG_STATE_HOME.
+func stateFilePath() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+
+	stateDir := os.Getenv("XDG_STATE_HOME")
+	if stateDir == "" {
+		stateDir = filepath.Join(home, ".local", "state")
+	}
+
+	return filepath.Join(stateDir, "comquad", "projects.json"), nil
 }
 
 func (sm *StateManager) load() error {
