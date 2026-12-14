@@ -215,6 +215,7 @@ func (o *Orchestrator) prepareDeployment(pullStrategy string, dryRun bool) (*pre
 		return nil, err
 	}
 	setPolicyOnImageUnits(units, strat)
+	setPolicyOnBuildUnits(units, strat)
 	if versionErr == nil && !podmanVersion.AtLeast(5, 6) {
 		if !output.IsJSONMode() {
 			logger.Info("Policy= in .image units requires podman >= 5.6.0 — pull strategy may not be enforced")
