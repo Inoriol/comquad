@@ -9,7 +9,8 @@ import (
 
 func Networks(networks types.Networks, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
-	for name, nc := range networks {
+	for _, name := range sortedKeys(networks) {
+		nc := networks[name]
 		if nc.External {
 			continue
 		}

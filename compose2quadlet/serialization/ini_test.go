@@ -449,9 +449,9 @@ func TestGoldenFiles(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			out, err := Marshal(tt.unit)
-	if err != nil {
-		t.Fatal(err)
-	}
+			if err != nil {
+				t.Fatal(err)
+			}
 			goldenPath := filepath.Join("..", "testdata", "serialization", tt.name+".golden")
 			want, err := os.ReadFile(goldenPath)
 			if err != nil {

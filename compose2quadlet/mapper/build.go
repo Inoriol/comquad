@@ -12,7 +12,8 @@ import (
 
 func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
-	for name, svc := range services {
+	for _, name := range sortedKeys(services) {
+		svc := services[name]
 		if svc.Build == nil {
 			continue
 		}

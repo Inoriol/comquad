@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"sort"
 
 	"github.com/Inoriol/comquad/compose2quadlet/mapper"
 	"github.com/Inoriol/comquad/compose2quadlet/opinionated"
@@ -51,7 +52,7 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 	var units []QuadletUnit
 	secretUnitMap := make(map[string]QuadletUnit)
 
-	for name := range project.Services {
+	for _, name := range sortedServiceNames(project.Services) {
 		svc := project.Services[name]
 
 		// Work on a copy so the caller's project is never mutated (C2Q-2):
@@ -101,7 +102,7 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 		})
 	}
 
-	for _, su := range secretUnitMap {
+	for _, su := range sortedSecretUnits(secretUnitMap) {
 		units = append(units, su)
 	}
 
@@ -117,7 +118,9 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 	volUnits := mapper.Volumes(project.Volumes, cfg)
 	units = append(units, volUnits...)
 
-	for name, job := range project.Jobs {
+	for _, jobName := range sortedJobNames(project.Jobs) {
+		job := project.Jobs[jobName]
+		name := jobName
 		var sections []Section
 
 		unitDirs := mapper.JobUnit(job, cfg)
@@ -157,6 +160,15 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 	}
 
 	units = opinionated.Apply(units, cfg)
+
+	// Deterministic slice order (C2Q-8): stable (type, name) sorting makes
+	// repeated Transpile runs byte-identical.
+	sort.SliceStable(units, func(i, j int) bool {
+		if units[i].Type != units[j].Type {
+			return units[i].Type < units[j].Type
+		}
+		return units[i].Name < units[j].Name
+	})
 
 	return units, nil
 }
@@ -208,6 +220,41 @@ func LoadProject(composePath string, profiles ...string) (*types.Project, error)
 	}
 
 	return projectOpts.LoadProject(context.Background())
+}
+
+// sortedServiceNames returns service names in deterministic (sorted) order.
+func sortedServiceNames(services types.Services) []string {
+	names := make([]string, 0, len(services))
+	for name := range services {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// sortedJobNames returns job names in deterministic (sorted) order.
+func sortedJobNames(jobs types.Jobs) []string {
+	names := make([]string, 0, len(jobs))
+	for name := range jobs {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// sortedSecretUnits returns secret units sorted by name for a stable slice
+// order (C2Q-8).
+func sortedSecretUnits(m map[string]QuadletUnit) []QuadletUnit {
+	names := make([]string, 0, len(m))
+	for name := range m {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]QuadletUnit, 0, len(names))
+	for _, name := range names {
+		out = append(out, m[name])
+	}
+	return out
 }
 
 func analyzeSharedVolumes(services types.Services) map[string]bool {

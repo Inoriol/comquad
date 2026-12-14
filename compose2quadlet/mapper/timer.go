@@ -8,7 +8,8 @@ import (
 func Timers(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
 
-	for name, job := range jobs {
+	for _, name := range sortedKeys(jobs) {
+		job := jobs[name]
 		if job.Triggers == nil || len(job.Triggers.Schedule) == 0 {
 			continue
 		}

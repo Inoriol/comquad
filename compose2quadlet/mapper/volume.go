@@ -9,7 +9,8 @@ import (
 
 func Volumes(volumes types.Volumes, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
-	for name, vc := range volumes {
+	for _, name := range sortedKeys(volumes) {
+		vc := volumes[name]
 		if vc.External {
 			continue
 		}

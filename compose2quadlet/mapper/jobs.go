@@ -588,7 +588,7 @@ func jobBuildImageTag(job types.JobConfig, cfg *c2qtypes.Config) string {
 func JobUnit(job types.JobConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
 	var dirs []c2qtypes.Directive
 
-	for name := range job.DependsOn {
+	for _, name := range sortedKeys(job.DependsOn) {
 		dep := job.DependsOn[name]
 		if dep.Condition == "service_started" || dep.Condition == "" {
 			dirs = append(dirs, c2qtypes.Directive{Key: "After", Values: []string{name + ".container"}})
@@ -601,7 +601,8 @@ func JobUnit(job types.JobConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
 
 func JobImages(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
-	for name, job := range jobs {
+	for _, name := range sortedKeys(jobs) {
+		job := jobs[name]
 		if job.Image == "" {
 			continue
 		}
@@ -672,7 +673,8 @@ func JobImages(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 
 func JobBuilds(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
-	for name, job := range jobs {
+	for _, name := range sortedKeys(jobs) {
+		job := jobs[name]
 		if job.Build == nil {
 			continue
 		}
