@@ -79,7 +79,7 @@ func buildRoot() {
 var rootBuilt bool
 
 func main() {
-	if isProviderMode() && len(os.Args) > 1 {
+	if shouldRewriteToCompose(os.Args) && len(os.Args) > 1 {
 		newArgs := []string{os.Args[0], "compose"}
 		newArgs = append(newArgs, os.Args[1:]...)
 		os.Args = newArgs

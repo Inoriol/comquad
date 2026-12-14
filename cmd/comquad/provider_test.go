@@ -5,7 +5,69 @@ import (
 	"testing"
 )
 
-func TestIsProviderMode(t *testing.T) {
+// TestShouldRewriteToCompose covers the D5 provider-mode contract.
+func TestShouldRewriteToCompose(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		env  map[string]string
+		want bool
+	}{
+		{name: "docker-compose up", args: []string{"docker-compose", "up"}, want: true},
+		{name: "podman-compose logs -f", args: []string{"podman-compose", "logs", "-f"}, want: true},
+		{name: "docker-compose symlink with args", args: []string{"/usr/local/bin/docker-compose", "up", "-d"}, want: true},
+		{name: "env set + comquad up (rewritten)", args: []string{"comquad", "up", "-d"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: true},
+		{name: "env set + comquad logs (rewritten)", args: []string{"comquad", "logs", "-f"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: true},
+		{name: "env set + comquad list (not rewritten)", args: []string{"comquad", "list"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad view (not rewritten)", args: []string{"comquad", "view"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad edit (not rewritten)", args: []string{"comquad", "edit"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad regenerate (not rewritten)", args: []string{"comquad", "regenerate", "--force"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad check (not rewritten)", args: []string{"comquad", "check"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad completion (not rewritten)", args: []string{"comquad", "completion", "bash"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad --version (not rewritten)", args: []string{"comquad", "--version"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad --help (not rewritten)", args: []string{"comquad", "--help"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env set + comquad compose up (not rewritten)", args: []string{"comquad", "compose", "up"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+		{name: "env unset + comquad up (not rewritten)", args: []string{"comquad", "up"}, want: false},
+		{name: "env other provider + comquad up (not rewritten)", args: []string{"comquad", "up"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "docker-compose"}, want: false},
+		{name: "env set + comquad no args", args: []string{"comquad"}, env: map[string]string{"PODMAN_COMPOSE_PROVIDER": "comquad"}, want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for k, v := range tt.env {
+				t.Setenv(k, v)
+			}
+			if got := shouldRewriteToCompose(tt.args); got != tt.want {
+				t.Errorf("shouldRewriteToCompose(%v) = %v, want %v", tt.args, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestProviderByBinaryName tests the argv[0] detection directly.
+func TestProviderByBinaryName(t *testing.T) {
+	tests := []struct {
+		arg0 string
+		want bool
+	}{
+		{"docker-compose", true},
+		{"podman-compose", true},
+		{"/usr/local/bin/docker-compose", true},
+		{"/home/user/.local/bin/podman-compose", true},
+		{"comquad", false},
+		{"/usr/local/bin/comquad", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.arg0, func(t *testing.T) {
+			if got := providerByBinaryName(tt.arg0); got != tt.want {
+				t.Errorf("providerByBinaryName(%q) = %v, want %v", tt.arg0, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestIsProviderModeLegacy keeps the original os.Args-based table green.
+func TestIsProviderModeLegacy(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     []string
