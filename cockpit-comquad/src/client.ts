@@ -89,21 +89,42 @@ async function findComquad (): Promise<string> {
     return comquadPath;
 }
 
+// Build an Error from a cockpit.spawn rejection. Cockpit's spawn passes the
+// process's stdout payload as a second argument to the catch handler; when
+// comquad runs with --json, that payload is the CLI's JSON error envelope
+// and carries the best error message (CKP-5).
+export function errorFromSpawn (ex: unknown, data?: string): Error {
+    if (data) {
+        try {
+            const parsed = JSON.parse(data) as { error?: { message?: string } };
+            if (parsed?.error?.message) {
+                return new Error(parsed.error.message);
+            }
+        } catch {
+            // stdout payload is not the JSON error envelope
+        }
+    }
+    const err = (typeof ex === 'object' && ex !== null ? ex : {}) as { message?: string; problem?: string };
+    const message = err.message || (typeof ex === 'string' && ex !== '' ? ex : '') || 'Unknown error';
+    const problem = err.problem || '';
+    return new Error(`${problem ? problem + ': ' : ''}${message}`);
+}
+
 async function runComquad (args: string[], options?: { directory?: string }): Promise<string> {
-    try {
-        const comquad = await findComquad();
-        const fullArgs = [comquad, ...args.slice(1)];
-        const output = await cockpit.spawn(fullArgs, {
+    const comquad = await findComquad();
+    const fullArgs = [comquad, ...args.slice(1)];
+    return await new Promise<string>((resolve, reject) => {
+        // cockpit.spawn rejects with (exception, stdoutData); a plain promise
+        // rejects with one argument, in which case data is undefined.
+        const spawned = cockpit.spawn(fullArgs, {
             ...options,
             err: 'message'
         });
-        return output;
-    } catch (error: unknown) {
-        const err = error as { message?: string; problem?: string };
-        const message = err?.message || String(error) || 'Unknown error';
-        const problem = err?.problem || '';
-        throw new Error(`${problem ? problem + ': ' : ''}${message}`);
-    }
+        const thenable = spawned as unknown as {
+            then: (onOk: (value: string) => void, onErr?: (ex: unknown, data?: string) => void) => void;
+        };
+        thenable.then(resolve, (ex, data) => reject(errorFromSpawn(ex, data)));
+    });
 }
 
 export async function listProjects (): Promise<Project[]> {
