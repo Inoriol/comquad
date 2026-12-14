@@ -231,6 +231,9 @@ func Apply(quadletDir, systemdUnitDir, baselineDir string, plan Plan) (Result, e
 	if err := os.MkdirAll(baselineDir, 0755); err != nil {
 		return res, err
 	}
+	cleanupStaleTempFiles(quadletDir)
+	cleanupStaleTempFiles(systemdUnitDir)
+	cleanupStaleTempFiles(baselineDir)
 
 	var applied []FilePlan
 	for _, fp := range plan.Files {
@@ -491,6 +494,20 @@ func directivesFrom(keys []string, vals map[string][]string) []c2q.Directive {
 	return dirs
 }
 
+// cleanupStaleTempFiles removes .comquad-*.tmp leftovers from interrupted
+// runs so they do not accumulate in the quadlet directory.
+func cleanupStaleTempFiles(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".comquad-") && strings.HasSuffix(e.Name(), ".tmp") {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
+}
+
 func readFile(path string) (string, bool, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -503,24 +520,46 @@ func readFile(path string) (string, bool, error) {
 }
 
 func writeFileAtomic(path, content string) error {
+	return writeFileAtomicMode(path, content, 0644)
+}
+
+// writeFileAtomicMode writes content to path atomically via a temp file and
+// rename with the given mode. The file is fsynced and the parent directory is
+// fsynced best effort, so a crash cannot leave an empty or partial file.
+// Runtime secret and state callers use 0600; quadlet and baseline files use
+// 0644 so rootful units under /etc are readable (INT-11).
+func writeFileAtomicMode(path, content string, mode os.FileMode) error {
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, ".comquad-*.tmp")
 	if err != nil {
 		return err
 	}
 	tmpName := tmp.Name()
-	if _, err := tmp.WriteString(content); err != nil {
+	fail := func(err error) error {
 		tmp.Close()
 		os.Remove(tmpName)
 		return err
 	}
+	if err := tmp.Chmod(mode); err != nil {
+		return fail(err)
+	}
+	if _, err := tmp.WriteString(content); err != nil {
+		return fail(err)
+	}
+	if err := tmp.Sync(); err != nil {
+		return fail(err)
+	}
 	if err := tmp.Close(); err != nil {
-		os.Remove(tmpName)
-		return err
+		return fail(err)
 	}
 	if err := os.Rename(tmpName, path); err != nil {
 		os.Remove(tmpName)
 		return err
+	}
+	// Best-effort directory fsync so the rename is durable.
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		d.Close()
 	}
 	return nil
 }

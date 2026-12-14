@@ -103,3 +103,45 @@ func TestApply_RollbackRestoresRemovedFiles(t *testing.T) {
 		t.Errorf("baseline not restored: %v", err)
 	}
 }
+
+// INT-11: quadlet and baseline files are written 0644 (rootful units under
+// /etc must be readable), not 0600 from CreateTemp's default.
+func TestWriteFileAtomicModes(t *testing.T) {
+	dir := t.TempDir()
+
+	legacy := filepath.Join(dir, "legacy.container")
+	if err := writeFileAtomic(legacy, "[Container]\n"); err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode := fi.Mode().Perm(); mode != 0644 {
+		t.Errorf("writeFileAtomic mode = %o, want 644", mode)
+	}
+
+	secret := filepath.Join(dir, "secret.env")
+	if err := writeFileAtomicMode(secret, "SECRET=1", 0600); err != nil {
+		t.Fatal(err)
+	}
+	fi, err = os.Stat(secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode := fi.Mode().Perm(); mode != 0600 {
+		t.Errorf("writeFileAtomicMode mode = %o, want 600", mode)
+	}
+
+	// Interrupted runs leave no .comquad-*.tmp files behind.
+	tmp := filepath.Join(dir, ".comquad-leftover.tmp")
+	if err := os.WriteFile(tmp, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Apply(dir, dir, dir, Plan{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(tmp); !os.IsNotExist(err) {
+		t.Errorf("stale temp file not cleaned: %v", err)
+	}
+}
