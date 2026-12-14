@@ -84,8 +84,19 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 
 				if suffix, ok := unitRefKeys[d.Key]; ok {
 					for vi := range d.Values {
-						if !strings.Contains(d.Values[vi], ".") {
-							d.Values[vi] = d.Values[vi] + suffix
+						// C2Q-3: only rewrite generated-unit references.
+						// System units (After=network-online.target etc.)
+						// are left untouched.
+						if !endsWithQuadletRef(d.Values[vi]) {
+							// Bare names without a dot are generated
+							// container references (depends_on).
+							if !strings.Contains(d.Values[vi], ".") {
+								d.Values[vi] = d.Values[vi] + suffix
+								if prefix != "" && !strings.HasPrefix(d.Values[vi], prefix) {
+									d.Values[vi] = prefix + d.Values[vi]
+								}
+							}
+							continue
 						}
 						for cqExt, svcSuffix := range pseudoRefMap {
 							if strings.HasSuffix(d.Values[vi], cqExt) {
@@ -94,7 +105,7 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 								break
 							}
 						}
-						if !strings.HasPrefix(d.Values[vi], prefix) {
+						if prefix != "" && !strings.HasPrefix(d.Values[vi], prefix) {
 							d.Values[vi] = prefix + d.Values[vi]
 						}
 					}
@@ -107,6 +118,17 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 		}
 	}
 	return units
+}
+
+// endsWithQuadletRef reports whether the value references a generated
+// quadlet unit (a quadlet type suffix).
+func endsWithQuadletRef(v string) bool {
+	for _, suffix := range []string{".container", ".network", ".volume", ".image", ".build", ".cq-secret", ".cq-image", ".cq-build"} {
+		if strings.HasSuffix(v, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 func addSecretDependencies(units []c2qtypes.QuadletUnit, unitIdx int, secretServices []string) {
