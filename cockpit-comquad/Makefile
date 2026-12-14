@@ -1,9 +1,9 @@
-.PHONY: all install user-install user-uninstall devel-install devel-uninstall clean watch build po-pot po-update po-build test
+.PHONY: all install user-install user-uninstall devel-install devel-uninstall clean watch build po-pot po-update test
 
 all: build
 
-build: po-build
-	npm install
+build:
+	npm ci
 	npm run build
 
 watch:
@@ -80,15 +80,6 @@ po-update: po-pot
 			echo "Creating po/$$lang.po..."; \
 			msginit -i po/comquad.pot -o "po/$$lang.po" -l $$lang --no-translator 2>/dev/null || \
 			cp po/comquad.pot "po/$$lang.po"; \
-		fi; \
-	done
-
-po-build:
-	@mkdir -p dist/po
-	@for lang in $$(cat po/LINGUAS 2>/dev/null | grep -v '^#'); do \
-		if [ -f "po/$$lang.po" ]; then \
-			echo "Compiling po/$$lang.po to dist/po.$$lang.js..."; \
-			python3 po/compile.py "po/$$lang.po" "dist/po.$$lang.js"; \
 		fi; \
 	done
 
