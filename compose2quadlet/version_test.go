@@ -174,8 +174,8 @@ func TestVersion_NetworkAliases_Gate(t *testing.T) {
 		if !ok {
 			t.Fatal("expected [Container] section")
 		}
-		if hasDirectiveValue(sec.Directives, "NetworkAlias", "www:frontend") {
-			t.Fatal("expected no NetworkAlias before 5.2")
+		if hasDirectiveValue(sec.Directives, "Network", "test-frontend.network:alias=www:alias=api") {
+			t.Fatal("expected no per-network aliases before 5.2 (MAP-25)")
 		}
 	})
 
@@ -200,8 +200,8 @@ func TestVersion_NetworkAliases_Gate(t *testing.T) {
 		if !ok {
 			t.Fatal("expected [Container] section")
 		}
-		if !hasDirectiveValue(sec.Directives, "NetworkAlias", "www:frontend") {
-			t.Fatal("expected NetworkAlias at 5.2")
+		if !hasDirectiveValue(sec.Directives, "Network", "test-frontend.network:alias=www:alias=api") {
+			t.Fatal("expected per-network aliases at 5.2 (MAP-25)")
 		}
 	})
 }

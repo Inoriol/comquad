@@ -629,31 +629,34 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	} else if svc.NetworkMode == "" || svc.NetworkMode == "bridge" {
 		for _, name := range sortedKeys(svc.Networks) {
 			net := svc.Networks[name]
-			dirs = append(dirs, c2qtypes.Directive{Key: "Network", Values: []string{name + ".network"}})
-			if net == nil {
-				continue
-			}
-			if net.Ipv4Address != "" {
-				dirs = append(dirs, c2qtypes.Directive{Key: "IP", Values: []string{net.Ipv4Address}})
-			}
-			if net.Ipv6Address != "" {
-				dirs = append(dirs, c2qtypes.Directive{Key: "IP6", Values: []string{net.Ipv6Address}})
-			}
-			if len(net.Aliases) > 0 {
-				if cfg.PodmanVersion.AtLeast(5, 2) {
-					for _, alias := range net.Aliases {
-						dirs = append(dirs, c2qtypes.Directive{Key: "NetworkAlias", Values: []string{alias + ":" + name}})
+			value := name + ".network"
+			if net != nil {
+				if net.Ipv4Address != "" {
+					dirs = append(dirs, c2qtypes.Directive{Key: "IP", Values: []string{net.Ipv4Address}})
+				}
+				if net.Ipv6Address != "" {
+					dirs = append(dirs, c2qtypes.Directive{Key: "IP6", Values: []string{net.Ipv6Address}})
+				}
+				// MAP-25: NetworkAlias= applies to ALL networks listed with
+				// Network=, so per-network aliases use the per-network
+				// option form Network=<name>.network:alias=<a>.
+				if len(net.Aliases) > 0 {
+					if cfg.PodmanVersion.AtLeast(5, 2) {
+						for _, alias := range net.Aliases {
+							value += ":alias=" + alias
+						}
+					} else {
+						cfg.Warn(c2qtypes.Warning{
+							Level:   c2qtypes.WarningSkipped,
+							Service: svc.Name,
+							Field:   "networks." + name + ".aliases",
+							Message: "per-network options require podman >= 5.2.0",
+							Since:   "5.2.0",
+						})
 					}
-				} else {
-					cfg.Warn(c2qtypes.Warning{
-						Level:   c2qtypes.WarningSkipped,
-						Service: svc.Name,
-						Field:   "networks." + name + ".aliases",
-						Message: "requires podman >= 5.2.0",
-						Since:   "5.2.0",
-					})
 				}
 			}
+			dirs = append(dirs, c2qtypes.Directive{Key: "Network", Values: []string{value}})
 		}
 	}
 

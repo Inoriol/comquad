@@ -562,8 +562,9 @@ func TestContainer_NetworkAliases(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Networks: map[string]*types.ServiceNetworkConfig{"frontend": {Aliases: []string{"app", "www"}}}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "NetworkAlias", "app:frontend")
-	assertDirective(t, dirs, "NetworkAlias", "www:frontend")
+	// MAP-25: per-network aliases use the per-network option form, since
+	// NetworkAlias= would apply to all networks.
+	assertDirective(t, dirs, "Network", "frontend.network:alias=app:alias=www")
 }
 
 func TestContainer_Entrypoint_P1(t *testing.T) {
