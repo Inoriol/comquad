@@ -541,7 +541,7 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 
 	for _, p := range svc.Ports {
-		dirs = append(dirs, c2qtypes.Directive{Key: "PublishPort", Values: []string{formatPort(p)}})
+		dirs = append(dirs, c2qtypes.Directive{Key: "PublishPort", Values: []string{FormatPortWithConfig(p, svc.Name, cfg)}})
 	}
 
 	if svc.NetworkMode == "host" {
