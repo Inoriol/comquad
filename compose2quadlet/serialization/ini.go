@@ -37,24 +37,56 @@ func Write(w io.Writer, units []c2q.QuadletUnit) error {
 	return nil
 }
 
+// WriteUnits writes all units to dir with atomic temp-file + rename writes.
+// mode is the file mode (0644 default; 0600 for anything secret).
 func WriteUnits(dir string, units []c2q.QuadletUnit) error {
+	return WriteUnitsMode(dir, units, 0644)
+}
+
+func WriteUnitsMode(dir string, units []c2q.QuadletUnit, mode os.FileMode) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
 	for _, u := range units {
 		fileName := u.Name + "." + string(u.Type)
 		path := filepath.Join(dir, fileName)
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+		content, err := Marshal(u)
 		if err != nil {
 			return err
 		}
-		if err := writeUnit(f, u); err != nil {
-			f.Close()
+		if err := writeFileAtomic(path, content, mode); err != nil {
 			return err
 		}
-		if err := f.Close(); err != nil {
-			return err
-		}
+	}
+	return nil
+}
+
+// writeFileAtomic writes content to path via a temp file and rename so an
+// interrupted write never leaves a partial unit file.
+func writeFileAtomic(path, content string, mode os.FileMode) error {
+	dir := filepath.Dir(path)
+	tmp, err := os.CreateTemp(dir, ".comquad-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	fail := func(err error) error {
+		tmp.Close()
+		os.Remove(tmpName)
+		return err
+	}
+	if err := tmp.Chmod(mode); err != nil {
+		return fail(err)
+	}
+	if _, err := tmp.WriteString(content); err != nil {
+		return fail(err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fail(err)
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		os.Remove(tmpName)
+		return err
 	}
 	return nil
 }
