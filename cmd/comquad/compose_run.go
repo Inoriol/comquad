@@ -22,6 +22,9 @@ Jobs are one-shot containers that run to completion.`,
 		if len(args) == 0 {
 			return fmt.Errorf("requires a job name")
 		}
+		if composeRunDetach && composeRunFollow {
+			return fmt.Errorf("--detach and --follow cannot be combined")
+		}
 
 		o, err := orchestrator.NewOrchestrator(resolveComposeProjectName())
 		if err != nil {
