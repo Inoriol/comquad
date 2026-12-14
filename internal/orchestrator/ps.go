@@ -38,13 +38,7 @@ func (o *Orchestrator) Ps(all bool) error {
 	}
 	defer dbusMgr.Close()
 
-	composeProject, _ := o.loadComposeProject(o.resolveComposeFileLenient())
-	jobNames := make(map[string]bool)
-	if composeProject != nil {
-		for name := range composeProject.Jobs {
-			jobNames[name] = true
-		}
-	}
+	jobNames := o.jobNamesForState(o.jobState())
 
 	var unitNames []string
 	for _, c := range containers {

@@ -32,6 +32,7 @@ type ProjectState struct {
 	ProjectName string        `json:"project_name"`
 	SourcePath  string        `json:"source_path"`
 	Files       []string      `json:"files"`
+	Jobs        []string      `json:"jobs,omitempty"`
 	Resources   *ResourceInfo `json:"resources,omitempty"`
 	AutoNSRange *AutoNSRange  `json:"autons_range,omitempty"`
 }

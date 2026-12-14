@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/Inoriol/comquad/internal/deploy"
@@ -67,6 +68,15 @@ func (o *Orchestrator) registerState(projectFiles []string, autoNSRange *deploy.
 
 	resources := &deploy.ResourceInfo{}
 	prefix := "cq-" + o.projectName + "-"
+
+	var jobNames []string
+	if composeProject, err := o.loadComposeProject(o.resolveComposeFileLenient()); err == nil {
+		for name := range composeProject.Jobs {
+			jobNames = append(jobNames, name)
+		}
+		sort.Strings(jobNames)
+	}
+
 	for _, f := range projectFiles {
 		base := filepath.Base(f)
 		if strings.HasSuffix(base, ".container") {
@@ -110,6 +120,7 @@ func (o *Orchestrator) registerState(projectFiles []string, autoNSRange *deploy.
 		ProjectName: o.projectName,
 		SourcePath:  o.sourcePath(),
 		Files:       projectFiles,
+		Jobs:        jobNames,
 		Resources:   resources,
 		AutoNSRange: autoNSRange,
 	})
@@ -205,13 +216,7 @@ func (o *Orchestrator) startContainers(projectFiles []string, res reconcile.Resu
 	}
 
 	// Start service container units (skip jobs and anchor if already started)
-	composeProject, _ := o.loadComposeProject(o.resolveComposeFileLenient())
-	jobNames := make(map[string]bool)
-	if composeProject != nil {
-		for name := range composeProject.Jobs {
-			jobNames[name] = true
-		}
-	}
+	jobNames := o.jobNamesForState(o.jobState())
 	prefix := "cq-" + o.projectName + "-"
 
 	for _, f := range projectFiles {

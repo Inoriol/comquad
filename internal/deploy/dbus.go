@@ -384,6 +384,7 @@ func RegenerateState() (*StateManager, error) {
 			if old, ok := prev[projectName]; ok {
 				ps.SourcePath = old.SourcePath
 				ps.AutoNSRange = old.AutoNSRange
+				ps.Jobs = old.Jobs
 				if old.Resources != nil {
 					if ps.Resources == nil {
 						ps.Resources = &ResourceInfo{}

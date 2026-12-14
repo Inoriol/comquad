@@ -119,13 +119,7 @@ func (o *Orchestrator) viewProject(state deploy.ProjectState) error {
 		return fmt.Errorf("failed to list units: %w", err)
 	}
 
-	composeProject, _ := o.loadComposeProject(o.resolveComposeFileLenient())
-	jobNames := make(map[string]bool)
-	if composeProject != nil {
-		for name := range composeProject.Jobs {
-			jobNames[name] = true
-		}
-	}
+	jobNames := o.jobNamesForState(state)
 
 	prefix := "cq-" + o.projectName + "-"
 	unitMap := make(map[string]unitStatus)
@@ -158,6 +152,8 @@ func (o *Orchestrator) viewProject(state deploy.ProjectState) error {
 		}
 		fileContents[f] = string(data)
 	}
+
+	composeProject, _ := o.composeProjectForState(state)
 
 	var services []serviceRow
 	var jobs []jobRow
