@@ -1,6 +1,7 @@
 package mapper
 
 import (
+	"bytes"
 	"encoding/json"
 	"sort"
 	"strings"
@@ -22,11 +23,13 @@ func formatEntrypoint(parts []string) string {
 	if len(parts) == 1 {
 		return parts[0]
 	}
-	b, err := json.Marshal(parts)
-	if err != nil {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(parts); err != nil {
 		return strings.Join(parts, " ")
 	}
-	return string(b)
+	return strings.TrimRight(buf.String(), "\n")
 }
 
 // formatCommand renders a compose command list as systemd Exec= arguments
@@ -42,11 +45,30 @@ func formatCommand(parts []string) string {
 			"%", "%%",
 			"$", "$$",
 		).Replace(p)
-		if q == "" || strings.ContainsAny(q, " \t") || strings.Contains(q, `"`) {
+		// Quote anything that systemd's Exec= word splitter would treat
+		// specially: whitespace, quotes, specifiers.
+		if !isPlainSystemdArg(q) {
 			out = append(out, `"`+q+`"`)
 		} else {
 			out = append(out, q)
 		}
 	}
 	return strings.Join(out, " ")
+}
+
+// isPlainSystemdArg reports whether the (already escaped) string can appear
+// unquoted in a systemd Exec= argument list.
+func isPlainSystemdArg(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		case r == '-' || r == '_' || r == '.' || r == '/' || r == '=' || r == ':' || r == '+' || r == '@':
+		default:
+			return false
+		}
+	}
+	return true
 }
