@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -8,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/Inoriol/comquad/internal/logger"
+	"github.com/Inoriol/comquad/internal/orchestrator"
 	"github.com/Inoriol/comquad/internal/output"
 )
 
@@ -90,6 +92,12 @@ func main() {
 	buildRoot()
 
 	if err := rootCmd.Execute(); err != nil {
+		var exitErr *orchestrator.ExitError
+		if errors.As(err, &exitErr) {
+			// The container command's own output was already streamed;
+			// exit with its code without printing anything else.
+			os.Exit(exitErr.Code)
+		}
 		if output.IsJSONMode() {
 			code, message := output.ErrorForEnvelope(err)
 			output.PrintError(code, message)

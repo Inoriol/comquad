@@ -1,14 +1,23 @@
 package orchestrator
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-
-	"github.com/Inoriol/comquad/internal/logger"
 )
+
+// ExitError propagates the exit code of a container command (CLI-13) so
+// main can exit with the same code the command produced.
+type ExitError struct {
+	Code int
+}
+
+func (e *ExitError) Error() string {
+	return fmt.Sprintf("command exited with code %d", e.Code)
+}
 
 // Exec runs a command inside a single running container via podman exec.
 func (o *Orchestrator) Exec(service string, user string, tty bool, command []string) error {
@@ -79,7 +88,14 @@ func (o *Orchestrator) Exec(service string, user string, tty bool, command []str
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
-	logger.Printf("Executing in container '%s': podman exec %s\n", containerName, strings.Join(cmdArgs[2:], " "))
+	fmt.Fprintf(os.Stderr, "Executing in container '%s': podman exec %s\n", containerName, strings.Join(cmdArgs[2:], " "))
 
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) {
+			return &ExitError{Code: exitErr.ExitCode()}
+		}
+		return err
+	}
+	return nil
 }
