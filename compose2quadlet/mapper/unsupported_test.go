@@ -13,14 +13,15 @@ func TestWarnUnsupportedFields(t *testing.T) {
 		Name: "web",
 		ContainerSpec: types.ContainerSpec{
 			Ipc:      "container:other",
-			Pid:      "container:other",
+			Pid:      "bogus-mode",
 			Networks: map[string]*types.ServiceNetworkConfig{"net": {GatewayPriority: 5}},
+			//nolint:staticcheck // promoted fields need go1.27
+			UseAPISocket: true,
+			EnvFiles:     []types.EnvFile{{Path: ".env", Format: "raw"}},
 		},
 		WorkloadSpec: types.WorkloadSpec{
 			Build: &types.BuildConfig{CacheFrom: []string{"registry/x"}},
 		},
-		UseAPISocket: true,
-		EnvFiles:     []types.EnvFile{{Path: ".env", Format: "raw"}},
 	}
 	cfg := c2qtypes.DefaultConfig()
 	Container(svc, cfg)
