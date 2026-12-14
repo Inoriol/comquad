@@ -225,7 +225,10 @@ func TestRoundTrip_Container(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed := Unmarshal(out, c2q.UnitContainer, "web")
+	parsed, err := Unmarshal(out, c2q.UnitContainer, "web")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if len(parsed.Sections) != len(unit.Sections) {
 		t.Fatalf("section count mismatch: %d != %d", len(parsed.Sections), len(unit.Sections))
@@ -327,7 +330,10 @@ func TestMarshal_IgnoresCommentLines(t *testing.T) {
 [Container]
 Image=nginx
 `
-	parsed := Unmarshal(data, c2q.UnitContainer, "web")
+	parsed, err := Unmarshal(data, c2q.UnitContainer, "web")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(parsed.Sections) != 1 {
 		t.Fatalf("expected 1 section, got %d", len(parsed.Sections))
 	}
@@ -483,7 +489,10 @@ func TestRoundTrip_Network(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed := Unmarshal(out, c2q.UnitNetwork, "backend")
+	parsed, err := Unmarshal(out, c2q.UnitNetwork, "backend")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -505,7 +514,10 @@ func TestRoundTrip_Volume(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed := Unmarshal(out, c2q.UnitVolume, "data")
+	parsed, err := Unmarshal(out, c2q.UnitVolume, "data")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -527,7 +539,10 @@ func TestRoundTrip_Image(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed := Unmarshal(out, c2q.UnitImage, "nginx")
+	parsed, err := Unmarshal(out, c2q.UnitImage, "nginx")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -552,7 +567,10 @@ func TestRoundTrip_Build(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed := Unmarshal(out, c2q.UnitBuild, "myapp")
+	parsed, err := Unmarshal(out, c2q.UnitBuild, "myapp")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -574,7 +592,10 @@ func TestRoundTrip_EmptyDirective(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed := Unmarshal(out, c2q.UnitContainer, "web")
+	parsed, err := Unmarshal(out, c2q.UnitContainer, "web")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 

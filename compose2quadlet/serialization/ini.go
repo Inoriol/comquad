@@ -111,14 +111,59 @@ func writeUnit(w io.Writer, unit c2q.QuadletUnit) error {
 	return nil
 }
 
-func Unmarshal(data string, unitType c2q.UnitType, name string) c2q.QuadletUnit {
+// Unmarshal parses ini text into a unit. It is used by reconcile on
+// user-edited files, so it is deliberately lenient:
+//   - whitespace around keys and values is trimmed
+//   - '#' and ';' comment lines are skipped (comments are not preserved
+//     across Unmarshal→Marshal; documented limitation)
+//   - a trailing '\' continues the value on the next line
+//   - an empty value (Key=) clears previously accumulated values for that
+//     key (systemd reset-list semantics) instead of appending an empty value
+//
+// Lines longer than 1 MB are still parsed (no Scanner cap), and
+// scanner.Err() is surfaced through the error return.
+func Unmarshal(data string, unitType c2q.UnitType, name string) (c2q.QuadletUnit, error) {
 	u := c2q.QuadletUnit{Type: unitType, Name: name}
 	scanner := bufio.NewScanner(strings.NewReader(data))
+	scanner.Buffer(make([]byte, 0, 1024*1024), 1024*1024)
 	var cur *c2q.Section
+
+	flush := func(key string, vals []string) {
+		idx := -1
+		for i := range cur.Directives {
+			if cur.Directives[i].Key == key {
+				idx = i
+				break
+			}
+		}
+		if len(vals) == 0 {
+			// Key= with no value: reset any previously accumulated values
+			// for the key; a first occurrence is a boolean flag directive.
+			if idx >= 0 {
+				cur.Directives[idx].Values = nil
+			} else {
+				cur.Directives = append(cur.Directives, c2q.Directive{Key: key})
+			}
+			return
+		}
+		if idx >= 0 {
+			cur.Directives[idx].Values = append(cur.Directives[idx].Values, vals...)
+			return
+		}
+		cur.Directives = append(cur.Directives, c2q.Directive{Key: key, Values: vals})
+	}
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		if line == "" || strings.HasPrefix(line, "#") {
+		// Handle '\' line continuation: the next line is appended.
+		for strings.HasSuffix(line, "\\") && !strings.HasSuffix(line, "\\\\") {
+			if !scanner.Scan() {
+				break
+			}
+			line = line[:len(line)-1] + strings.TrimSpace(scanner.Text())
+		}
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
 			continue
 		}
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
@@ -133,20 +178,17 @@ func Unmarshal(data string, unitType c2q.UnitType, name string) c2q.QuadletUnit 
 		if eq < 0 {
 			continue
 		}
-		key := line[:eq]
-		value := line[eq+1:]
+		key := strings.TrimSpace(line[:eq])
+		value := strings.TrimSpace(line[eq+1:])
 
-		if len(cur.Directives) > 0 && cur.Directives[len(cur.Directives)-1].Key == key {
-			cur.Directives[len(cur.Directives)-1].Values = append(
-				cur.Directives[len(cur.Directives)-1].Values, value,
-			)
-		} else {
-			var vals []string
-			if value != "" {
-				vals = []string{value}
-			}
-			cur.Directives = append(cur.Directives, c2q.Directive{Key: key, Values: vals})
+		var vals []string
+		if value != "" {
+			vals = []string{value}
 		}
+		flush(key, vals)
 	}
-	return u
+	if err := scanner.Err(); err != nil {
+		return u, err
+	}
+	return u, nil
 }

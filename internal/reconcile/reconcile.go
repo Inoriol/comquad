@@ -167,8 +167,14 @@ func ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix string, units 
 				fp.NoBaseline = true
 			}
 		default:
-			base := serialization.Unmarshal(baseContent, u.Type, u.Name)
-			disk := serialization.Unmarshal(diskContent, u.Type, u.Name)
+			base, err := serialization.Unmarshal(baseContent, u.Type, u.Name)
+			if err != nil {
+				return plan, err
+			}
+			disk, err := serialization.Unmarshal(diskContent, u.Type, u.Name)
+			if err != nil {
+				return plan, err
+			}
 			merged, conflicts := MergeUnit(base, disk, u)
 			fp.Conflicts = conflicts
 			mergedContent, err := serialization.Marshal(merged)
