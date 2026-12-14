@@ -225,18 +225,46 @@ func Apply(quadletDir, systemdUnitDir, baselineDir string, plan Plan) (Result, e
 	if err := os.MkdirAll(quadletDir, 0755); err != nil {
 		return res, err
 	}
-	if err := os.MkdirAll(systemdUnitDir, 0755); err != nil {
-		return res, err
+	// The systemd unit directory is only needed for timer files; don't
+	// create it when the plan has none (INT-13).
+	needsSystemdUnitDir := false
+	for _, fp := range plan.Files {
+		if strings.HasSuffix(fp.Name, ".timer") {
+			needsSystemdUnitDir = true
+			break
+		}
+	}
+	if needsSystemdUnitDir {
+		if err := os.MkdirAll(systemdUnitDir, 0755); err != nil {
+			return res, err
+		}
 	}
 	if err := os.MkdirAll(baselineDir, 0755); err != nil {
 		return res, err
 	}
 	cleanupStaleTempFiles(quadletDir)
-	cleanupStaleTempFiles(systemdUnitDir)
 	cleanupStaleTempFiles(baselineDir)
+	if needsSystemdUnitDir {
+		cleanupStaleTempFiles(systemdUnitDir)
+	}
 
 	var applied []FilePlan
 	for _, fp := range plan.Files {
+		// Re-read the target before writing: the plan was computed earlier
+		// and the file may have changed in between (TOCTOU, INT-13). Only
+		// creations and removals are affected (changed/removed targets must
+		// still exist with the planned old content).
+		if fp.Status == StatusChanged || fp.Status == StatusRemoved {
+			if fp.OldTargetExists {
+				current, exists, err := readFile(fp.TargetPath)
+				if err != nil {
+					return res, err
+				}
+				if !exists || current != fp.OldContent {
+					return res, fmt.Errorf("target file %s changed since the plan was computed; re-run to regenerate the plan", fp.TargetPath)
+				}
+			}
+		}
 		var err error
 		switch fp.Status {
 		case StatusCreated:
