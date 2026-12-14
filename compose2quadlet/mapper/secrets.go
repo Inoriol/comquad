@@ -41,7 +41,7 @@ func PremapSecrets(svc *types.ServiceConfig, secrets types.Secrets, configs type
 			})
 			continue
 		}
-		d := processConfig(svc.Name, ref, def)
+		d := processConfig(svc.Name, ref, def, cfg)
 		containerDirs = append(containerDirs, d...)
 	}
 
@@ -53,6 +53,16 @@ func PremapSecrets(svc *types.ServiceConfig, secrets types.Secrets, configs type
 
 func processSecret(serviceName string, ref types.ServiceSecretConfig, def types.SecretConfig, cfg *c2qtypes.Config) ([]c2qtypes.Directive, []c2qtypes.QuadletUnit) {
 	hasCustomPerms := ref.UID != "" || ref.GID != "" || ref.Mode != nil
+
+	if def.Content != "" {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningSkipped,
+			Service: serviceName,
+			Field:   "secrets." + ref.Source,
+			Message: "secrets with inline content are not supported; use a file or environment secret",
+		})
+		return nil, nil
+	}
 
 	xType, xTarget := extractSecretExtensions(ref, serviceName, cfg)
 
@@ -214,6 +224,14 @@ func processSecretPodman(serviceName string, ref types.ServiceSecretConfig, def 
 		return []c2qtypes.Directive{containerDir}, []c2qtypes.QuadletUnit{secretUnit}
 	}
 
+	// No file, environment or driver source: nothing can produce the
+	// secret (MAP-19).
+	cfg.Warn(c2qtypes.Warning{
+		Level:   c2qtypes.WarningSkipped,
+		Service: serviceName,
+		Field:   "secrets." + ref.Source,
+		Message: "secret has no file, environment or driver source, skipped",
+	})
 	return nil, nil
 }
 
@@ -258,9 +276,29 @@ func formatDriverOpts(opts map[string]string) string {
 }
 
 func processSecretVolumeFallback(serviceName string, ref types.ServiceSecretConfig, def types.SecretConfig, cfg *c2qtypes.Config) ([]c2qtypes.Directive, []c2qtypes.QuadletUnit) {
+	// MAP-19: the volume fallback cannot honour uid/gid/mode or x-type: env.
+	if ref.UID != "" || ref.GID != "" || ref.Mode != nil {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningSkipped,
+			Service: serviceName,
+			Field:   "secrets." + ref.Source,
+			Message: "uid/gid/mode are dropped in the podman < 4.5.0 volume fallback",
+		})
+	}
+	if xType, _ := extractSecretExtensions(ref, serviceName, cfg); xType == "env" {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningSkipped,
+			Service: serviceName,
+			Field:   "secrets." + ref.Source,
+			Message: "x-type: env is dropped in the podman < 4.5.0 volume fallback",
+		})
+	}
+
 	target := ref.Target
 	if target == "" {
 		target = "/run/secrets/" + ref.Source
+	} else if !filepath.IsAbs(target) {
+		target = "/run/secrets/" + target
 	}
 
 	if def.File != "" {
@@ -314,7 +352,32 @@ func processSecretVolumeFallback(serviceName string, ref types.ServiceSecretConf
 	return nil, nil
 }
 
-func processConfig(serviceName string, ref types.ServiceConfigObjConfig, def types.ConfigObjConfig) []c2qtypes.Directive {
+// processConfig maps compose configs to bind mounts.
+//
+// Note: environment-secret file writes (os.Getenv + os.WriteFile) also live
+// in this mapper because the orchestrator only has post-transpile hooks;
+// the config belongs to the mapper pipeline and is documented in
+// compose2quadlet/ARCHITECTURE.md.
+func processConfig(serviceName string, ref types.ServiceConfigObjConfig, def types.ConfigObjConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
+	if def.Content != "" {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningSkipped,
+			Service: serviceName,
+			Field:   "configs." + ref.Source,
+			Message: "configs with inline content are not supported; use a file config",
+		})
+		return nil
+	}
+	if def.Environment != "" {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningSkipped,
+			Service: serviceName,
+			Field:   "configs." + ref.Source,
+			Message: "configs with environment sources are not supported",
+		})
+		return nil
+	}
+
 	target := ref.Target
 	if target == "" {
 		target = "/" + ref.Source
@@ -328,16 +391,18 @@ func processConfig(serviceName string, ref types.ServiceConfigObjConfig, def typ
 		source = ref.Source
 	}
 
-	mount := fmt.Sprintf("type=bind,source=%s,destination=%s", source, target)
-	if ref.UID != "" {
-		mount += ",uid=" + ref.UID
+	// MAP-18: uid/gid/mode are not valid options for podman --mount
+	// type=bind; the mount must be read-only.
+	if ref.UID != "" || ref.GID != "" || ref.Mode != nil {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningSkipped,
+			Service: serviceName,
+			Field:   "configs." + ref.Source,
+			Message: "uid/gid/mode have no equivalent on podman --mount type=bind, dropped",
+		})
 	}
-	if ref.GID != "" {
-		mount += ",gid=" + ref.GID
-	}
-	if ref.Mode != nil {
-		mount += fmt.Sprintf(",mode=%04o", os.FileMode(*ref.Mode))
-	}
+
+	mount := fmt.Sprintf("type=bind,source=%s,destination=%s,readonly", source, target)
 
 	return []c2qtypes.Directive{{Key: "Mount", Values: []string{mount}}}
 }

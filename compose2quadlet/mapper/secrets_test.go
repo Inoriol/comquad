@@ -1,6 +1,7 @@
 package mapper
 
 import (
+	"strings"
 	"testing"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
@@ -346,7 +347,7 @@ func TestPremapConfigs_Basic(t *testing.T) {
 	cfg := c2qtypes.DefaultConfig()
 	dirs, _ := PremapSecrets(&svc, nil, configs, cfg)
 
-	assertDirective(t, dirs, "Mount", "type=bind,source=/etc/configs/app_config.yml,destination=/etc/app/config.yml")
+	assertDirective(t, dirs, "Mount", "type=bind,source=/etc/configs/app_config.yml,destination=/etc/app/config.yml,readonly") // MAP-18: configs mount read-only
 	if len(svc.Configs) != 0 {
 		t.Fatal("expected configs to be stripped from service")
 	}
@@ -363,7 +364,7 @@ func TestPremapConfigs_DefaultTarget(t *testing.T) {
 	cfg := c2qtypes.DefaultConfig()
 	dirs, _ := PremapSecrets(&svc, nil, configs, cfg)
 
-	assertDirective(t, dirs, "Mount", "type=bind,source=/etc/configs/app_config.yml,destination=/app_config")
+	assertDirective(t, dirs, "Mount", "type=bind,source=/etc/configs/app_config.yml,destination=/app_config,readonly") // MAP-18: read-only
 }
 
 func TestPremapConfigs_WithUIDGID(t *testing.T) {
@@ -383,7 +384,18 @@ func TestPremapConfigs_WithUIDGID(t *testing.T) {
 	cfg := c2qtypes.DefaultConfig()
 	dirs, _ := PremapSecrets(&svc, nil, configs, cfg)
 
-	assertDirective(t, dirs, "Mount", "type=bind,source=/etc/configs/app_config.yml,destination=/app_config,uid=1000,gid=1000,mode=0440")
+	// MAP-18: uid/gid/mode are invalid on podman --mount type=bind; they
+	// are dropped with a warning and the mount is read-only.
+	assertDirective(t, dirs, "Mount", "type=bind,source=/etc/configs/app_config.yml,destination=/app_config,readonly")
+	found := false
+	for _, w := range cfg.Warnings {
+		if strings.Contains(w.Message, "uid/gid/mode") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected a warning about dropped uid/gid/mode")
+	}
 }
 
 func TestPremapSecrets_Driver(t *testing.T) {
@@ -503,5 +515,69 @@ func TestPremapConfigs_Undefined(t *testing.T) {
 	}
 	if !hasWarning(cfg, "web", "configs.nonexistent") {
 		t.Fatal("expected WarningSkipped for undefined config")
+	}
+}
+
+// MAP-19: secrets with no file/environment/driver source warn instead of
+// returning nil silently; inline-content secrets warn too.
+func TestPremapSecrets_NoSourceWarns(t *testing.T) {
+	svc := types.ServiceConfig{
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "mystery"}}},
+	}
+	secrets := types.Secrets{"mystery": {}}
+	cfg := c2qtypes.DefaultConfig()
+	PremapSecrets(&svc, secrets, nil, cfg)
+	found := false
+	for _, w := range cfg.Warnings {
+		if strings.Contains(w.Message, "no file, environment or driver source") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected no-source warning: %v", cfg.Warnings)
+	}
+}
+
+func TestPremapSecrets_InlineContentWarns(t *testing.T) {
+	svc := types.ServiceConfig{
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "inline"}}},
+	}
+	secrets := types.Secrets{"inline": {Content: "s3cr3t"}}
+	cfg := c2qtypes.DefaultConfig()
+	dirs, units := PremapSecrets(&svc, secrets, nil, cfg)
+	if len(dirs) != 0 || len(units) != 0 {
+		t.Errorf("inline-content secret must be skipped, got %v / %v", dirs, units)
+	}
+	found := false
+	for _, w := range cfg.Warnings {
+		if strings.Contains(w.Message, "inline content") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected inline-content warning")
+	}
+}
+
+// MAP-19: the <4.5 fallback prefixes relative targets with /run/secrets/.
+func TestPremapSecrets_FallbackRelativeTarget(t *testing.T) {
+	svc := types.ServiceConfig{
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_pw", Target: "pw.txt"}}},
+	}
+	secrets := types.Secrets{"db_pw": {File: "/etc/secrets/db.txt"}}
+	cfg := c2qtypes.DefaultConfig()
+	cfg.PodmanVersion = c2qtypes.Version{Major: 4, Minor: 4}
+	dirs, _ := PremapSecrets(&svc, secrets, nil, cfg)
+	var vol string
+	for _, d := range dirs {
+		if d.Key == "Volume" {
+			vol = d.Values[0]
+		}
+	}
+	if !strings.Contains(vol, "/run/secrets/pw.txt") {
+		t.Errorf("relative target not prefixed: %q", vol)
 	}
 }
