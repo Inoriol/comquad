@@ -100,7 +100,7 @@ func TestSecret_FileTmpfs(t *testing.T) {
 	helpers.AssertContainerRunning(t, containerName)
 
 	// Verify secret is accessible inside container (Podman secrets use full prefixed name)
-	secretPath := fmt.Sprintf("/run/secrets/cq-%s-api_key", project)
+	secretPath = fmt.Sprintf("/run/secrets/cq-%s-api_key", project)
 	helpers.AssertSecretExists(t, containerName, secretPath)
 	helpers.AssertSecretContent(t, containerName, secretPath, secretContent)
 
