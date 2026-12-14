@@ -282,7 +282,7 @@ func newTestOrchestratorWithSystemdErr(projectName, cwd string, state *mockState
 // ---------------------------------------------------------------------------
 
 // isolateStateDirForTest sets XDG_STATE_HOME to a temp directory and creates
-// a state file so that StateFileExists() returns true, skipping the prerequisite check.
+// an empty state file so project state lookups operate in isolation.
 func isolateStateDirForTest(t *testing.T) string {
 	t.Helper()
 	tmpDir := t.TempDir()
@@ -290,7 +290,7 @@ func isolateStateDirForTest(t *testing.T) string {
 	os.Setenv("XDG_STATE_HOME", tmpDir)
 	t.Cleanup(func() { os.Setenv("XDG_STATE_HOME", oldState) })
 
-	// Create a state file so StateFileExists() returns true
+	// Create an empty state file for the state manager
 	stateDir := filepath.Join(tmpDir, "comquad")
 	if err := os.MkdirAll(stateDir, 0755); err != nil {
 		t.Fatalf("failed to create state dir: %v", err)

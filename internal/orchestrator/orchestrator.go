@@ -95,9 +95,9 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 		return fmt.Errorf("no compose file found in current directory (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)")
 	}
 
-	if !upOpts.DryRun && !deploy.StateFileExists() {
+	if !upOpts.DryRun {
 		if !output.IsJSONMode() {
-			logger.Action("First deployment detected — checking prerequisites...")
+			logger.Action("Checking prerequisites...")
 		}
 		if err := deploy.ValidatePodmanVersion(); err != nil {
 			return fmt.Errorf("prerequisite check failed: %w", err)
@@ -431,8 +431,8 @@ func (o *Orchestrator) Build(upOpts UpOptions) error {
 		return fmt.Errorf("no compose file found in current directory (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)")
 	}
 
-	if !upOpts.DryRun && !deploy.StateFileExists() {
-		logger.Action("First deployment detected — checking prerequisites...")
+	if !upOpts.DryRun {
+		logger.Action("Checking prerequisites...")
 		if err := deploy.ValidatePodmanVersion(); err != nil {
 			return fmt.Errorf("prerequisite check failed: %w", err)
 		}

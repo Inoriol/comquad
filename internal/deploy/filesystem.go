@@ -58,15 +58,26 @@ func (r *TargetDirResolver) GetSystemdUnitPath() (string, error) {
 	return filepath.Join(configDir, "systemd", "user"), nil
 }
 
-// ValidatePodmanVersion checks that podman meets the minimum required version (4.8.0).
+// Minimum podman version policy (D7): 4.4 with the pseudo-quadlet fallback
+// (.cq-image for 4.4–4.7, .cq-build for 4.4–5.1).
+const (
+	MinPodmanMajor = 4
+	MinPodmanMinor = 4
+)
+
+// ValidatePodmanVersion checks that podman meets the minimum required version.
 // Returns nil if the version is sufficient, or an error describing the shortfall.
 func ValidatePodmanVersion() error {
 	v, err := DetectPodmanVersion()
 	if err != nil {
 		return err
 	}
-	if !v.AtLeast(4, 8) {
-		return fmt.Errorf("podman %d.%d detected — comquad requires 4.8+ (for .image quadlet support)", v.Major, v.Minor)
+	return ValidatePodmanVersionValue(v)
+}
+
+func ValidatePodmanVersionValue(v c2q.Version) error {
+	if !v.AtLeast(MinPodmanMajor, MinPodmanMinor) {
+		return fmt.Errorf("podman %d.%d detected — comquad requires %d.%d+ (older versions have no pseudo-quadlet fallback)", v.Major, v.Minor, MinPodmanMajor, MinPodmanMinor)
 	}
 	return nil
 }
@@ -74,8 +85,13 @@ func ValidatePodmanVersion() error {
 // DetectPodmanVersion returns the installed podman version, parsed into a
 // compose2quadlet.Version. The result is used to gate generated quadlet
 // directives on features the installed podman actually supports.
+// The command is a package variable so tests can stub it.
+var detectPodmanVersionCmd = func() ([]byte, error) {
+	return exec.Command("podman", "version", "--format", "{{.Version}}").Output()
+}
+
 func DetectPodmanVersion() (c2q.Version, error) {
-	out, err := exec.Command("podman", "version", "--format", "{{.Version}}").Output()
+	out, err := detectPodmanVersionCmd()
 	if err != nil {
 		return c2q.Version{}, fmt.Errorf("failed to detect podman version: %w", err)
 	}

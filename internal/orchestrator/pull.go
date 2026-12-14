@@ -25,9 +25,9 @@ func (o *Orchestrator) Pull(pullOpts PullOptions) error {
 		return fmt.Errorf("no compose file found in current directory (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)")
 	}
 
-	if !pullOpts.DryRun && !deploy.StateFileExists() {
+	if !pullOpts.DryRun {
 		if !output.IsJSONMode() {
-			logger.Action("First deployment detected — checking prerequisites...")
+			logger.Action("Checking prerequisites...")
 		}
 		if err := deploy.ValidatePodmanVersion(); err != nil {
 			return fmt.Errorf("prerequisite check failed: %w", err)
