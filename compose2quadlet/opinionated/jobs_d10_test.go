@@ -9,6 +9,7 @@ import (
 // C2Q-7 / D10: job containers get no [Install] and no AutoUpdate.
 func TestJobs_NoInstallNoAutoUpdate(t *testing.T) {
 	cfg := c2qtypes.DefaultConfig()
+	cfg.AutoUpdate = true
 	cfg.JobNames = map[string]bool{"cleanup": true}
 
 	units := []c2qtypes.QuadletUnit{
