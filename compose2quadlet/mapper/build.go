@@ -27,7 +27,9 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 			})
 			continue
 		}
-		build := svc.Build
+		// Copy the build config: patching the Dockerfile path must not
+		// mutate the caller's project (MAP-32, C2Q-2).
+		build := *svc.Build
 		var dirs []c2qtypes.Directive
 
 		if build.Context != "" {

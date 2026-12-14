@@ -54,8 +54,12 @@ func Transpile(project *types.Project, opts ...TranspileOption) ([]QuadletUnit, 
 	for name := range project.Services {
 		svc := project.Services[name]
 
-		secretDirs, secretUnits := mapper.PremapSecrets(&svc, project.Secrets, project.Configs, cfg)
-		project.Services[name] = svc
+		// Work on a copy so the caller's project is never mutated (C2Q-2):
+		// PremapSecrets strips secrets/configs from the service before field
+		// mapping, which must not affect the input.
+		svcMapped := svc
+		secretDirs, secretUnits := mapper.PremapSecrets(&svcMapped, project.Secrets, project.Configs, cfg)
+		svc = svcMapped
 
 		for _, su := range secretUnits {
 			if _, exists := secretUnitMap[su.Name]; !exists {
