@@ -105,7 +105,17 @@ func MergeUnit(base, disk, new c2q.QuadletUnit) (c2q.QuadletUnit, []Conflict) {
 // Compute builds a Plan describing the changes needed without touching disk.
 // quadletDir is for quadlet units (containers, networks, volumes, images, builds).
 // systemdUnitDir is for native systemd units (timers).
+// Stale-file detection uses bare name prefix matching; use ComputeOwned when
+// an ownership predicate is available (D8).
 func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q.QuadletUnit) (Plan, error) {
+	return ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix, units, nil)
+}
+
+// ComputeOwned is Compute with an ownership predicate: a stale candidate is
+// only reported as removed when owned(name) is true. This prevents deleting
+// files that belong to sibling projects (e.g. project "app" deleting files of
+// project "app-db"). When owned is nil, the bare prefix match applies.
+func ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q.QuadletUnit, owned func(name string) bool) (Plan, error) {
 	var plan Plan
 	expected := make(map[string]bool, len(units))
 
@@ -171,9 +181,9 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		}
 	}
 
-	stale := findStaleNames(quadletDir, prefix, expected)
-	stale = append(stale, findStaleNames(systemdUnitDir, prefix, expected)...)
-	stale = append(stale, findStaleNames(baselineDir, prefix, expected)...)
+	stale := findStaleNames(quadletDir, prefix, expected, owned)
+	stale = append(stale, findStaleNames(systemdUnitDir, prefix, expected, owned)...)
+	stale = append(stale, findStaleNames(baselineDir, prefix, expected, owned)...)
 	for _, name := range dedupe(stale) {
 		// Determine which directory this stale file is in
 		var staleDir string
@@ -513,7 +523,7 @@ func writeFileAtomic(path, content string) error {
 	return nil
 }
 
-func findStaleNames(dir, prefix string, expected map[string]bool) []string {
+func findStaleNames(dir, prefix string, expected map[string]bool, owned func(name string) bool) []string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
@@ -522,6 +532,9 @@ func findStaleNames(dir, prefix string, expected map[string]bool) []string {
 	for _, e := range entries {
 		name := e.Name()
 		if !strings.HasPrefix(name, prefix) || expected[name] || !isQuadletFile(name) {
+			continue
+		}
+		if owned != nil && !owned(name) {
 			continue
 		}
 		names = append(names, name)

@@ -270,7 +270,7 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 	}
 
 	prefix := "cq-" + o.projectName + "-"
-	plan, err := reconcile.Compute(targetDir, systemdUnitDir, baselineDir, prefix, units)
+	plan, err := reconcile.ComputeOwned(targetDir, systemdUnitDir, baselineDir, prefix, units, o.ownershipCheck())
 	if err != nil {
 		return fmt.Errorf("computing changes: %w", err)
 	}
@@ -590,7 +590,7 @@ func (o *Orchestrator) Build(upOpts UpOptions) error {
 	}
 
 	prefix := "cq-" + o.projectName + "-"
-	plan, err := reconcile.Compute(targetDir, systemdUnitDir, baselineDir, prefix, units)
+	plan, err := reconcile.ComputeOwned(targetDir, systemdUnitDir, baselineDir, prefix, units, o.ownershipCheck())
 	if err != nil {
 		return fmt.Errorf("computing changes: %w", err)
 	}
@@ -671,6 +671,20 @@ func (o *Orchestrator) getProjectState() (deploy.ProjectState, bool) {
 		return deploy.ProjectState{}, false
 	}
 	return sm.GetProject(o.projectName)
+}
+
+// ownershipCheck returns the D8 ownership predicate: a quadlet file belongs
+// to this project when the state file lists it, or its project label matches,
+// or (fallback) its name prefix matches and no registered sibling project
+// ("app" vs "app-db") claims it.
+func (o *Orchestrator) ownershipCheck() func(name string) bool {
+	var store deploy.StateStore
+	if sm, err := o.newState(); err == nil {
+		store = sm
+	}
+	return func(name string) bool {
+		return deploy.OwnedByProject(store, name, o.projectName)
+	}
 }
 
 // rollbackDeploy reverts the quadlet files and baseline touched by a reconcile

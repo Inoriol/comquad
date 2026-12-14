@@ -32,7 +32,7 @@ func (o *Orchestrator) resolveSystemdUnitDir() (string, error) {
 
 func (o *Orchestrator) collectProjectFiles(quadletDir, systemdUnitDir string) ([]string, error) {
 	var projectFiles []string
-	prefix := "cq-" + o.projectName + "-"
+	owned := o.ownershipCheck()
 
 	// Collect from quadlet directory
 	entries, err := os.ReadDir(quadletDir)
@@ -40,7 +40,7 @@ func (o *Orchestrator) collectProjectFiles(quadletDir, systemdUnitDir string) ([
 		return nil, fmt.Errorf("failed to read quadlet directory: %w", err)
 	}
 	for _, f := range entries {
-		if strings.HasPrefix(f.Name(), prefix) {
+		if owned(f.Name()) {
 			projectFiles = append(projectFiles, filepath.Join(quadletDir, f.Name()))
 		}
 	}
@@ -51,7 +51,7 @@ func (o *Orchestrator) collectProjectFiles(quadletDir, systemdUnitDir string) ([
 		return nil, fmt.Errorf("failed to read systemd unit directory: %w", err)
 	}
 	for _, f := range entries {
-		if strings.HasPrefix(f.Name(), prefix) && strings.HasSuffix(f.Name(), ".timer") {
+		if strings.HasSuffix(f.Name(), ".timer") && owned(f.Name()) {
 			projectFiles = append(projectFiles, filepath.Join(systemdUnitDir, f.Name()))
 		}
 	}

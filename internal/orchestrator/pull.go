@@ -205,7 +205,7 @@ func (o *Orchestrator) Pull(pullOpts PullOptions) error {
 	}
 
 	prefix := "cq-" + o.projectName + "-"
-	plan, err := reconcile.Compute(targetDir, systemdUnitDir, baselineDir, prefix, units)
+	plan, err := reconcile.ComputeOwned(targetDir, systemdUnitDir, baselineDir, prefix, units, o.ownershipCheck())
 	if err != nil {
 		return fmt.Errorf("computing changes: %w", err)
 	}
