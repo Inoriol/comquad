@@ -79,7 +79,7 @@ func (o *Orchestrator) Run(runOpts RunOptions) error {
 
 	if runOpts.Follow {
 		deployTime := time.Now().Format("2006-01-02 15:04:05")
-		return o.FollowLogs(deployTime, runOpts.JobName, false)
+		return o.FollowLogs(deployTime, "", false, jobServiceName)
 	}
 
 	if output.IsJSONMode() {

@@ -423,9 +423,10 @@ func (o *Orchestrator) runJournalctlFollow(cmds []*exec.Cmd, showTime bool) erro
 	return nil
 }
 
-// FollowLogs streams all journalctl logs for every unit in the project
-// from the given timestamp onward.
-func (o *Orchestrator) FollowLogs(since, tail string, showTime bool) error {
+// FollowLogs streams journalctl logs for the project's units from the given
+// timestamp onward. When unitFilter is non-empty, only those units are
+// followed (used by `run --follow` to follow a single job, CLI-5).
+func (o *Orchestrator) FollowLogs(since, tail string, showTime bool, unitFilter ...string) error {
 	if since != "" {
 		normalized, err := normalizeSince(since)
 		if err != nil {
@@ -437,6 +438,11 @@ func (o *Orchestrator) FollowLogs(since, tail string, showTime bool) error {
 	_, state, err := o.ensureProjectDeployed()
 	if err != nil {
 		return err
+	}
+
+	filter := make(map[string]bool, len(unitFilter))
+	for _, u := range unitFilter {
+		filter[u] = true
 	}
 
 	var unitNames []string
@@ -460,9 +466,13 @@ func (o *Orchestrator) FollowLogs(since, tail string, showTime bool) error {
 		case strings.HasSuffix(f, ".cq-build"):
 			unitName = CQBuildFileToUnitName(f)
 		}
-		if unitName != "" {
-			unitNames = append(unitNames, unitName)
+		if unitName == "" {
+			continue
 		}
+		if len(filter) > 0 && !filter[unitName] {
+			continue
+		}
+		unitNames = append(unitNames, unitName)
 	}
 
 	if len(unitNames) == 0 {
