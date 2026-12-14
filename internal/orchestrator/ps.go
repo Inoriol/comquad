@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -15,8 +16,9 @@ import (
 
 // Ps shows the current state of containers for the project.
 func (o *Orchestrator) Ps(all bool) error {
-	if _, _, err := o.ensureProjectDeployed(); err != nil {
-		return err
+	_, state, err0 := o.ensureProjectDeployed()
+	if err0 != nil {
+		return err0
 	}
 
 	containers, err := o.listContainers(o.projectName, all)
@@ -40,9 +42,29 @@ func (o *Orchestrator) Ps(all bool) error {
 
 	jobNames := o.jobNamesForState(o.jobState())
 
+	// Map container names to their generated unit names via the quadlet
+	// files, so containers with a custom container_name still match their
+	// unit (CLI-22).
+	unitByContainer := make(map[string]string)
+	for _, f := range state.Files {
+		if !strings.HasSuffix(f, ".container") {
+			continue
+		}
+		name := readContainerName(f)
+		if name == "" {
+			base := strings.TrimSuffix(filepath.Base(f), ".container")
+			name = strings.TrimPrefix(base, "cq-")
+		}
+		unitByContainer[name] = ContainerFileToUnitName(f)
+	}
+
 	var unitNames []string
 	for _, c := range containers {
-		unitNames = append(unitNames, "cq-"+c.Name+".service")
+		unitName, ok := unitByContainer[c.Name]
+		if !ok {
+			unitName = "cq-" + c.Name + ".service"
+		}
+		unitNames = append(unitNames, unitName)
 	}
 
 	if len(unitNames) > 0 {
@@ -57,8 +79,11 @@ func (o *Orchestrator) Ps(all bool) error {
 		}
 
 		for i := range containers {
-			unitName := "cq-" + containers[i].Name + ".service"
-			if u, ok := unitStateMap[unitName]; ok {
+			unitName, ok := unitByContainer[containers[i].Name]
+			if !ok {
+				unitName = "cq-" + containers[i].Name + ".service"
+			}
+			if u, found := unitStateMap[unitName]; found {
 				containers[i].DBusActive = u.ActiveState
 				containers[i].DBusSub = u.SubState
 			}

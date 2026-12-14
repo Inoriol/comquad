@@ -363,10 +363,13 @@ func (o *Orchestrator) processSecretFile(content []byte, filename string, runtim
 					envVarName := extractEnvVarNameFromServiceUnit(string(content))
 					if envVarName != "" {
 						envValue := os.Getenv(envVarName)
-						if envValue != "" {
-							if err := os.WriteFile(secretPath, []byte(envValue), 0600); err != nil {
-								return nil, fmt.Errorf("failed to write secret file: %w", err)
-							}
+						if envValue == "" {
+							// podman secret create would later fail with
+							// no hint about the missing variable (CLI-22).
+							return nil, fmt.Errorf("environment secret variable %q is unset or empty; set it before deploying", envVarName)
+						}
+						if err := os.WriteFile(secretPath, []byte(envValue), 0600); err != nil {
+							return nil, fmt.Errorf("failed to write secret file: %w", err)
 						}
 					}
 				}
