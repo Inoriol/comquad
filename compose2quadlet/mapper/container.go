@@ -324,8 +324,10 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 
 func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 	p4 := func(field, message string) {
+		// MAP-33: informational level — these fields are handled or
+		// intentionally unsupported, not degraded.
 		cfg.Warn(c2qtypes.Warning{
-			Level:   c2qtypes.WarningSkipped,
+			Level:   c2qtypes.WarningInfo,
 			Service: svc.Name,
 			Field:   field,
 			Message: message,

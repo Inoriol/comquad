@@ -5,6 +5,7 @@ type WarningLevel int
 const (
 	WarningSkipped WarningLevel = iota
 	WarningDegraded
+	WarningInfo
 	WarningFatal
 )
 
