@@ -64,10 +64,12 @@ export const App: React.FC = () => {
 
     if (view === 'deploy') {
         return (
-            <StackDeploy
-                onDeployComplete={handleDeployComplete}
-                onCancel={handleDeployCancel}
-          />
+            <ErrorBoundary>
+                <StackDeploy
+                    onDeployComplete={handleDeployComplete}
+                    onCancel={handleDeployCancel}
+              />
+          </ErrorBoundary>
         );
     }
 

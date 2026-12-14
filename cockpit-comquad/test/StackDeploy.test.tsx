@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StackDeploy } from '../src/StackDeploy';
+import { App } from '../src/app';
 import * as client from '../src/client';
 
 vi.mock('../src/client');
@@ -13,6 +14,7 @@ describe('StackDeploy', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(client.listProjects).mockResolvedValue([]);
     });
 
     it('should render Deploy Stack title', () => {
@@ -93,5 +95,45 @@ describe('StackDeploy', () => {
         );
 
         expect(screen.getByPlaceholderText('/home/user/myproject')).toBeInTheDocument();
+    });
+
+    // CKP-1: PatternFly 6 TextInput onChange delivers (event, value);
+    // the old PatternFly 4 signature stored the event object, crashing
+    // the next render on path.trim().
+    it('should accept a typed path and enable the action buttons', async () => {
+        const user = userEvent.setup();
+        render(
+            <StackDeploy
+                onDeployComplete={mockOnDeployComplete}
+                onCancel={mockOnCancel}
+            />
+        );
+
+        const input = screen.getByPlaceholderText('/home/user/myproject');
+        await user.type(input, '/home/user/myproject');
+
+        expect(input).toHaveValue('/home/user/myproject');
+        expect(screen.getByRole('button', { name: /Deploy Stack/i })).toBeEnabled();
+        expect(screen.getByRole('button', { name: /Preview Changes/i })).toBeEnabled();
+    });
+
+    // CKP-1 follow-up: the Deploy view must be wrapped in an ErrorBoundary
+    // like the detail view, so an unexpected render error shows a recovery
+    // card instead of a blank page.
+    it('should show a recovery card when the deploy view crashes', async () => {
+        vi.doMock('../src/StackDeploy', () => ({
+            StackDeploy: () => {
+                throw new Error('boom');
+            },
+        }));
+        await import('../src/app').then(m => {
+            render(<m.App />);
+        });
+
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Deploy Stack' }));
+
+        expect(await screen.findByText(/Something went wrong/i)).toBeInTheDocument();
+        vi.doUnmock('../src/StackDeploy');
+        vi.resetModules();
     });
 });

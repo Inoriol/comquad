@@ -124,7 +124,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                     <TextInput
                                         id='path-input'
                                         value={path}
-                                        onChange={setPath}
+                                        onChange={(_event, value) => setPath(value)}
                                         placeholder='/home/user/myproject'
                                         isDisabled={deploying}
                                         style={{ flex: 1 }}
