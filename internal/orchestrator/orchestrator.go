@@ -291,7 +291,8 @@ func (o *Orchestrator) ownershipCheck() func(name string) bool {
 
 // rollbackDeploy reverts the quadlet files and baseline touched by a reconcile
 // back to their pre-deploy state, so a failed deploy leaves the previous
-// deployment intact instead of tearing it down.
+// deployment intact instead of tearing it down. Every error is logged; units
+// that were already started are stopped best effort (CLI-21).
 func (o *Orchestrator) rollbackDeploy(plan reconcile.Plan, priorState deploy.ProjectState, hadPriorState bool) {
 	for _, fp := range plan.Files {
 		if fp.Status == reconcile.StatusUnchanged {
@@ -299,30 +300,55 @@ func (o *Orchestrator) rollbackDeploy(plan reconcile.Plan, priorState deploy.Pro
 		}
 		switch fp.Status {
 		case reconcile.StatusCreated:
-			os.Remove(fp.TargetPath)
+			if err := os.Remove(fp.TargetPath); err != nil && !os.IsNotExist(err) {
+				logger.Warn("rollback: failed to remove " + fp.TargetPath + ": " + err.Error())
+			}
 		case reconcile.StatusChanged:
-			os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644)
+			if err := os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644); err != nil {
+				logger.Warn("rollback: failed to restore " + fp.TargetPath + ": " + err.Error())
+			}
 		case reconcile.StatusRemoved:
 			if fp.OldContent != "" {
-				os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644)
+				if err := os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644); err != nil {
+					logger.Warn("rollback: failed to restore " + fp.TargetPath + ": " + err.Error())
+				}
 			}
 		}
 		if fp.OldBaseline != "" {
-			os.WriteFile(fp.BasePath, []byte(fp.OldBaseline), 0644)
+			if err := os.WriteFile(fp.BasePath, []byte(fp.OldBaseline), 0644); err != nil {
+				logger.Warn("rollback: failed to restore baseline " + fp.BasePath + ": " + err.Error())
+			}
 		} else {
-			os.Remove(fp.BasePath)
+			if err := os.Remove(fp.BasePath); err != nil && !os.IsNotExist(err) {
+				logger.Warn("rollback: failed to remove baseline " + fp.BasePath + ": " + err.Error())
+			}
 		}
 	}
 	if sm, err := o.newState(); err == nil {
 		if hadPriorState {
-			sm.RegisterProject(priorState)
-		} else {
-			sm.UnregisterProject(o.projectName)
+			if err := sm.RegisterProject(priorState); err != nil {
+				logger.Warn("rollback: failed to restore project state: " + err.Error())
+			}
+		} else if err := sm.UnregisterProject(o.projectName); err != nil {
+			logger.Warn("rollback: failed to unregister project: " + err.Error())
 		}
+	} else {
+		logger.Warn("rollback: failed to access project state: " + err.Error())
 	}
+
+	// Stop container units that were started before the failure.
 	if dbusMgr, err := o.newSystemd(); err == nil {
 		defer dbusMgr.Close()
-		dbusMgr.ReloadDaemon()
+		for _, fp := range plan.Files {
+			if fp.Status == reconcile.StatusCreated && strings.HasSuffix(fp.TargetPath, ".container") {
+				if err := dbusMgr.StopUnit(ContainerFileToUnitName(fp.TargetPath)); err != nil {
+					logger.Warn("rollback: failed to stop started unit: " + err.Error())
+				}
+			}
+		}
+		if err := dbusMgr.ReloadDaemon(); err != nil {
+			logger.Warn("rollback: failed to reload systemd: " + err.Error())
+		}
 	}
 }
 

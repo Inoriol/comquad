@@ -119,10 +119,12 @@ func (o *Orchestrator) prepareDeployment(pullStrategy string, dryRun bool) (*pre
 		}
 
 		stateMgr, stateErr := o.newState()
-		var usedBases []int
-		if stateErr == nil {
-			usedBases = deploy.CollectUsedBases(stateMgr.ListProjects())
+		if stateErr != nil {
+			// An unreadable state could hand out a UID range that is
+			// already in use; fail loudly instead (CLI-21).
+			return nil, fmt.Errorf("AutoNS requires the project state to allocate UID ranges: %w", stateErr)
 		}
+		usedBases := deploy.CollectUsedBases(stateMgr.ListProjects())
 		stackBase, err := deploy.AllocateStackRange(subuidEntries, usedBases)
 		if err != nil {
 			return nil, err
@@ -301,16 +303,18 @@ func (o *Orchestrator) applyDeployment(prepared *preparedDeployment, showDiff bo
 	}
 	o.reportReconcile(result)
 
+	priorState, hadPriorState := o.getProjectState()
+
 	projectFiles, err := o.collectProjectFiles(prepared.targetDir, prepared.systemdUnitDir)
 	if err != nil {
+		o.rollbackDeploy(prepared.plan, priorState, hadPriorState)
 		return nil, err
 	}
 
 	if err := o.copyPseudoQuadlets(projectFiles); err != nil {
+		o.rollbackDeploy(prepared.plan, priorState, hadPriorState)
 		return nil, err
 	}
-
-	priorState, hadPriorState := o.getProjectState()
 
 	if err := o.registerState(projectFiles, prepared.autoNSRange); err != nil {
 		o.rollbackDeploy(prepared.plan, priorState, hadPriorState)
