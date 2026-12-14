@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestExtractContainerExtensions(t *testing.T) {
@@ -330,9 +330,9 @@ func TestExtractExtensions_NumericValues(t *testing.T) {
 
 func TestExtractSystemdExtensions_PartialService(t *testing.T) {
 	tests := []struct {
-		name         string
-		extensions   types.Extensions
-		wantSvcCount int
+		name          string
+		extensions    types.Extensions
+		wantSvcCount  int
 		wantUnitCount int
 	}{
 		{
@@ -443,8 +443,8 @@ func TestExtractExtensions_InvalidSectionFormat(t *testing.T) {
 
 func TestContainerExtensions_OverrideBehavior(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:            "web",
-		ContainerSpec:   types.ContainerSpec{PidsLimit: 100},
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{PidsLimit: 100},
 		Extensions: types.Extensions{
 			"x-container": map[string]interface{}{
 				"PidsLimit": 200,
@@ -472,8 +472,8 @@ func TestContainerExtensions_OverrideBehavior(t *testing.T) {
 
 func TestServiceExtensions_OverrideBehavior(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:            "web",
-		ContainerSpec:   types.ContainerSpec{MemLimit: 536870912},
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{MemLimit: 536870912},
 		Extensions: types.Extensions{
 			"x-systemd": map[string]interface{}{
 				"Service": map[string]interface{}{

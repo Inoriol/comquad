@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
@@ -403,13 +403,13 @@ func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 
 	for _, v := range svc.Volumes {
 		if v.Consistency != "" {
-			p4("volumes." + v.Target + ".consistency", "inconsequential in podman")
+			p4("volumes."+v.Target+".consistency", "inconsequential in podman")
 		}
 		if v.Volume != nil && v.Volume.Subpath != "" {
-			p4("volumes." + v.Target + ".subpath", "Docker engine only (compose 2.27+)")
+			p4("volumes."+v.Target+".subpath", "Docker engine only (compose 2.27+)")
 		}
 		if v.Image != nil && v.Image.SubPath != "" {
-			p4("volumes." + v.Target + ".subpath", "Docker engine only")
+			p4("volumes."+v.Target+".subpath", "Docker engine only")
 		}
 	}
 
@@ -419,18 +419,18 @@ func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 			continue
 		}
 		if net.Priority != 0 {
-			p4("networks." + name + ".priority", "Swarm/compose concept")
+			p4("networks."+name+".priority", "Swarm/compose concept")
 		}
 		if len(net.DriverOpts) > 0 {
-			p4("networks." + name + ".driver_opts", "per-service network opts not supported")
+			p4("networks."+name+".driver_opts", "per-service network opts not supported")
 		}
 	}
 
 	if strings.HasPrefix(svc.Ipc, "service:") {
-		p4("ipc:" + svc.Ipc, "no container IPC sharing")
+		p4("ipc:"+svc.Ipc, "no container IPC sharing")
 	}
 	if strings.HasPrefix(svc.Pid, "service:") {
-		p4("pid:" + svc.Pid, "no container PID namespace sharing")
+		p4("pid:"+svc.Pid, "no container PID namespace sharing")
 	}
 }
 
@@ -496,17 +496,17 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 		for _, k := range sortedKeys(svc.LogOpt) {
 			if cfg.PodmanVersion.AtLeast(5, 2) {
 				dirs = append(dirs, c2qtypes.Directive{Key: "LogOpt", Values: []string{k + "=" + svc.LogOpt[k]}})
-		} else {
-			cfg.Warn(c2qtypes.Warning{
-				Level:   c2qtypes.WarningSkipped,
-				Service: svc.Name,
-				Field:   "logging.options",
-				Message: "requires podman >= 5.2.0",
-				Since:   "5.2.0",
-			})
+			} else {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "logging.options",
+					Message: "requires podman >= 5.2.0",
+					Since:   "5.2.0",
+				})
+			}
 		}
 	}
-}
 
 	if svc.PidsLimit != 0 {
 		if cfg.PodmanVersion.AtLeast(4, 7) {
@@ -521,7 +521,6 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 			})
 		}
 	}
-
 
 	if len(svc.ExtraHosts) > 0 {
 		if cfg.PodmanVersion.AtLeast(5, 3) {

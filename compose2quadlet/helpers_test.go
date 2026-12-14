@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
+	c2q "github.com/Inoriol/comquad/compose2quadlet"
 	"github.com/compose-spec/compose-go/v2/cli"
 	"github.com/compose-spec/compose-go/v2/types"
-	c2q "github.com/Inoriol/comquad/compose2quadlet"
 )
 
 func loadProject(t *testing.T, yamlPath string) *types.Project {

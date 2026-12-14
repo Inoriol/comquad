@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func JobContainer(job types.JobConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {

@@ -59,20 +59,20 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 								continue
 							}
 						}
-				if d.Key == "Secret" {
-					secretName, secretOpts := splitSecretRef(d.Values[vi])
-					if strings.HasSuffix(secretName, ".secretref") {
-						baseName := strings.TrimSuffix(secretName, ".secretref")
-						prefixedSecretName := prefix + baseName
-						if secretOpts != "" {
-							d.Values[vi] = prefixedSecretName + "," + secretOpts
-						} else {
-							d.Values[vi] = prefixedSecretName
+						if d.Key == "Secret" {
+							secretName, secretOpts := splitSecretRef(d.Values[vi])
+							if strings.HasSuffix(secretName, ".secretref") {
+								baseName := strings.TrimSuffix(secretName, ".secretref")
+								prefixedSecretName := prefix + baseName
+								if secretOpts != "" {
+									d.Values[vi] = prefixedSecretName + "," + secretOpts
+								} else {
+									d.Values[vi] = prefixedSecretName
+								}
+								secretServices = append(secretServices, prefixedSecretName+"-secret.service")
+								continue
+							}
 						}
-						secretServices = append(secretServices, prefixedSecretName+"-secret.service")
-						continue
-					}
-				}
 						for _, suffix := range suffixes {
 							if strings.HasSuffix(head, suffix) {
 								d.Values[vi] = prefix + head + tail
@@ -82,23 +82,23 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 					}
 				}
 
-			if suffix, ok := unitRefKeys[d.Key]; ok {
-				for vi := range d.Values {
-					if !strings.Contains(d.Values[vi], ".") {
-						d.Values[vi] = d.Values[vi] + suffix
-					}
-					for cqExt, svcSuffix := range pseudoRefMap {
-						if strings.HasSuffix(d.Values[vi], cqExt) {
-							name := strings.TrimSuffix(d.Values[vi], cqExt)
-							d.Values[vi] = name + svcSuffix
-							break
+				if suffix, ok := unitRefKeys[d.Key]; ok {
+					for vi := range d.Values {
+						if !strings.Contains(d.Values[vi], ".") {
+							d.Values[vi] = d.Values[vi] + suffix
+						}
+						for cqExt, svcSuffix := range pseudoRefMap {
+							if strings.HasSuffix(d.Values[vi], cqExt) {
+								name := strings.TrimSuffix(d.Values[vi], cqExt)
+								d.Values[vi] = name + svcSuffix
+								break
+							}
+						}
+						if !strings.HasPrefix(d.Values[vi], prefix) {
+							d.Values[vi] = prefix + d.Values[vi]
 						}
 					}
-					if !strings.HasPrefix(d.Values[vi], prefix) {
-						d.Values[vi] = prefix + d.Values[vi]
-					}
 				}
-			}
 			}
 		}
 

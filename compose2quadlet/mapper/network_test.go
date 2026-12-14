@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestNetworks_Basic(t *testing.T) {

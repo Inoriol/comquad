@@ -3,25 +3,25 @@
 package integration
 
 import (
- "fmt"
- "strings"
- "testing"
+	"fmt"
+	"strings"
+	"testing"
 
- "github.com/Inoriol/comquad/tests/integration/helpers"
+	"github.com/Inoriol/comquad/tests/integration/helpers"
 )
 
 func TestLogs_RunningUnit(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
 	project := helpers.ProjectName(t)
- dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
+	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
- t.Cleanup(func() {
-  helpers.Comquad(t, dir, "down", "--name", project)
- })
+	t.Cleanup(func() {
+		helpers.Comquad(t, dir, "down", "--name", project)
+	})
 
- helpers.MustSucceed(t, dir, "up", "--name", project)
+	helpers.MustSucceed(t, dir, "up", "--name", project)
 
- unitName := fmt.Sprintf("cq-%s-web.service", project)
+	unitName := fmt.Sprintf("cq-%s-web.service", project)
 	helpers.AssertUnitActive(t, unitName, false)
 
 	result := helpers.WaitForLogs(t, dir, project)
@@ -33,38 +33,38 @@ func TestLogs_RunningUnit(t *testing.T) {
 
 func TestLogs_TailFlag(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
- project := helpers.ProjectName(t)
- dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
+	project := helpers.ProjectName(t)
+	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
- t.Cleanup(func() {
-  helpers.Comquad(t, dir, "down", "--name", project)
- })
+	t.Cleanup(func() {
+		helpers.Comquad(t, dir, "down", "--name", project)
+	})
 
- helpers.MustSucceed(t, dir, "up", "--name", project)
+	helpers.MustSucceed(t, dir, "up", "--name", project)
 
- unitName := fmt.Sprintf("cq-%s-web.service", project)
+	unitName := fmt.Sprintf("cq-%s-web.service", project)
 	helpers.AssertUnitActive(t, unitName, false)
 
 	result := helpers.WaitForLogs(t, dir, project, "--tail", "5")
 
- lines := nonEmptyLines(result.Stdout)
- if len(lines) > 5 {
-  t.Fatalf("--tail 5 returned %d lines:\n%s", len(lines), result.Stdout)
- }
+	lines := nonEmptyLines(result.Stdout)
+	if len(lines) > 5 {
+		t.Fatalf("--tail 5 returned %d lines:\n%s", len(lines), result.Stdout)
+	}
 }
 
 func TestLogs_StoppedUnit(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
- project := helpers.ProjectName(t)
- dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
+	project := helpers.ProjectName(t)
+	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
- t.Cleanup(func() {
-  helpers.Comquad(t, dir, "down", "--name", project)
- })
+	t.Cleanup(func() {
+		helpers.Comquad(t, dir, "down", "--name", project)
+	})
 
- helpers.MustSucceed(t, dir, "up", "--name", project)
+	helpers.MustSucceed(t, dir, "up", "--name", project)
 
- unitName := fmt.Sprintf("cq-%s-web.service", project)
+	unitName := fmt.Sprintf("cq-%s-web.service", project)
 	helpers.AssertUnitActive(t, unitName, false)
 
 	helpers.MustSucceed(t, dir, "stop", "--name", project)
@@ -78,17 +78,17 @@ func TestLogs_StoppedUnit(t *testing.T) {
 
 func TestLogs_SpecificService(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
- project := helpers.ProjectName(t)
- dir, _ := helpers.WriteCompose(t, helpers.MultiServiceCompose(project))
+	project := helpers.ProjectName(t)
+	dir, _ := helpers.WriteCompose(t, helpers.MultiServiceCompose(project))
 
- t.Cleanup(func() {
-  helpers.Comquad(t, dir, "down", "--name", project)
- })
+	t.Cleanup(func() {
+		helpers.Comquad(t, dir, "down", "--name", project)
+	})
 
- helpers.MustSucceed(t, dir, "up", "--name", project)
+	helpers.MustSucceed(t, dir, "up", "--name", project)
 
- for _, svc := range []string{"web", "api"} {
-  unit := fmt.Sprintf("cq-%s-%s.service", project, svc)
+	for _, svc := range []string{"web", "api"} {
+		unit := fmt.Sprintf("cq-%s-%s.service", project, svc)
 		helpers.AssertUnitActive(t, unit, false)
 	}
 
@@ -100,71 +100,71 @@ func TestLogs_SpecificService(t *testing.T) {
 
 func TestLogs_MultiService_LinesPrefixed(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
- project := helpers.ProjectName(t)
- dir, _ := helpers.WriteCompose(t, helpers.MultiServiceCompose(project))
+	project := helpers.ProjectName(t)
+	dir, _ := helpers.WriteCompose(t, helpers.MultiServiceCompose(project))
 
- t.Cleanup(func() {
-  helpers.Comquad(t, dir, "down", "--name", project)
- })
+	t.Cleanup(func() {
+		helpers.Comquad(t, dir, "down", "--name", project)
+	})
 
- helpers.MustSucceed(t, dir, "up", "--name", project)
+	helpers.MustSucceed(t, dir, "up", "--name", project)
 
- for _, svc := range []string{"web", "api"} {
-  unit := fmt.Sprintf("cq-%s-%s.service", project, svc)
+	for _, svc := range []string{"web", "api"} {
+		unit := fmt.Sprintf("cq-%s-%s.service", project, svc)
 		helpers.AssertUnitActive(t, unit, false)
 	}
 
 	result := helpers.WaitForLogs(t, dir, project)
 
- // When querying multiple units each non-separator line must be prefixed
- // with [<unit-name>]
- lines := nonEmptyLines(result.Stdout)
- for _, line := range lines {
-  if strings.HasPrefix(line, "--") {
-   // journalctl separator — pass through unmodified, skip check
-   continue
-  }
-  if !strings.HasPrefix(line, "[") {
-   t.Fatalf("log line missing unit prefix: %q", line)
-  }
- }
+	// When querying multiple units each non-separator line must be prefixed
+	// with [<unit-name>]
+	lines := nonEmptyLines(result.Stdout)
+	for _, line := range lines {
+		if strings.HasPrefix(line, "--") {
+			// journalctl separator — pass through unmodified, skip check
+			continue
+		}
+		if !strings.HasPrefix(line, "[") {
+			t.Fatalf("log line missing unit prefix: %q", line)
+		}
+	}
 }
 
 func TestLogs_NoEmptyLines(t *testing.T) {
 	helpers.SkipIfSystemdUnavailable(t)
- project := helpers.ProjectName(t)
- dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
+	project := helpers.ProjectName(t)
+	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
- t.Cleanup(func() {
-  helpers.Comquad(t, dir, "down", "--name", project)
- })
+	t.Cleanup(func() {
+		helpers.Comquad(t, dir, "down", "--name", project)
+	})
 
- helpers.MustSucceed(t, dir, "up", "--name", project)
+	helpers.MustSucceed(t, dir, "up", "--name", project)
 
- unitName := fmt.Sprintf("cq-%s-web.service", project)
+	unitName := fmt.Sprintf("cq-%s-web.service", project)
 	helpers.AssertUnitActive(t, unitName, false)
 
 	result := helpers.WaitForLogs(t, dir, project)
 
- // Per architecture: all empty lines are stripped in every code path
- for i, line := range strings.Split(result.Stdout, "\n") {
-  if line == "" && i < len(strings.Split(result.Stdout, "\n"))-1 {
-   t.Fatalf("found empty line at position %d in log output", i)
-  }
- }
+	// Per architecture: all empty lines are stripped in every code path
+	for i, line := range strings.Split(result.Stdout, "\n") {
+		if line == "" && i < len(strings.Split(result.Stdout, "\n"))-1 {
+			t.Fatalf("found empty line at position %d in log output", i)
+		}
+	}
 }
 
 func TestLogs_RequiresExistingProject(t *testing.T) {
- helpers.MustFail(t, "", "logs", "--name", "cqt-nonexistent-project")
+	helpers.MustFail(t, "", "logs", "--name", "cqt-nonexistent-project")
 }
 
 // nonEmptyLines splits output into lines, filtering out empty ones.
 func nonEmptyLines(s string) []string {
- var result []string
- for _, line := range strings.Split(s, "\n") {
-  if strings.TrimSpace(line) != "" {
-   result = append(result, line)
-  }
- }
- return result
+	var result []string
+	for _, line := range strings.Split(s, "\n") {
+		if strings.TrimSpace(line) != "" {
+			result = append(result, line)
+		}
+	}
+	return result
 }

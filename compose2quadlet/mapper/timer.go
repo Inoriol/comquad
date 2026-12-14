@@ -1,8 +1,8 @@
 package mapper
 
 import (
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func Timers(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {

@@ -7,24 +7,24 @@ import (
 )
 
 type Config struct {
-	SelinuxContext      bool
-	FilePrefix          string
-	DefaultNetwork      bool
-	PortOffset          int
-	ProjectName         string
-	Labels              map[string]string
-	AutoUpdate          bool
-	InstallSection      bool
-	NetworkAliases      bool
-	ServiceName         bool
-	PodmanVersion       Version
-	Warnings            []Warning
-	ImageRetry          int
-	ImageRetryDelay     int
-	WorkingDirectory    string
-	SecretsDir          string
-	RuntimeSecretsDir   string
-	DryRun              bool
+	SelinuxContext         bool
+	FilePrefix             string
+	DefaultNetwork         bool
+	PortOffset             int
+	ProjectName            string
+	Labels                 map[string]string
+	AutoUpdate             bool
+	InstallSection         bool
+	NetworkAliases         bool
+	ServiceName            bool
+	PodmanVersion          Version
+	Warnings               []Warning
+	ImageRetry             int
+	ImageRetryDelay        int
+	WorkingDirectory       string
+	SecretsDir             string
+	RuntimeSecretsDir      string
+	DryRun                 bool
 	BuildCacheDir          string
 	NormalizeDockerfile    bool
 	SkipImageNormalization bool

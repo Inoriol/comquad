@@ -114,7 +114,7 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		expected[filename] = true
 
 		newContent := serialization.Marshal(u)
-		
+
 		// Timer files go to systemd unit directory, others go to quadlet directory
 		var targetDir string
 		if u.Type == "timer" {
@@ -122,7 +122,7 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		} else {
 			targetDir = quadletDir
 		}
-		
+
 		fp := FilePlan{
 			Name:            filename,
 			TargetPath:      filepath.Join(targetDir, filename),
@@ -182,7 +182,7 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		} else {
 			staleDir = quadletDir
 		}
-		
+
 		old, _, err := readFile(filepath.Join(staleDir, name))
 		if err != nil {
 			return plan, err

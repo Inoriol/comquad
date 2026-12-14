@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func assertDirective(t *testing.T, dirs []c2qtypes.Directive, key, value string) {
@@ -61,7 +61,7 @@ func hasWarning(cfg *c2qtypes.Config, service, field string) bool {
 	return false
 }
 
-func boolPtr(b bool) *bool                          { return &b }
-func strPtr(s string) *string                       { return &s }
-func uintPtr(u uint64) *uint64                      { return &u }
-func durationPtr(d types.Duration) *types.Duration   { return &d }
+func boolPtr(b bool) *bool                         { return &b }
+func strPtr(s string) *string                      { return &s }
+func uintPtr(u uint64) *uint64                     { return &u }
+func durationPtr(d types.Duration) *types.Duration { return &d }

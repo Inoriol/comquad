@@ -44,7 +44,7 @@ func CronToSystemdCalendar(cron string) (string, error) {
 func convertTimePart(hour, minute string) string {
 	h := convertField(hour, 0, 23)
 	m := convertField(minute, 0, 59)
-	
+
 	// Zero-pad single digit numeric values (not wildcards or special chars)
 	if len(h) == 1 && h[0] >= '0' && h[0] <= '9' {
 		h = "0" + h
@@ -52,22 +52,22 @@ func convertTimePart(hour, minute string) string {
 	if len(m) == 1 && m[0] >= '0' && m[0] <= '9' {
 		m = "0" + m
 	}
-	
+
 	return fmt.Sprintf("%s:%s:00", h, m)
 }
 
 func convertDatePart(dom, month, dow string) string {
 	// Build date part: YYYY-MM-DD
 	dateParts := []string{"*", "*", "*"}
-	
+
 	if month != "*" {
 		dateParts[1] = convertMonth(month)
 	}
-	
+
 	if dom != "*" {
 		dateParts[2] = convertField(dom, 1, 31)
 	}
-	
+
 	result := strings.Join(dateParts, "-")
 
 	// Day of week comes after the date if present
@@ -106,12 +106,12 @@ func convertField(field string, min, max int) string {
 	}
 
 	result := convertRange(field, min, max)
-	
+
 	// Zero-pad single digit numeric values for day/month
 	if len(result) == 1 && result[0] >= '0' && result[0] <= '9' && min >= 1 {
 		result = "0" + result
 	}
-	
+
 	return result
 }
 

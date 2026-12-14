@@ -166,7 +166,7 @@ func processSecretPodman(serviceName string, ref types.ServiceSecretConfig, def 
 			Name: ref.Source,
 			Sections: []c2qtypes.Section{
 				{
-					Name: c2qtypes.SectionSecret,
+					Name:       c2qtypes.SectionSecret,
 					Directives: buildSecretDirectives("file", def.File, def.Environment, def.Driver, def.DriverOpts),
 				},
 			},
@@ -184,7 +184,7 @@ func processSecretPodman(serviceName string, ref types.ServiceSecretConfig, def 
 			Name: ref.Source,
 			Sections: []c2qtypes.Section{
 				{
-					Name: c2qtypes.SectionSecret,
+					Name:       c2qtypes.SectionSecret,
 					Directives: buildSecretDirectives("environment", def.File, def.Environment, def.Driver, def.DriverOpts),
 				},
 			},
@@ -202,7 +202,7 @@ func processSecretPodman(serviceName string, ref types.ServiceSecretConfig, def 
 			Name: ref.Source,
 			Sections: []c2qtypes.Section{
 				{
-					Name: c2qtypes.SectionSecret,
+					Name:       c2qtypes.SectionSecret,
 					Directives: buildDriverOnlyDirectives(def.Driver, def.DriverOpts),
 				},
 			},

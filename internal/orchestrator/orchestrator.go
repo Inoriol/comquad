@@ -29,10 +29,10 @@ const (
 )
 
 type Orchestrator struct {
-	projectName  string
-	cwd          string
-	composePath  string
-	profiles     []string
+	projectName string
+	cwd         string
+	composePath string
+	profiles    []string
 
 	newState       func() (deploy.StateStore, error)
 	newSystemd     func() (deploy.SystemdClient, error)

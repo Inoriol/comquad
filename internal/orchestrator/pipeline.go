@@ -33,7 +33,7 @@ func (o *Orchestrator) resolveSystemdUnitDir() (string, error) {
 func (o *Orchestrator) collectProjectFiles(quadletDir, systemdUnitDir string) ([]string, error) {
 	var projectFiles []string
 	prefix := "cq-" + o.projectName + "-"
-	
+
 	// Collect from quadlet directory
 	entries, err := os.ReadDir(quadletDir)
 	if err != nil {
@@ -44,7 +44,7 @@ func (o *Orchestrator) collectProjectFiles(quadletDir, systemdUnitDir string) ([
 			projectFiles = append(projectFiles, filepath.Join(quadletDir, f.Name()))
 		}
 	}
-	
+
 	// Collect timer files from systemd unit directory
 	entries, err = os.ReadDir(systemdUnitDir)
 	if err != nil {

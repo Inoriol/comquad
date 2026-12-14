@@ -3,13 +3,13 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestPremapSecrets_External(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password", Target: "/run/secrets/db_password"}}},
 	}
 	secrets := types.Secrets{
@@ -26,7 +26,7 @@ func TestPremapSecrets_External(t *testing.T) {
 
 func TestPremapSecrets_External_DefaultName(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password"}}},
 	}
 	secrets := types.Secrets{
@@ -40,7 +40,7 @@ func TestPremapSecrets_External_DefaultName(t *testing.T) {
 
 func TestPremapSecrets_File(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password"}}},
 	}
 	secrets := types.Secrets{
@@ -63,7 +63,7 @@ func TestPremapSecrets_File(t *testing.T) {
 
 func TestPremapSecrets_CustomTarget(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password", Target: "/custom/path/secret"}}},
 	}
 	secrets := types.Secrets{
@@ -80,7 +80,7 @@ func TestPremapSecrets_CustomTarget(t *testing.T) {
 
 func TestPremapSecrets_Environment(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password"}}},
 	}
 	secrets := types.Secrets{
@@ -100,7 +100,7 @@ func TestPremapSecrets_Environment(t *testing.T) {
 
 func TestPremapSecrets_Undefined(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "nonexistent"}}},
 	}
 	cfg := c2qtypes.DefaultConfig()
@@ -116,7 +116,7 @@ func TestPremapSecrets_Undefined(t *testing.T) {
 
 func TestPremapSecrets_ExternalUnavailable(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "s"}}},
 	}
 	secrets := types.Secrets{
@@ -170,7 +170,7 @@ func TestPremapSecrets_CustomPermissions(t *testing.T) {
 
 func TestPremapSecrets_RelativeTarget(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password", Target: "my_secret"}}},
 	}
 	secrets := types.Secrets{
@@ -189,8 +189,8 @@ func TestPremapSecrets_XTypeEnv(t *testing.T) {
 			Source: "db_password",
 			Extensions: types.Extensions{
 				"x-type": "env",
-		},
 			},
+		},
 		}},
 	}
 	secrets := types.Secrets{
@@ -213,8 +213,8 @@ func TestPremapSecrets_XTypeEnvWithTarget(t *testing.T) {
 			Extensions: types.Extensions{
 				"x-type":   "env",
 				"x-target": "DB_PASSWORD",
-		},
 			},
+		},
 		}},
 	}
 	secrets := types.Secrets{
@@ -233,8 +233,8 @@ func TestPremapSecrets_XTargetOnly(t *testing.T) {
 			Source: "db_password",
 			Extensions: types.Extensions{
 				"x-target": "/custom/path",
-		},
 			},
+		},
 		}},
 	}
 	secrets := types.Secrets{
@@ -256,8 +256,8 @@ func TestPremapSecrets_XTypeEnvWithPerms_Warning(t *testing.T) {
 			Mode:   &mode,
 			Extensions: types.Extensions{
 				"x-type": "env",
-		},
 			},
+		},
 		}},
 	}
 	secrets := types.Secrets{
@@ -274,7 +274,7 @@ func TestPremapSecrets_XTypeEnvWithPerms_Warning(t *testing.T) {
 
 func TestPremapSecrets_VersionFallback_File(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password"}}},
 	}
 	secrets := types.Secrets{
@@ -337,9 +337,8 @@ func TestPremapSecrets_ExternalWithOptions(t *testing.T) {
 
 func TestPremapConfigs_Basic(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
-		ContainerSpec: types.ContainerSpec{Configs: []types.ServiceConfigObjConfig{{Source: "app_config", Target: "/etc/app/config.yml"}},
-		},
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{Configs: []types.ServiceConfigObjConfig{{Source: "app_config", Target: "/etc/app/config.yml"}}},
 	}
 	configs := types.Configs{
 		"app_config": {File: "/etc/configs/app_config.yml"},
@@ -355,9 +354,8 @@ func TestPremapConfigs_Basic(t *testing.T) {
 
 func TestPremapConfigs_DefaultTarget(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
-		ContainerSpec: types.ContainerSpec{Configs: []types.ServiceConfigObjConfig{{Source: "app_config"}},
-		},
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{Configs: []types.ServiceConfigObjConfig{{Source: "app_config"}}},
 	}
 	configs := types.Configs{
 		"app_config": {File: "/etc/configs/app_config.yml"},
@@ -390,7 +388,7 @@ func TestPremapConfigs_WithUIDGID(t *testing.T) {
 
 func TestPremapSecrets_Driver(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "encrypted_secret"}}},
 	}
 	secrets := types.Secrets{
@@ -425,7 +423,7 @@ func TestPremapSecrets_Driver(t *testing.T) {
 
 func TestPremapSecrets_DriverOpts(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "shell_secret"}}},
 	}
 	secrets := types.Secrets{
@@ -461,7 +459,7 @@ func TestPremapSecrets_DriverOpts(t *testing.T) {
 
 func TestPremapSecrets_DriverWithFile(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
+		Name:          "web",
 		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "encrypted_secret"}}},
 	}
 	secrets := types.Secrets{
@@ -494,9 +492,8 @@ func TestPremapSecrets_DriverWithFile(t *testing.T) {
 
 func TestPremapConfigs_Undefined(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:    "web",
-		ContainerSpec: types.ContainerSpec{Configs: []types.ServiceConfigObjConfig{{Source: "nonexistent"}},
-		},
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{Configs: []types.ServiceConfigObjConfig{{Source: "nonexistent"}}},
 	}
 	cfg := c2qtypes.DefaultConfig()
 	dirs, _ := PremapSecrets(&svc, nil, types.Configs{}, cfg)

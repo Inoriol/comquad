@@ -371,10 +371,10 @@ func TestDown_StopsPseudoImageAndBuildUnits(t *testing.T) {
 	}
 
 	expectedStopped := map[string]bool{
-		"cq-myapp-web.service":         true,
-		"cq-myapp-web-image.service":   true,
-		"cq-myapp-web-build.service":   true,
-		"cq-myapp-api-secret.service":  true,
+		"cq-myapp-web.service":        true,
+		"cq-myapp-web-image.service":  true,
+		"cq-myapp-web-build.service":  true,
+		"cq-myapp-api-secret.service": true,
 	}
 	for _, stopped := range sys.stoppedUnits {
 		delete(expectedStopped, stopped)

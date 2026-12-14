@@ -24,13 +24,13 @@ type ProjectListData struct {
 }
 
 type ProjectJSON struct {
-	Name       string          `json:"name"`
-	SourcePath string          `json:"source_path"`
-	Files      int             `json:"files"`
-	Status     string          `json:"status"`
-	Services   string          `json:"services"`
-	Jobs       string          `json:"jobs,omitempty"`
-	Resources  *ResourcesJSON  `json:"resources,omitempty"`
+	Name       string         `json:"name"`
+	SourcePath string         `json:"source_path"`
+	Files      int            `json:"files"`
+	Status     string         `json:"status"`
+	Services   string         `json:"services"`
+	Jobs       string         `json:"jobs,omitempty"`
+	Resources  *ResourcesJSON `json:"resources,omitempty"`
 }
 
 type ResourcesJSON struct {
@@ -48,22 +48,22 @@ type PSData struct {
 }
 
 type ContainerJSON struct {
-	Name         string        `json:"name"`
-	Image        string        `json:"image"`
-	Command      string        `json:"command"`
-	Service      string        `json:"service"`
-	Type         string        `json:"type"`
-	State        string        `json:"state"`
-	Status       string        `json:"status"`
-	Ports        []PortJSON    `json:"ports"`
-	ExposedPorts []string      `json:"exposed_ports,omitempty"`
-	Networks     []string      `json:"networks,omitempty"`
-	Mounts       []string      `json:"mounts,omitempty"`
-	CreatedAt    time.Time     `json:"created_at"`
-	ExitedAt     time.Time     `json:"exited_at,omitempty"`
-	ExitCode     int           `json:"exit_code,omitempty"`
-	DBusActive   string        `json:"dbus_active,omitempty"`
-	DBusSub      string        `json:"dbus_sub,omitempty"`
+	Name         string     `json:"name"`
+	Image        string     `json:"image"`
+	Command      string     `json:"command"`
+	Service      string     `json:"service"`
+	Type         string     `json:"type"`
+	State        string     `json:"state"`
+	Status       string     `json:"status"`
+	Ports        []PortJSON `json:"ports"`
+	ExposedPorts []string   `json:"exposed_ports,omitempty"`
+	Networks     []string   `json:"networks,omitempty"`
+	Mounts       []string   `json:"mounts,omitempty"`
+	CreatedAt    time.Time  `json:"created_at"`
+	ExitedAt     time.Time  `json:"exited_at,omitempty"`
+	ExitCode     int        `json:"exit_code,omitempty"`
+	DBusActive   string     `json:"dbus_active,omitempty"`
+	DBusSub      string     `json:"dbus_sub,omitempty"`
 }
 
 type PortJSON struct {
@@ -91,12 +91,12 @@ type ServiceJSON struct {
 }
 
 type JobJSON struct {
-	Name      string `json:"name"`
-	Status    string `json:"status"`
-	Image     string `json:"image"`
-	Schedule  string `json:"schedule,omitempty"`
-	Manual    bool   `json:"manual"`
-	LastRun   string `json:"last_run,omitempty"`
+	Name     string `json:"name"`
+	Status   string `json:"status"`
+	Image    string `json:"image"`
+	Schedule string `json:"schedule,omitempty"`
+	Manual   bool   `json:"manual"`
+	LastRun  string `json:"last_run,omitempty"`
 }
 
 type ResourceJSON struct {
@@ -147,13 +147,13 @@ type LogEntryJSON struct {
 }
 
 type DryRunData struct {
-	Project      string           `json:"project"`
-	TargetDir    string           `json:"target_dir"`
-	PullStrategy string           `json:"pull_strategy"`
-	Images       []DryRunImage    `json:"images,omitempty"`
-	Builds       []DryRunBuild    `json:"builds,omitempty"`
-	Files        []DryRunFile     `json:"files,omitempty"`
-	HasChanges   bool             `json:"has_changes"`
+	Project      string        `json:"project"`
+	TargetDir    string        `json:"target_dir"`
+	PullStrategy string        `json:"pull_strategy"`
+	Images       []DryRunImage `json:"images,omitempty"`
+	Builds       []DryRunBuild `json:"builds,omitempty"`
+	Files        []DryRunFile  `json:"files,omitempty"`
+	HasChanges   bool          `json:"has_changes"`
 }
 
 type DryRunImage struct {

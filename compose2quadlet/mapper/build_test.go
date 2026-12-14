@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestBuilds_Basic(t *testing.T) {
@@ -131,7 +131,7 @@ func TestBuilds_Tags(t *testing.T) {
 func TestBuilds_Secrets(t *testing.T) {
 	services := types.Services{
 		"web": types.ServiceConfig{
-			Name:        "web",
+			Name:         "web",
 			WorkloadSpec: types.WorkloadSpec{Build: &types.BuildConfig{Context: "/app", Secrets: []types.ServiceSecretConfig{{Source: "mysecret"}}}},
 		},
 	}
@@ -144,7 +144,7 @@ func TestBuilds_Secrets(t *testing.T) {
 func TestBuilds_Args(t *testing.T) {
 	services := types.Services{
 		"web": types.ServiceConfig{
-			Name:        "web",
+			Name:         "web",
 			WorkloadSpec: types.WorkloadSpec{Build: &types.BuildConfig{Context: "/app", Args: types.MappingWithEquals{"NODE_ENV": strPtr("production"), "VERSION": nil}}},
 		},
 	}
@@ -158,7 +158,7 @@ func TestBuilds_Args(t *testing.T) {
 func TestBuilds_Args_Unavailable(t *testing.T) {
 	services := types.Services{
 		"web": types.ServiceConfig{
-			Name:        "web",
+			Name:         "web",
 			WorkloadSpec: types.WorkloadSpec{Build: &types.BuildConfig{Context: "/app", Args: types.MappingWithEquals{"NODE_ENV": strPtr("production")}}},
 		},
 	}

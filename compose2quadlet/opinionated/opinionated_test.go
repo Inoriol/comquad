@@ -150,7 +150,7 @@ func TestApplyReferences_SecretVolume(t *testing.T) {
 	cfg.ProjectName = "myapp"
 
 	result := ApplyReferences(units, cfg)
-	
+
 	var containerSec, unitSec *c2qtypes.Section
 	for i := range result[0].Sections {
 		switch result[0].Sections[i].Name {
@@ -160,12 +160,12 @@ func TestApplyReferences_SecretVolume(t *testing.T) {
 			unitSec = &result[0].Sections[i]
 		}
 	}
-	
+
 	if containerSec == nil {
 		t.Fatal("Container section not found")
 	}
 	assertDirectiveValue(t, *containerSec, "Secret", "cq-myapp-db_password")
-	
+
 	if unitSec == nil {
 		t.Fatal("Unit section not found")
 	}
@@ -185,7 +185,7 @@ func TestApplyReferences_SecretWithOptions(t *testing.T) {
 	cfg.ProjectName = "myapp"
 
 	result := ApplyReferences(units, cfg)
-	
+
 	var containerSec, unitSec *c2qtypes.Section
 	for i := range result[0].Sections {
 		switch result[0].Sections[i].Name {
@@ -195,12 +195,12 @@ func TestApplyReferences_SecretWithOptions(t *testing.T) {
 			unitSec = &result[0].Sections[i]
 		}
 	}
-	
+
 	if containerSec == nil {
 		t.Fatal("Container section not found")
 	}
 	assertDirectiveValue(t, *containerSec, "Secret", "cq-myapp-db_password,target=/custom/path,uid=1000,gid=1000,mode=0400")
-	
+
 	if unitSec == nil {
 		t.Fatal("Unit section not found")
 	}
@@ -220,7 +220,7 @@ func TestApplyReferences_SecretWithTypeEnv(t *testing.T) {
 	cfg.ProjectName = "myapp"
 
 	result := ApplyReferences(units, cfg)
-	
+
 	var containerSec *c2qtypes.Section
 	for i := range result[0].Sections {
 		if result[0].Sections[i].Name == c2qtypes.SectionContainer {

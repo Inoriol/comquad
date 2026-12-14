@@ -22,26 +22,26 @@ func ApplySELinux(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qtypes
 			for di := range units[ui].Sections[si].Directives {
 				d := &units[ui].Sections[si].Directives[di]
 
-			if d.Key == "Volume" || d.Key == "Mount" {
-				for vi := range d.Values {
-					if hasSELinuxContext(d.Values[vi]) {
-						continue
-					}
-					if d.Key == "Mount" {
-						if isSharedMount(d.Values[vi], cfg.SharedVolumes) {
-							d.Values[vi] = d.Values[vi] + ",relabel=shared"
-						} else {
-							d.Values[vi] = d.Values[vi] + ",relabel=private"
+				if d.Key == "Volume" || d.Key == "Mount" {
+					for vi := range d.Values {
+						if hasSELinuxContext(d.Values[vi]) {
+							continue
 						}
-					} else {
-						if isSharedVolume(d.Values[vi], cfg.SharedVolumes) {
-							d.Values[vi] = d.Values[vi] + ",z"
+						if d.Key == "Mount" {
+							if isSharedMount(d.Values[vi], cfg.SharedVolumes) {
+								d.Values[vi] = d.Values[vi] + ",relabel=shared"
+							} else {
+								d.Values[vi] = d.Values[vi] + ",relabel=private"
+							}
 						} else {
-							d.Values[vi] = d.Values[vi] + ",Z"
+							if isSharedVolume(d.Values[vi], cfg.SharedVolumes) {
+								d.Values[vi] = d.Values[vi] + ",z"
+							} else {
+								d.Values[vi] = d.Values[vi] + ",Z"
+							}
 						}
 					}
 				}
-			}
 			}
 		}
 	}
