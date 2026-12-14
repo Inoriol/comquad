@@ -153,12 +153,26 @@ func transpile(project *composetypes.Project, cfg *types.Config) ([]QuadletUnit,
 		name := jobName
 		var sections []Section
 
+		// Jobs share the service mapping (MAP-14): secrets, configs,
+		// healthcheck, extensions and resource limits all apply.
+		svcMapped := mapper.JobAsService(job)
+		secretDirs, secretUnits := mapper.PremapSecrets(&svcMapped, project.Secrets, project.Configs, cfg)
+
+		for _, su := range secretUnits {
+			if _, exists := secretUnitMap[su.Name]; !exists {
+				secretUnitMap[su.Name] = su
+			}
+		}
+
 		unitDirs := mapper.JobUnit(job, cfg)
+		unitDirs = append(unitDirs, mapper.JobUnitService(job, cfg)...)
 		if len(unitDirs) > 0 {
 			sections = append(sections, Section{Name: SectionUnit, Directives: unitDirs})
 		}
 
 		containerDirs := mapper.JobContainer(job, cfg)
+		containerDirs = append(containerDirs, mapper.Healthcheck(svcMapped, cfg)...)
+		containerDirs = append(containerDirs, secretDirs...)
 		if len(containerDirs) > 0 {
 			sections = append(sections, Section{Name: SectionContainer, Directives: containerDirs})
 		}
