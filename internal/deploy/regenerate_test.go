@@ -186,3 +186,19 @@ func TestRegenerateState_FilesOnlyProject(t *testing.T) {
 		t.Errorf("Files = %v", ps.Files)
 	}
 }
+
+// INT-14: fileToServiceName handles every quadlet extension.
+func TestFileToServiceName(t *testing.T) {
+	tests := []struct{ base, want string }{
+		{"cq-app-web.container", "cq-app-web.service"},
+		{"cq-app-web.image", "cq-app-web-image.service"},
+		{"cq-app-app.build", "cq-app-app-build.service"},
+		{"cq-app-net.network", "cq-app-net-network.service"},
+		{"cq-app-data.volume", "cq-app-data-volume.service"},
+	}
+	for _, tt := range tests {
+		if got := fileToServiceName(tt.base); got != tt.want {
+			t.Errorf("fileToServiceName(%q) = %q, want %q", tt.base, got, tt.want)
+		}
+	}
+}

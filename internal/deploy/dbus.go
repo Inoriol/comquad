@@ -62,7 +62,9 @@ func (s *SystemdManager) Close() error {
 }
 
 // ReloadDaemon triggers a systemd daemon-reload and waits for quadlet
-// generators to produce units for the given file paths.
+// generators to produce units for the given file paths. systemd's Manager
+// Reload call blocks until the generators have run, so the wait below is
+// effectively an existence poll for the generated units.
 func (s *SystemdManager) ReloadDaemon(filePaths ...string) error {
 	if err := s.conn.Reload(); err != nil {
 		return fmt.Errorf("failed to reload systemd daemon: %w", err)
@@ -74,10 +76,13 @@ func (s *SystemdManager) ReloadDaemon(filePaths ...string) error {
 
 	// Wait for quadlet-generated units to appear
 	for _, f := range filePaths {
-		if !strings.HasSuffix(f, ".container") && !strings.HasSuffix(f, ".image") && !strings.HasSuffix(f, ".build") {
+		base := filepath.Base(f)
+		if !strings.HasSuffix(base, ".container") && !strings.HasSuffix(base, ".image") &&
+			!strings.HasSuffix(base, ".build") && !strings.HasSuffix(base, ".network") &&
+			!strings.HasSuffix(base, ".volume") {
 			continue
 		}
-		unitName := fileToServiceName(filepath.Base(f))
+		unitName := fileToServiceName(base)
 		if err := s.WaitForUnit(unitName, waitForUnitTimeout); err != nil {
 			return fmt.Errorf("quadlet generator did not produce unit %s after reload: %w", unitName, err)
 		}
@@ -236,8 +241,8 @@ func (s *SystemdManager) DisableUnit(unitName string) error {
 }
 
 // removePodmanResources lists and removes Podman resources of the given type
-// (network or volume) that match the cq-<projectName>- prefix pattern and
-// carry the com.comquad.managed label.
+// (network or volume) that carry the com.comquad.managed=true label and the
+// com.comquad.project=<projectName> label.
 func removePodmanResources(resourceType, projectName string) error {
 	var cmd *exec.Cmd
 	switch resourceType {
@@ -276,10 +281,17 @@ func removePodmanResources(resourceType, projectName string) error {
 	for _, name := range names {
 		logger.Action(fmt.Sprintf("Removing %s: %s", resourceType, name))
 		rmCmd := exec.Command("podman", resourceType, "rm", name)
-		if err := rmCmd.Run(); err != nil {
+		outBytes, err := rmCmd.CombinedOutput()
+		if err != nil {
 			rmErr := fmt.Errorf("failed to remove %s %s: %w", resourceType, name, err)
-			errs = append(errs, rmErr)
-			logger.Error(rmErr.Error())
+			// "In use" removals are reported as warnings, not errors: the
+			// resource stays until its consumer goes away (INT-15).
+			if strings.Contains(string(outBytes), "in use") {
+				logger.Warn(fmt.Sprintf("%s %s is in use and was not removed", resourceType, name))
+			} else {
+				errs = append(errs, rmErr)
+				logger.Error(rmErr.Error())
+			}
 		}
 	}
 
@@ -300,16 +312,20 @@ func RemoveVolumes(projectName string) error {
 
 // fileToServiceName derives the systemd unit name from a quadlet file path.
 func fileToServiceName(base string) string {
-	if strings.HasSuffix(base, ".container") {
+	switch {
+	case strings.HasSuffix(base, ".container"):
 		return strings.TrimSuffix(base, ".container") + ".service"
-	}
-	if strings.HasSuffix(base, ".image") {
+	case strings.HasSuffix(base, ".image"):
 		return strings.TrimSuffix(base, ".image") + "-image.service"
-	}
-	if strings.HasSuffix(base, ".build") {
+	case strings.HasSuffix(base, ".build"):
 		return strings.TrimSuffix(base, ".build") + "-build.service"
+	case strings.HasSuffix(base, ".network"):
+		return strings.TrimSuffix(base, ".network") + "-network.service"
+	case strings.HasSuffix(base, ".volume"):
+		return strings.TrimSuffix(base, ".volume") + "-volume.service"
+	default:
+		return strings.TrimSuffix(base, filepath.Ext(base)) + ".service"
 	}
-	return strings.TrimSuffix(base, filepath.Ext(base)) + ".service"
 }
 
 // PodmanResource represents a discovered Podman resource with its project label
