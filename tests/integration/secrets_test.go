@@ -326,7 +326,7 @@ secrets:
 
 	// Verify both secrets are accessible (Podman secrets use full prefixed name)
 	secretOnePath := fmt.Sprintf("/run/secrets/cq-%s-secret_one", project)
-	secretTwoPath := fmt.Sprintf("/run/secrets/cq-%s-secret_two", project)
+	secretTwoPath = fmt.Sprintf("/run/secrets/cq-%s-secret_two", project)
 	helpers.AssertSecretContent(t, containerName, secretOnePath, "value-one")
 	helpers.AssertSecretContent(t, containerName, secretTwoPath, "value-two")
 
@@ -427,7 +427,7 @@ secrets:
 	helpers.AssertContainerRunning(t, containerName)
 
 	// Verify secret is accessible inside container
-	secretPath := fmt.Sprintf("/run/secrets/cq-%s-file_secret", project)
+	secretPath = fmt.Sprintf("/run/secrets/cq-%s-file_secret", project)
 	helpers.AssertSecretExists(t, containerName, secretPath)
 	helpers.AssertSecretContent(t, containerName, secretPath, secretContent)
 
