@@ -268,7 +268,17 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 	if svc.PullPolicy != "" {
 		if cfg.PodmanVersion.AtLeast(4, 6) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "Pull", Values: []string{svc.PullPolicy}})
+			// MAP-21: unsupported values warn, never pass through raw.
+			if policy := composePolicyToQuadlet(svc.PullPolicy); policy != "" {
+				dirs = append(dirs, c2qtypes.Directive{Key: "Pull", Values: []string{policy}})
+			} else if cfg != nil {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "pull_policy",
+					Message: fmt.Sprintf("pull_policy %q has no podman equivalent, skipped", svc.PullPolicy),
+				})
+			}
 		} else {
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningSkipped,

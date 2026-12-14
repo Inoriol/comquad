@@ -95,9 +95,13 @@ func Images(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 	return units
 }
 
+// composePolicyToQuadlet maps compose pull_policy values to podman's
+// --pull/--policy vocabulary (MAP-21). Unsupported values (build, custom
+// intervals like daily/weekly/every_*) return "" so callers warn instead of
+// passing them through raw.
 func composePolicyToQuadlet(policy string) string {
 	switch policy {
-	case "always", "missing", "never":
+	case "always", "missing", "never", "newer":
 		return policy
 	case "if_not_present":
 		return "missing"
