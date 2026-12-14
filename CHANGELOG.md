@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Compose mode flag contract** — `compose` global flags (`-f/--file`, `-p/--project-name`, `--dry-run`) are now local to the `compose` command (parsed before the subcommand), matching docker-compose. Compose subcommands can define their own `-f`: `compose logs -f` follows logs and `compose build -f` follows builds.
+- **Removed `-v` shorthand for `--verbose`** — use `--verbose` instead. In compose mode, `down -v` now removes volumes (docker-compose semantics).
+- **Provider mode scoping** — with `PODMAN_COMPOSE_PROVIDER=comquad` set, only compose-style invocations are rewritten; `comquad list`, `comquad --version` and other native commands work normally. The environment variable is now documented as an alternative to a `docker-compose`/`podman-compose` symlink or `compose_providers` in `containers.conf`.
+- **Unimplemented compose flags fail loudly** — `compose up --build`, `--force-recreate`, `--no-recreate`, `--remove-orphans`, `compose down --remove-orphans` and service-filter arguments on `up`/`build`/`pull` (including native `comquad pull web`) now return a clear "<flag> is not supported yet" error instead of being silently ignored.
+
+### Fixed
+
+- **`comquad compose build` panicked on every call** — duplicate `-f` shorthand registration (`fix/cli`).
+- **`compose logs -f` failed with "flag needs an argument"** and `compose down -v` silently kept volumes — both now work as documented.
+- **Errors printed twice with usage dump** — errors are now reported exactly once, without usage text.
+- **`comquad run --json <bad job>` exited 0** — JSON errors now exit non-zero with the standard error envelope and error-code vocabulary (`COMMAND_FAILED`, `INVALID_ARGUMENT`, `NOT_FOUND`, `NOT_SUPPORTED`, `UNKNOWN`).
+
 ### Added
 
 - **Compose profiles support** — Selective service activation via `profiles:` attribute in Compose files:

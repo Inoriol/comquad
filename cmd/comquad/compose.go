@@ -14,12 +14,12 @@ var composeCmd = &cobra.Command{
 	TraverseChildren: true,
 	Long: `Provides docker-compose compatible CLI syntax while using comquad's systemd-native workflow.
 
-This allows users to use familiar docker-compose commands while getting comquad's unique
-features like diffs, confirmations, and quadlet generation.
+This allows users to use familiar docker-compose commands while getting comquad's
+systemd-native workflow.
 
 Key differences from docker-compose:
   - 'up' without flags follows logs (like 'docker compose up'), use '-d' to detach
-  - Changes show a diff and ask for confirmation (use '--no-diff' to skip)
+  - Changes are applied without a diff or confirmation prompt
   - Service manager is systemd (via quadlet), not direct container ops`,
 }
 

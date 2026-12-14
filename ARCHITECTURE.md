@@ -280,6 +280,8 @@ cmd/comquad/
 ├── compose_exec.go      # compose exec subcommand
 ├── compose_build.go     # compose build subcommand
 ├── compose_pull.go      # compose pull subcommand
+├── compose_run.go       # compose run subcommand
+├── run.go               # native run command
 └── provider.go          # Provider mode detection (PODMAN_COMPOSE_PROVIDER)
 ```
 
@@ -289,24 +291,25 @@ cmd/comquad/
 |----------------|-----------------|-------|
 | `up` (no flag) | `Up{Follow: true}` | Attach to logs |
 | `up -d` | `Up{Follow: false}` | Detach |
-| `up --build` | `Up{ForceRebuild: true}` | Force rebuild |
+| `up --build` | not supported yet | Clear error instead of silent ignore |
 | `up --no-build` | `Up{SkipBuild: true}` | Skip build |
-| `up --force-recreate` | `Up{ForceRecreate: true}` | Always recreate |
-| `up --remove-orphans` | `Up{RemoveOrphans: true}` | Remove unmanaged |
-| `down -v` | `Down{RemoveVolumes: true}` | Remove volumes |
+| `up --force-recreate` | not supported yet | Clear error instead of silent ignore |
+| `up --remove-orphans` | not supported yet | Clear error instead of silent ignore |
+| `down -v` | `Down{RemoveVolumes: true}` | Remove volumes (`-v` is `--volumes`) |
 | `exec -T` | `Exec{TTY: false}` | Disable TTY |
 
 ### Provider Mode
 
-comquad supports being invoked as a compose provider via the `PODMAN_COMPOSE_PROVIDER` environment variable. When set to `comquad`, `podman compose` delegates to comquad, which automatically accepts docker-compose syntax directly without requiring the `compose` subcommand.
+comquad supports being invoked as a compose provider via the `PODMAN_COMPOSE_PROVIDER` environment variable, a `docker-compose`/`podman-compose` symlink to the binary, or `compose_providers` in `containers.conf`.
 
 **Implementation:**
 
 The provider mode is implemented in `cmd/comquad/provider.go` and `cmd/comquad/main.go`:
 
-1. `isProviderMode()` checks `os.Args[0]` to detect if invoked as `docker-compose` or `podman-compose`
-2. If in provider mode and arguments are present, `main()` inserts `"compose"` as the first argument
-3. Cobra then routes the command to the compose command handler automatically
+1. `shouldRewriteToCompose(os.Args)` returns true when the binary name (`os.Args[0]`) is `docker-compose` or `podman-compose`, or when `PODMAN_COMPOSE_PROVIDER=comquad` is set and the first argument is a compose verb
+2. Native-only commands (`list`, `view`, `edit`, `regenerate`, `check`, `completion`, `help`, `--version`, `--help`) and an explicit `compose` subcommand are never rewritten
+3. If rewriting applies and arguments are present, `main()` inserts `"compose"` as the first argument
+4. Cobra then routes the command to the compose command handler automatically
 
 **Example:**
 ```

@@ -154,25 +154,30 @@ comquad compose exec web bash  # Execute in container
 
 | Aspect | docker-compose | comquad compose |
 |--------|----------------|-----------------|
-| Default `up` | Start & attach | Start & return (like `-d`) |
-| `up` to attach | Use no flag | Use `-f` |
-| `down -v` | Remove volumes | Use `--volumes` |
-| Changes | Apply immediately | Show diff & confirm |
-| Skip confirm | N/A | Use `--no-diff` |
+| Default `up` | Start & attach | Start & attach (same) |
+| `up` to detach | `-d` | `-d` |
+| `down -v` | Remove volumes | Remove volumes (`-v`/`--volumes`) |
+| Changes | Apply immediately | Apply without diff or confirmation |
 | Service manager | Direct container ops | systemd (via quadlet) |
 
 ### Provider Mode
 
-comquad can be used as a drop-in replacement for `docker-compose` or `podman-compose`. Set the `PODMAN_COMPOSE_PROVIDER` environment variable to use comquad with `podman compose`:
+comquad can be used as a drop-in replacement for `docker-compose` or `podman-compose`. The recommended setup is to point `podman compose` at comquad via the `compose_providers` option in `containers.conf`, or via a `docker-compose`/`podman-compose` symlink to the comquad binary:
 
 ```bash
-export PODMAN_COMPOSE_PROVIDER=comquad
+# Option 1: containers.conf (recommended)
+# [engine]
+# compose_providers = ["comquad"]
 podman compose up -d
 podman compose logs -f
 podman compose down --volumes
+
+# Option 2: symlink
+sudo ln -s /usr/local/bin/comquad /usr/local/bin/docker-compose
+docker-compose up -d
 ```
 
-This allows comquad to work seamlessly with existing docker-compose workflows and scripts while providing comquad's systemd-native benefits.
+As an alternative, exporting `PODMAN_COMPOSE_PROVIDER=comquad` also works. When the variable is set, comquad rewrites an invocation to `compose <args>` only when the first argument is a compose command (`up`, `down`, `ps`, `logs`, ...). Native-only commands (`list`, `view`, `edit`, `regenerate`, `check`, `completion`, `--version`) keep their normal behavior, so the CLI stays fully usable in the same shell.
 
 ## Compose Files
 

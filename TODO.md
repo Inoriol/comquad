@@ -544,23 +544,23 @@ PODMAN_COMPOSE_PROVIDER=comquad podman compose up
 #### `up` Command Flags
 | docker-compose | comquad | Notes |
 |----------------|---------|-------|
-| `-d, --detach` | (default) | comquad returns to shell by default |
-| (no flag) | `-f` | Attach = follow logs in comquad |
-| `--build` | (handle) | Force rebuild |
-| `--no-build` | (handle) | Skip build |
+| `-d, --detach` | `-d` | Detach from logs |
+| (no flag) | (default) | Attach = follow logs (same as docker-compose) |
+| `--build` | not supported | Clear error instead of silent ignore |
+| `--no-build` | `--no-build` | Skip build |
 | `--pull always/missing/never` | `--pull STRATEGY` | Same |
-| `--force-recreate` | (handle) | Always recreate |
-| `--no-recreate` | (handle) | Never recreate |
-| `--remove-orphans` | (handle) | Remove unmanaged |
+| `--force-recreate` | not supported | Clear error instead of silent ignore |
+| `--no-recreate` | not supported | Clear error instead of silent ignore |
+| `--remove-orphans` | not supported | Clear error instead of silent ignore |
 | `--timeout SECONDS` | (defer) | Timeout for stop |
 | `-t, --timestamps` | `-t` in logs | Show timestamps |
 
 #### `down` Command Flags
 | docker-compose | comquad | Notes |
 |----------------|---------|-------|
-| `-v, --volumes` | `-d` | Remove volumes |
+| `-v, --volumes` | `-v`/`--volumes` | Remove volumes |
 | `--rmi all/local` | (defer) | Remove images |
-| `--remove-orphans` | (handle) | Remove unmanaged |
+| `--remove-orphans` | not supported | Clear error instead of silent ignore |
 | `-t, --timeout SECONDS` | (defer) | Timeout |
 
 #### `logs` Command Flags
