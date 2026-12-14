@@ -111,9 +111,15 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 			dirs = append(dirs, c2qtypes.Directive{Key: "ImageTag", Values: []string{tag}})
 		}
 		if len(build.Tags) == 0 {
-			tag := name + ":latest"
-			if cfg.ProjectName != "" {
-				tag = cfg.ProjectName + "_" + name + ":latest"
+			// MAP-22: an explicit service image: names the built image.
+			var tag string
+			if svc.Image != "" {
+				tag = normalizeImageForBuild(svc.Image, cfg)
+			} else {
+				tag = name + ":latest"
+				if cfg.ProjectName != "" {
+					tag = cfg.ProjectName + "_" + name + ":latest"
+				}
 			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "ImageTag", Values: []string{tag}})
 		}

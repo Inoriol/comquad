@@ -29,8 +29,8 @@ func TestImageWithBuild(t *testing.T) {
 			}
 		}
 	}
-	if tag != "myorg/api:1" {
-		t.Errorf("ImageTag = %q, want myorg/api:1", tag)
+	if tag != "docker.io/myorg/api:1" {
+		t.Errorf("ImageTag = %q, want docker.io/myorg/api:1 (svc.Image, normalized)", tag)
 	}
 
 	imageUnits := Images(services, cfg)
