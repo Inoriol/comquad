@@ -40,4 +40,5 @@ var composeBuildCmd = &cobra.Command{
 func init() {
 	composeBuildCmd.Flags().StringVar(&composeBuildPull, "pull", "always", "Pull image before building (always|missing|never)")
 	composeBuildCmd.Flags().BoolVarP(&composeBuildFollow, "follow", "f", false, "Follow build logs")
+	composeBuildCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
 }

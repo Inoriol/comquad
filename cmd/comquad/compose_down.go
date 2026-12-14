@@ -14,7 +14,7 @@ var composeDownCmd = &cobra.Command{
 	Short: "Stop and remove containers, networks",
 	Long: `Stops containers and removes containers, networks created by 'up'.
 
-By default, named volumes are not removed. Use -v to remove them.`,
+By default, named volumes are not removed. Use -v or --volumes to remove them.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		o, err := orchestrator.NewOrchestrator(resolveComposeProjectName())
 		if err != nil {
@@ -33,6 +33,7 @@ By default, named volumes are not removed. Use -v to remove them.`,
 }
 
 func init() {
-	composeDownCmd.Flags().BoolVar(&composeDownVolumes, "volumes", false, "Remove named volumes declared in the compose file")
+	composeDownCmd.Flags().BoolVarP(&composeDownVolumes, "volumes", "v", false, "Remove named volumes declared in the compose file")
 	composeDownCmd.Flags().BoolVar(&composeDownRemoveOrphans, "remove-orphans", false, "Remove containers for services not defined in the Compose file")
+	composeDownCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
 }

@@ -60,5 +60,4 @@ Examples:
 func init() {
 	runCmd.Flags().BoolP("follow", "f", false, "Follow job logs after starting")
 	runCmd.Flags().Bool("dry-run", false, "Preview without running the job")
-	rootCmd.AddCommand(runCmd)
 }

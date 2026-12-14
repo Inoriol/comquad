@@ -9,8 +9,9 @@ var composeProjectName string
 var composeProfiles []string
 
 var composeCmd = &cobra.Command{
-	Use:   "compose",
-	Short: "Docker Compose compatible commands",
+	Use:              "compose",
+	Short:            "Docker Compose compatible commands",
+	TraverseChildren: true,
 	Long: `Provides docker-compose compatible CLI syntax while using comquad's systemd-native workflow.
 
 This allows users to use familiar docker-compose commands while getting comquad's unique
@@ -23,10 +24,10 @@ Key differences from docker-compose:
 }
 
 func init() {
-	composeCmd.PersistentFlags().StringVarP(&composeFile, "file", "f", "", "Compose file path (file or directory)")
-	composeCmd.PersistentFlags().StringVarP(&composeProjectName, "project-name", "p", "", "Project name")
-	composeCmd.PersistentFlags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
-	composeCmd.PersistentFlags().StringArrayVar(&composeProfiles, "profile", []string{}, "Specify a profile to enable")
+	composeCmd.Flags().StringVarP(&composeFile, "file", "f", "", "Compose file path (file or directory)")
+	composeCmd.Flags().StringVarP(&composeProjectName, "project-name", "p", "", "Project name")
+	composeCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
+	composeCmd.Flags().StringArrayVar(&composeProfiles, "profile", []string{}, "Specify a profile to enable")
 
 	composeCmd.AddCommand(composeUpCmd)
 	composeCmd.AddCommand(composeDownCmd)

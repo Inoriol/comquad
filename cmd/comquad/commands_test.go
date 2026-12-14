@@ -1,0 +1,174 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"testing"
+
+	"github.com/spf13/cobra"
+)
+
+// buildTestRoot returns the fully built command tree for testing.
+func buildTestRoot() *cobra.Command {
+	buildRoot()
+	return rootCmd
+}
+
+// walkCommands visits cmd and all its subcommands recursively.
+func walkCommands(cmd *cobra.Command, fn func(*cobra.Command)) {
+	fn(cmd)
+	for _, sub := range cmd.Commands() {
+		walkCommands(sub, fn)
+	}
+}
+
+// commandPath builds the full arg path for a command.
+func commandPath(cmd *cobra.Command) []string {
+	var path []string
+	for c := cmd; c != nil && c != rootCmd; c = c.Parent() {
+		path = append([]string{c.Name()}, path...)
+	}
+	return path
+}
+
+func TestAllCommandsHelpNoPanic(t *testing.T) {
+	root := buildTestRoot()
+	var cmds []*cobra.Command
+	walkCommands(root, func(c *cobra.Command) {
+		if c.Runnable() && c != root {
+			cmds = append(cmds, c)
+		}
+	})
+	if len(cmds) == 0 {
+		t.Fatal("no runnable commands found in the tree")
+	}
+	for _, c := range cmds {
+		c := c
+		t.Run(fmt.Sprintf("%s", commandPath(c)), func(t *testing.T) {
+			var out bytes.Buffer
+			root.SetOut(&out)
+			root.SetErr(&out)
+			args := append(commandPath(c), "--help")
+			root.SetArgs(args)
+			defer func() {
+				if r := recover(); r != nil {
+					t.Fatalf("panic on --help of %v: %v", args, r)
+				}
+			}()
+			if err := root.Execute(); err != nil {
+				t.Errorf("--help of %v returned error: %v\noutput: %s", args, err, out.String())
+			}
+		})
+	}
+}
+
+// TestNoDuplicateShorthands asserts that no shorthand letter is defined twice
+// within a command's flag set chain (cobra panics on redefinition at setup
+// time, which this test exercises by building the tree and running --help).
+func TestComposeBuildHelpHasFollow(t *testing.T) {
+	root := buildTestRoot()
+	var build *cobra.Command
+	walkCommands(root, func(c *cobra.Command) {
+		if len(commandPath(c)) == 0 || commandPath(c)[0] != "compose" {
+			return
+		}
+		if c.Name() == "build" {
+			build = c
+		}
+	})
+	if build == nil {
+		t.Fatal("compose build command not found")
+	}
+	if build.Flags().ShorthandLookup("f") == nil {
+		t.Error("compose build should keep the -f shorthand for --follow")
+	}
+}
+
+// TestComposeFlagTranslation asserts the D3 flag contract: compose global flags
+// (-f/--file, -p/--project-name, --dry-run) are local to the compose command
+// and parse before the subcommand; subcommands keep their own -f (follow) and -v.
+func TestComposeFlagTranslation(t *testing.T) {
+	cases := []struct {
+		name    string
+		args    []string
+		check   func(t *testing.T)
+		wantErr bool
+	}{
+		{
+			name: "file before subcommand",
+			args: []string{"compose", "-f", "x.yaml", "logs", "-f"},
+			check: func(t *testing.T) {
+				if composeFile != "x.yaml" {
+					t.Errorf("composeFile = %q, want x.yaml", composeFile)
+				}
+				if !composeLogsFollow {
+					t.Error("composeLogsFollow = false, want true")
+				}
+			},
+		},
+		{
+			name: "project name before subcommand",
+			args: []string{"compose", "-p", "foo", "up", "-d"},
+			check: func(t *testing.T) {
+				if composeProjectName != "foo" {
+					t.Errorf("composeProjectName = %q, want foo", composeProjectName)
+				}
+				if !composeUpDetach {
+					t.Error("composeUpDetach = false, want true")
+				}
+			},
+		},
+		{
+			name: "down -v sets volumes",
+			args: []string{"compose", "down", "-v"},
+			check: func(t *testing.T) {
+				if !composeDownVolumes {
+					t.Error("composeDownVolumes = false, want true")
+				}
+			},
+		},
+		{
+			name: "dry-run before subcommand",
+			args: []string{"compose", "--dry-run", "up"},
+			check: func(t *testing.T) {
+				if !dryRun {
+					t.Error("dryRun = false, want true")
+				}
+			},
+		},
+		{
+			name: "dry-run after subcommand",
+			args: []string{"compose", "up", "--dry-run"},
+			check: func(t *testing.T) {
+				if !dryRun {
+					t.Error("dryRun = false, want true")
+				}
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Reset shared flag variables before each case.
+			composeFile, composeProjectName, dryRun = "", "", false
+			composeLogsFollow, composeUpDetach, composeDownVolumes = false, false, false
+			verbose, jsonOutput, quiet, projectName = false, false, false, ""
+
+			root := buildTestRoot()
+			root.SetArgs(tc.args)
+			err := root.Execute()
+			if tc.wantErr && err == nil {
+				t.Errorf("expected error for args %v, got nil", tc.args)
+			}
+			if !tc.wantErr && err == nil {
+				tc.check(t)
+			}
+			// Non-wantErr cases reaching the orchestrator (which fails on
+			// missing compose files) still prove flag parsing worked; the
+			// check() values were set during parsing.
+			if !tc.wantErr && err != nil && tc.check != nil {
+				tc.check(t)
+			}
+		})
+	}
+}

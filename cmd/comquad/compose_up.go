@@ -59,4 +59,5 @@ func init() {
 	composeUpCmd.Flags().BoolVar(&composeUpNoRecreate, "no-recreate", false, "Don't recreate existing containers")
 	composeUpCmd.Flags().BoolVar(&composeUpRemoveOrphans, "remove-orphans", false, "Remove containers for services not defined in the Compose file")
 	composeUpCmd.Flags().StringVar(&composeUpPull, "pull", "missing", "Pull image before running (always|missing|never)")
+	composeUpCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
 }

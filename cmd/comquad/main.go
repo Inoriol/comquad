@@ -21,8 +21,9 @@ var dryRun bool
 var profiles []string
 
 var rootCmd = &cobra.Command{
-	Use:   "comquad",
-	Short: "comquad is a developer-friendly CLI for deploying Podman Quadlets.",
+	Use:              "comquad",
+	Short:            "comquad is a developer-friendly CLI for deploying Podman Quadlets.",
+	TraverseChildren: true,
 	PersistentPreRun: func(cmd *cobra.Command, args []string) {
 		logger.SetQuiet(quiet)
 		logger.SetVerbose(verbose)
@@ -38,17 +39,16 @@ func init() {
 	}
 	rootCmd.Version = version
 	rootCmd.PersistentFlags().BoolVarP(&quiet, "quiet", "q", false, "Suppress all non-error output")
-	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "Show detailed information about changes made during deployment")
+	rootCmd.PersistentFlags().BoolVar(&verbose, "verbose", false, "Show detailed information about changes made during deployment")
 	rootCmd.PersistentFlags().BoolVar(&jsonOutput, "json", false, "Output results in JSON format")
 	rootCmd.PersistentFlags().StringArrayVar(&profiles, "profile", []string{}, "Specify a profile to enable")
 }
 
-func main() {
-	if isProviderMode() && len(os.Args) > 1 {
-		newArgs := []string{os.Args[0], "compose"}
-		newArgs = append(newArgs, os.Args[1:]...)
-		os.Args = newArgs
+func buildRoot() {
+	if rootBuilt {
+		return
 	}
+	rootBuilt = true
 
 	rootCmd.AddCommand(upCmd)
 	rootCmd.AddCommand(buildCmd)
@@ -65,6 +65,7 @@ func main() {
 	rootCmd.AddCommand(stopCmd)
 	rootCmd.AddCommand(restartCmd)
 	rootCmd.AddCommand(execCmd)
+	rootCmd.AddCommand(runCmd)
 	rootCmd.AddCommand(composeCmd)
 
 	for _, cmd := range []*cobra.Command{
@@ -73,6 +74,18 @@ func main() {
 	} {
 		cmd.Flags().MarkHidden("profile")
 	}
+}
+
+var rootBuilt bool
+
+func main() {
+	if isProviderMode() && len(os.Args) > 1 {
+		newArgs := []string{os.Args[0], "compose"}
+		newArgs = append(newArgs, os.Args[1:]...)
+		os.Args = newArgs
+	}
+
+	buildRoot()
 
 	if err := rootCmd.Execute(); err != nil {
 		if output.IsJSONMode() {

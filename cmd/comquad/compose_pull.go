@@ -26,3 +26,7 @@ var composePullCmd = &cobra.Command{
 		})
 	},
 }
+
+func init() {
+	composePullCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without pulling anything")
+}

@@ -132,7 +132,7 @@ For running units, `logs` uses the unit's current invocation ID to avoid mixing 
 | Mode | Flag | Output |
 |---|---|---|
 | Normal | None | Operational messages, actions, warnings, and errors |
-| Verbose | `-v`, `--verbose` | Normal output plus pipeline and transformation details |
+| Verbose | `--verbose` | Normal output plus pipeline and transformation details |
 | Quiet | `-q`, `--quiet` | Errors only |
 
 Quiet mode takes precedence over verbose mode. Errors are not suppressed.
