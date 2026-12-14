@@ -79,9 +79,9 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 	if len(svc.Entrypoint) > 0 {
 		if cfg.PodmanVersion.AtLeast(5, 0) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "Entrypoint", Values: []string{strings.Join(svc.Entrypoint, " ")}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "Entrypoint", Values: []string{formatEntrypoint(svc.Entrypoint)}})
 		} else {
-			dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--entrypoint " + strings.Join(svc.Entrypoint, " ")}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--entrypoint " + formatEntrypoint(svc.Entrypoint)}})
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningDegraded,
 				Service: svc.Name,
@@ -439,11 +439,7 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	var dirs []c2qtypes.Directive
 
 	if len(svc.Command) > 0 {
-		var quoted []string
-		for _, cmd := range svc.Command {
-			quoted = append(quoted, "'"+cmd+"'")
-		}
-		dirs = append(dirs, c2qtypes.Directive{Key: "Exec", Values: []string{strings.Join(quoted, " ")}})
+		dirs = append(dirs, c2qtypes.Directive{Key: "Exec", Values: []string{formatCommand(svc.Command)}})
 	}
 
 	for _, k := range sortedKeys(svc.Environment) {

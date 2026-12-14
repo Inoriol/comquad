@@ -54,9 +54,9 @@ func JobContainer(job types.JobConfig, cfg *c2qtypes.Config) []c2qtypes.Directiv
 
 	if len(job.Entrypoint) > 0 {
 		if cfg.PodmanVersion.AtLeast(5, 0) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "Entrypoint", Values: []string{strings.Join(job.Entrypoint, " ")}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "Entrypoint", Values: []string{formatEntrypoint(job.Entrypoint)}})
 		} else {
-			dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--entrypoint " + strings.Join(job.Entrypoint, " ")}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--entrypoint " + formatEntrypoint(job.Entrypoint)}})
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningDegraded,
 				Service: job.Name,
@@ -303,11 +303,7 @@ func jobT1Container(job types.JobConfig, cfg *c2qtypes.Config) []c2qtypes.Direct
 	var dirs []c2qtypes.Directive
 
 	if len(job.Command) > 0 {
-		var quoted []string
-		for _, cmd := range job.Command {
-			quoted = append(quoted, "'"+cmd+"'")
-		}
-		dirs = append(dirs, c2qtypes.Directive{Key: "Exec", Values: []string{strings.Join(quoted, " ")}})
+		dirs = append(dirs, c2qtypes.Directive{Key: "Exec", Values: []string{formatCommand(job.Command)}})
 	}
 
 	for _, k := range sortedKeys(job.Environment) {

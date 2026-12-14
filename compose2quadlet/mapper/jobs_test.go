@@ -25,7 +25,7 @@ func TestJobContainer_Command(t *testing.T) {
 	}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := JobContainer(job, cfg)
-	assertDirective(t, dirs, "Exec", "'python' 'manage.py' 'migrate'")
+	assertDirective(t, dirs, "Exec", "python manage.py migrate")
 }
 
 func TestJobContainer_Environment(t *testing.T) {

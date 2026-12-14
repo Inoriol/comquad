@@ -344,7 +344,7 @@ func TestContainer_Command(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Command: types.ShellCommand{"npm", "start", "--port", "3000"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "Exec", "'npm' 'start' '--port' '3000'")
+	assertDirective(t, dirs, "Exec", "npm start --port 3000") // MAP-24: no per-arg single quotes
 }
 
 func TestContainer_Environment(t *testing.T) {
@@ -570,7 +570,7 @@ func TestContainer_Entrypoint_P1(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Entrypoint: types.ShellCommand{"npm", "start"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "Entrypoint", "npm start")
+	assertDirective(t, dirs, "Entrypoint", `["npm","start"]`) // MAP-8: JSON array
 }
 
 func TestContainer_Entrypoint_P3Fallback(t *testing.T) {
@@ -579,7 +579,7 @@ func TestContainer_Entrypoint_P3Fallback(t *testing.T) {
 	cfg.PodmanVersion = c2qtypes.Version{Major: 4, Minor: 8}
 	dirs := Container(svc, cfg)
 
-	assertDirective(t, dirs, "PodmanArgs", "--entrypoint /custom-init --verbose")
+	assertDirective(t, dirs, "PodmanArgs", `--entrypoint ["/custom-init","--verbose"]`)
 	if !hasWarning(cfg, "web", "entrypoint") {
 		t.Fatal("expected WarningDegraded for entrypoint at 4.8")
 	}
