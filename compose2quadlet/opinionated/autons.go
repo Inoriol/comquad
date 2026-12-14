@@ -14,7 +14,7 @@ func ApplyAutoNS(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qtypes.
 		return units
 	}
 
-	prefix := cfg.FilePrefix + cfg.ProjectName + "-"
+	prefix := unitPrefix(cfg)
 	anchorUnitName := prefix + cfg.AutoNS.AnchorService
 	anchorServiceRef := anchorUnitName + ".service"
 	anchorContainerName := resolveContainerName(units, anchorUnitName, cfg.AutoNS.AnchorService, cfg)

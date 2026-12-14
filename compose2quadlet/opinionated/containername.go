@@ -7,7 +7,7 @@ import (
 )
 
 func ApplyContainerName(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
-	prefix := cfg.FilePrefix + cfg.ProjectName + "-"
+	prefix := unitPrefix(cfg)
 
 	for ui := range units {
 		if units[ui].Type != c2qtypes.UnitContainer {
@@ -15,7 +15,12 @@ func ApplyContainerName(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2
 		}
 
 		svcName := strings.TrimPrefix(units[ui].Name, prefix)
-		containerName := cfg.ProjectName + "-" + svcName
+		// C2Q-4: with an empty project name the container name must not
+		// start with a dash.
+		containerName := svcName
+		if cfg.ProjectName != "" {
+			containerName = cfg.ProjectName + "-" + svcName
+		}
 
 		for si := range units[ui].Sections {
 			if units[ui].Sections[si].Name != c2qtypes.SectionContainer {

@@ -2,15 +2,21 @@ package opinionated
 
 import c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 
-func ApplyPrefix(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
-	if cfg.FilePrefix == "" && cfg.ProjectName == "" {
-		return units
-	}
-	var prefix string
+// unitPrefix returns the file name prefix for generated units (C2Q-4).
+// With a project name: "<FilePrefix><ProjectName>-". Without one: just
+// FilePrefix (which already ends with "-" by default), so no "cq--" or
+// leading-dash names are produced. Matches ApplyPrefix exactly.
+func unitPrefix(cfg *c2qtypes.Config) string {
 	if cfg.ProjectName != "" {
-		prefix = cfg.FilePrefix + cfg.ProjectName + "-"
-	} else {
-		prefix = cfg.FilePrefix
+		return cfg.FilePrefix + cfg.ProjectName + "-"
+	}
+	return cfg.FilePrefix
+}
+
+func ApplyPrefix(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
+	prefix := unitPrefix(cfg)
+	if prefix == "" {
+		return units
 	}
 	for i := range units {
 		units[i].Name = prefix + units[i].Name
