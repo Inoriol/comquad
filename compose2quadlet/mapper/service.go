@@ -264,8 +264,10 @@ func ulimitsP2(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directi
 }
 
 func slice(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
-	if svc.Cgroup == "" || svc.Cgroup == "host" || svc.Cgroup == "private" {
-		return nil
+	// MAP-11: cgroup_parent sets the cgroup the container runs in; the
+	// systemd-idiomatic equivalent is Slice=.
+	if svc.CgroupParent != "" {
+		return []c2qtypes.Directive{{Key: "Slice", Values: []string{svc.CgroupParent}}}
 	}
-	return []c2qtypes.Directive{{Key: "Slice", Values: []string{svc.Cgroup}}}
+	return nil
 }

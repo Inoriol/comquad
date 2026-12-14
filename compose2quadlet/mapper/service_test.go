@@ -182,9 +182,19 @@ func TestService_Ulimits_P2(t *testing.T) {
 }
 
 func TestService_Slice(t *testing.T) {
-	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Cgroup: "/system.slice/myapp.slice"}}
+	// MAP-11: cgroup_parent maps to Slice=.
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{CgroupParent: "/system.slice/myapp.slice"}}
 	dirs := Service(svc, c2qtypes.DefaultConfig())
 	assertDirective(t, dirs, "Slice", "/system.slice/myapp.slice")
+}
+
+func TestService_Slice_NoSliceForCgroup(t *testing.T) {
+	// compose cgroup host|private is a namespace mode, not a slice.
+	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Cgroup: "host"}}
+	dirs := Service(svc, c2qtypes.DefaultConfig())
+	if hasDirective(dirs, "Slice", "") {
+		t.Fatal("should not emit Slice for cgroup: host")
+	}
 }
 
 func TestService_Slice_SkipHost(t *testing.T) {

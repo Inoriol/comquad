@@ -286,10 +286,9 @@ The **Since** column tracks the minimum version required for each mapping:
 
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
-| `cgroup: host` | 1 | `CgroupsMode=host` | `[Container]` | 5.3.0 | `podman run --cgroups=host` |
-| `cgroup: private` | 3 | `PodmanArgs=--cgroupns private` | `[Container]` | 4.6.0 | `podman run --cgroupns private` |
+| `cgroup: host` | 3 | `PodmanArgs=--cgroupns host` | `[Container]` | 4.6.0 | `podman run --cgroupns=host` |
+| `cgroup: private` | 3 | `PodmanArgs=--cgroupns private` | `[Container]` | 4.6.0 | `podman run --cgroupns=private` |
 | `cgroup_parent` | 2 | `Slice=` | `[Service]` | sd 208 | `podman run --cgroup-parent <slice>` |
-| `cgroup_parent` (alt) | 3 | `PodmanArgs=--cgroup-parent ...` | `[Container]` | 4.6.0 | `podman run --cgroup-parent <path>` |
 
 ---
 

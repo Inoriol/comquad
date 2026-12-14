@@ -136,21 +136,10 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 			dirs = append(dirs, c2qtypes.Directive{Key: "Memory", Values: []string{strconv.FormatInt(int64(svc.MemLimit), 10)}})
 		}
 	}
-	if svc.Cgroup == "host" {
-		if cfg.PodmanVersion.AtLeast(5, 3) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "CgroupsMode", Values: []string{"host"}})
-		} else {
-			cfg.Warn(c2qtypes.Warning{
-				Level:   c2qtypes.WarningSkipped,
-				Service: svc.Name,
-				Field:   "cgroup",
-				Message: "requires podman >= 5.3.0",
-				Since:   "5.3.0",
-			})
-		}
-	}
-	if svc.Cgroup == "private" {
-		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--cgroupns private"}})
+	// MAP-11: compose cgroup (host|private) is the cgroup namespace mode,
+	// so it maps to podman's --cgroupns for both values.
+	if svc.Cgroup == "host" || svc.Cgroup == "private" {
+		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--cgroupns " + svc.Cgroup}})
 	}
 
 	if svc.UserNSMode != "" {
@@ -703,9 +692,6 @@ func t3Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 	if svc.OomKillDisable {
 		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--oom-kill-disable"}})
-	}
-	if svc.CgroupParent != "" {
-		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--cgroup-parent " + svc.CgroupParent}})
 	}
 	return dirs
 }

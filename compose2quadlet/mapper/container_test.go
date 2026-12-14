@@ -615,20 +615,17 @@ func TestContainer_Cgroup_Host(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Cgroup: "host"}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "CgroupsMode", "host")
+	// MAP-11: cgroup is the cgroup namespace mode.
+	assertDirective(t, dirs, "PodmanArgs", "--cgroupns host")
 }
 
-func TestContainer_Cgroup_Host_Unavailable(t *testing.T) {
+func TestContainer_Cgroup_Host_OldVersion(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Cgroup: "host"}}
 	cfg := c2qtypes.DefaultConfig()
 	cfg.PodmanVersion = c2qtypes.Version{Major: 5, Minor: 2}
 	dirs := Container(svc, cfg)
-	if hasDirective(dirs, "CgroupsMode", "host") {
-		t.Fatal("should not emit CgroupsMode before 5.3")
-	}
-	if !hasWarning(cfg, "web", "cgroup") {
-		t.Fatal("expected WarningSkipped for cgroup host at 5.2")
-	}
+	// --cgroupns is a plain podman run flag with no version gate.
+	assertDirective(t, dirs, "PodmanArgs", "--cgroupns host")
 }
 
 func TestContainer_Cgroup_Private(t *testing.T) {
@@ -815,7 +812,11 @@ func TestContainer_CgroupParent_P3(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{CgroupParent: "myapp.slice"}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "PodmanArgs", "--cgroup-parent myapp.slice")
+	// MAP-11: cgroup_parent maps to Slice= in [Service] instead of a
+	// PodmanArgs pass-through.
+	if hasDirective(dirs, "PodmanArgs", "--cgroup-parent myapp.slice") {
+		t.Fatal("cgroup_parent should not be a PodmanArgs pass-through")
+	}
 }
 
 func TestContainer_PseudoImage_ActualImageRef(t *testing.T) {
