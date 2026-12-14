@@ -149,21 +149,21 @@ func TestContainer_SecurityOpt_NoNewPrivileges(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{SecurityOpt: []string{"no-new-privileges"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "NoNewPrivileges", "")
+	assertDirective(t, dirs, "NoNewPrivileges", "true") // MAP-9: empty value means false in systemd
 }
 
 func TestContainer_SecurityOpt_LabelDisable(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{SecurityOpt: []string{"label=disable"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "SecurityLabelDisable", "")
+	assertDirective(t, dirs, "SecurityLabelDisable", "true")
 }
 
 func TestContainer_SecurityOpt_LabelNested(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{SecurityOpt: []string{"label=nested"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "SecurityLabelNested", "")
+	assertDirective(t, dirs, "SecurityLabelNested", "true")
 }
 
 func TestContainer_SecurityOpt_Seccomp(t *testing.T) {
