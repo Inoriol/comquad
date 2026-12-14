@@ -51,46 +51,14 @@ func (o *Orchestrator) resolveUnits(services []string) ([]string, error) {
 	seen := make(map[string]struct{})
 	var units []string
 	for _, svc := range services {
+		// Lifecycle commands operate on container units only (CLI-18):
+		// restart web must never rebuild web's image or rerun its build.
 		matches := MatchAllContainers(o.projectName, state, svc)
-		for _, f := range state.Files {
-			base := filepath.Base(f)
-			var nameWithoutExt, ext string
-			if strings.HasSuffix(base, ".image") {
-				nameWithoutExt = strings.TrimSuffix(base, ".image")
-				ext = ".image"
-			} else if strings.HasSuffix(base, ".build") {
-				nameWithoutExt = strings.TrimSuffix(base, ".build")
-				ext = ".build"
-			} else if strings.HasSuffix(base, ".cq-secret") {
-				nameWithoutExt = strings.TrimSuffix(base, ".cq-secret")
-				ext = ".cq-secret"
-			} else if strings.HasSuffix(base, ".cq-image") {
-				nameWithoutExt = strings.TrimSuffix(base, ".cq-image")
-				ext = ".cq-image"
-			} else if strings.HasSuffix(base, ".cq-build") {
-				nameWithoutExt = strings.TrimSuffix(base, ".cq-build")
-				ext = ".cq-build"
-			} else if strings.HasSuffix(base, ".timer") {
-				nameWithoutExt = strings.TrimSuffix(base, ".timer")
-				ext = ".timer"
-			} else {
-				continue
-			}
-			servicePrefix := "cq-" + o.projectName + "-"
-			extName := strings.TrimPrefix(ext, ".")
-			if base == svc ||
-				nameWithoutExt == svc ||
-				svc == nameWithoutExt+"-"+extName+".service" ||
-				strings.TrimSuffix(svc, ".service") == nameWithoutExt+"-"+extName ||
-				strings.TrimPrefix(nameWithoutExt, servicePrefix) == svc ||
-				strings.TrimPrefix(nameWithoutExt, "cq-") == svc {
-				matches = append(matches, f)
-			}
-		}
 		if jobNames[svc] {
+			// Jobs may also carry their schedule timer.
 			timerFile := prefix + svc + ".timer"
 			for _, f := range state.Files {
-				if f == timerFile {
+				if filepath.Base(f) == timerFile {
 					matches = append(matches, f)
 				}
 			}
