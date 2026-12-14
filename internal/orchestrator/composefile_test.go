@@ -1,7 +1,6 @@
 package orchestrator
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -31,6 +30,8 @@ func TestResolveComposeFile_ExplicitDirAndFile(t *testing.T) {
 	o := newTestOrchestrator("myapp", dir, newMockStateStore(nil), newMockSystemdClient())
 	o.cwd = "/nonexistent"
 
+	// Explicit directory: search inside it.
+	o.composePath = dir
 	got, err := o.resolveComposeFile()
 	if err != nil {
 		t.Fatal(err)
@@ -39,6 +40,7 @@ func TestResolveComposeFile_ExplicitDirAndFile(t *testing.T) {
 		t.Errorf("resolveComposeFile() = %q", got)
 	}
 
+	// Explicit file: use it directly.
 	o.composePath = filepath.Join(dir, "compose.yaml")
 	got, err = o.resolveComposeFile()
 	if err != nil {
