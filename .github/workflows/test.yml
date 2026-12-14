@@ -20,6 +20,9 @@ jobs:
       - name: Build
         run: go build -ldflags "-X main.version=$(git describe --tags --always 2>/dev/null || echo dev)" -o comquad ./cmd/comquad/
 
+      - name: Gofmt
+        run: test -z "$(gofmt -l .)"
+
       - name: Vet
         run: go vet ./...
 
