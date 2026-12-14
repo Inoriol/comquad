@@ -19,9 +19,16 @@ import (
 const (
 	unitStartTimeout   = 5 * time.Minute
 	unitStopTimeout    = 30 * time.Second
-	unitRestartTimeout = 30 * time.Second
+	unitRestartTimeout = 5 * time.Minute
 	waitForUnitTimeout = 15 * time.Second
 	waitForUnitPoll    = 500 * time.Millisecond
+)
+
+// Timeouts are package variables so tests can shorten or override them.
+var (
+	UnitStartTimeout   = unitStartTimeout
+	UnitStopTimeout    = unitStopTimeout
+	UnitRestartTimeout = unitRestartTimeout
 )
 
 // SystemdManager handles direct communication with the systemd D-Bus
@@ -104,7 +111,7 @@ func (s *SystemdManager) WaitForUnit(unitName string, timeout time.Duration) err
 // StartUnit starts a specific systemd unit and waits for the job to complete.
 // Returns an error if the unit fails to start or the job does not complete with "done".
 func (s *SystemdManager) StartUnit(unitName string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), unitStartTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), UnitStartTimeout)
 	defer cancel()
 
 	ch := make(chan string, 1)
@@ -130,7 +137,7 @@ func (s *SystemdManager) StartUnit(unitName string) error {
 // StopUnit stops a specific systemd unit and waits for the job to complete.
 // Returns an error if the unit fails to stop or the job does not complete with "done".
 func (s *SystemdManager) StopUnit(unitName string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), unitStopTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), UnitStopTimeout)
 	defer cancel()
 
 	ch := make(chan string, 1)
@@ -154,8 +161,10 @@ func (s *SystemdManager) StopUnit(unitName string) error {
 
 // RestartUnit restarts a specific systemd unit and waits for the job to complete.
 // Unlike StartUnit, this always tears down and recreates the unit even if already active.
+// The timeout matches StartUnit: restarting a unit whose ExecStartPre pulls or
+// builds an image can take minutes (INT-8).
 func (s *SystemdManager) RestartUnit(unitName string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), unitRestartTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), UnitRestartTimeout)
 	defer cancel()
 
 	ch := make(chan string, 1)
