@@ -695,7 +695,16 @@ func JobBuilds(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 		if build.Dockerfile != "" {
 			dirs = append(dirs, c2qtypes.Directive{Key: "File", Values: []string{build.Dockerfile}})
 		} else if build.DockerfileInline != "" {
-			dirs = append(dirs, c2qtypes.Directive{Key: "File", Values: []string{build.DockerfileInline}})
+			// MAP-12: dockerfile_inline is unsupported; writing the inline
+			// content as File=<contents> produces an invalid unit.
+			if cfg != nil {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: name,
+					Field:   "build.dockerfile_inline",
+					Message: "dockerfile_inline is not supported; use a Dockerfile file",
+				})
+			}
 		}
 		if build.Target != "" {
 			dirs = append(dirs, c2qtypes.Directive{Key: "Target", Values: []string{build.Target}})

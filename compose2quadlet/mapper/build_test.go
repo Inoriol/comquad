@@ -73,8 +73,26 @@ func TestBuilds_DockerfileInline(t *testing.T) {
 	}
 	cfg := c2qtypes.DefaultConfig()
 	units := Builds(services, cfg)
-	dirs := units[0].Sections[0].Directives
-	assertDirective(t, dirs, "File", "FROM scratch")
+	// MAP-12: dockerfile_inline is unsupported and warned, never written
+	// as File=<contents>.
+	if len(units) != 0 {
+		for _, s := range units[0].Sections {
+			for _, d := range s.Directives {
+				if d.Key == "File" && d.Values[0] == "FROM scratch" {
+					t.Fatal("dockerfile_inline must not be written as File=")
+				}
+			}
+		}
+	}
+	found := false
+	for _, w := range cfg.Warnings {
+		if w.Field == "build.dockerfile_inline" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected a warning for dockerfile_inline")
+	}
 }
 
 func TestBuilds_Target(t *testing.T) {
