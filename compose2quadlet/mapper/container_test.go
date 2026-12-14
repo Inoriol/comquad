@@ -286,7 +286,7 @@ func TestContainer_StopGracePeriod(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{StopGracePeriod: durationPtr(types.Duration(30_000_000_000))}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "StopTimeout", "30s")
+	assertDirective(t, dirs, "StopTimeout", "30") // MAP-7: integer seconds
 }
 
 func TestContainer_StopSignal(t *testing.T) {
@@ -867,4 +867,24 @@ func TestContainer_PseudoBuild_DefaultTag(t *testing.T) {
 	cfg.ProjectName = "myapp"
 	dirs := Container(svc, cfg)
 	assertDirective(t, dirs, "Image", "myapp_app:latest")
+}
+
+// MAP-7: stop_grace_period renders as integer seconds; 90s → "1m30s" Go
+// duration strings are invalid for Podman's StopTimeout.
+func TestContainer_StopGracePeriod_IntegerSeconds(t *testing.T) {
+	tests := []struct {
+		nanos int64
+		want  string
+	}{
+		{30_000_000_000, "30"},
+		{90_500_000_000, "91"}, // rounds up
+		{1_500_000_000, "2"},
+		{500_000_000, "1"},
+	}
+	for _, tt := range tests {
+		d := types.Duration(tt.nanos)
+		svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{StopGracePeriod: &d}}
+		dirs := Container(svc, c2qtypes.DefaultConfig())
+		assertDirective(t, dirs, "StopTimeout", tt.want)
+	}
 }

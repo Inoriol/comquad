@@ -229,7 +229,7 @@ func JobContainer(job types.JobConfig, cfg *c2qtypes.Config) []c2qtypes.Directiv
 	}
 	if job.StopGracePeriod != nil {
 		if cfg.PodmanVersion.AtLeast(5, 0) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "StopTimeout", Values: []string{time.Duration(*job.StopGracePeriod).String()}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "StopTimeout", Values: []string{formatStopTimeout(time.Duration(*job.StopGracePeriod))}})
 		} else {
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningSkipped,

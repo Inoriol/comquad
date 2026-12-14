@@ -2,6 +2,7 @@ package mapper
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -252,7 +253,7 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 	if svc.StopGracePeriod != nil {
 		if cfg.PodmanVersion.AtLeast(5, 0) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "StopTimeout", Values: []string{time.Duration(*svc.StopGracePeriod).String()}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "StopTimeout", Values: []string{formatStopTimeout(time.Duration(*svc.StopGracePeriod))}})
 		} else {
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningSkipped,
@@ -722,4 +723,15 @@ func buildImageTag(svc types.ServiceConfig, cfg *c2qtypes.Config) string {
 		tag = cfg.ProjectName + "_" + svc.Name + ":latest"
 	}
 	return tag
+}
+
+// formatStopTimeout renders a compose stop_grace_period duration as the
+// integer seconds Podman's StopTimeout expects (MAP-7), rounding up
+// sub-second durations.
+func formatStopTimeout(d time.Duration) string {
+	secs := int(math.Ceil(d.Seconds()))
+	if secs < 1 {
+		secs = 1
+	}
+	return strconv.Itoa(secs)
 }
