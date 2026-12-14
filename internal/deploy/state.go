@@ -75,17 +75,16 @@ func (sm *StateManager) normalizeProjects() {
 }
 
 // stateFilePath resolves the projects.json path from XDG_STATE_HOME.
+// Relative XDG values are ignored per the XDG Base Directory Specification.
 func stateFilePath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-
 	stateDir := os.Getenv("XDG_STATE_HOME")
-	if stateDir == "" {
+	if stateDir == "" || !filepath.IsAbs(stateDir) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
 		stateDir = filepath.Join(home, ".local", "state")
 	}
-
 	return filepath.Join(stateDir, "comquad", "projects.json"), nil
 }
 

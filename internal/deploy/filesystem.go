@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	c2q "github.com/Inoriol/comquad/compose2quadlet"
@@ -19,21 +20,21 @@ func NewTargetDirResolver() *TargetDirResolver {
 	return &TargetDirResolver{}
 }
 
+// isRootUID is the single UID source for rootful/rootless decisions (INT-18).
+func isRootUID() bool {
+	return os.Getuid() == 0
+}
+
 // GetSystemdPath returns either /etc/containers/systemd or $XDG_CONFIG_HOME/containers/systemd
 // (default: ~/.config/containers/systemd)
 func (r *TargetDirResolver) GetSystemdPath() (string, error) {
-	currentUser, err := user.Current()
-	if err != nil {
-		return "", fmt.Errorf("failed to get current user: %w", err)
-	}
-
-	if currentUser.Uid == "0" {
+	if isRootUID() {
 		return "/etc/containers/systemd", nil
 	}
 
 	configDir := os.Getenv("XDG_CONFIG_HOME")
-	if configDir == "" {
-		configDir = filepath.Join(currentUser.HomeDir, ".config")
+	if configDir == "" || !filepath.IsAbs(configDir) {
+		configDir = defaultUserConfigDir()
 	}
 	return filepath.Join(configDir, "containers", "systemd"), nil
 }
@@ -42,20 +43,27 @@ func (r *TargetDirResolver) GetSystemdPath() (string, error) {
 // For root: /etc/systemd/system
 // For non-root: $XDG_CONFIG_HOME/systemd/user (default: ~/.config/systemd/user)
 func (r *TargetDirResolver) GetSystemdUnitPath() (string, error) {
-	currentUser, err := user.Current()
-	if err != nil {
-		return "", fmt.Errorf("failed to get current user: %w", err)
-	}
-
-	if currentUser.Uid == "0" {
+	if isRootUID() {
 		return "/etc/systemd/system", nil
 	}
 
 	configDir := os.Getenv("XDG_CONFIG_HOME")
-	if configDir == "" {
-		configDir = filepath.Join(currentUser.HomeDir, ".config")
+	if configDir == "" || !filepath.IsAbs(configDir) {
+		configDir = defaultUserConfigDir()
 	}
 	return filepath.Join(configDir, "systemd", "user"), nil
+}
+
+// defaultUserConfigDir resolves ~/.config, preferring the passwd home over
+// $HOME so root with a preserved HOME does not touch the invoking user's files.
+func defaultUserConfigDir() string {
+	if u, err := user.Current(); err == nil && u.HomeDir != "" {
+		return filepath.Join(u.HomeDir, ".config")
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(home, ".config")
+	}
+	return ".config"
 }
 
 // Minimum podman version policy (D7): 4.4 with the pseudo-quadlet fallback
@@ -100,15 +108,10 @@ func DetectPodmanVersion() (c2q.Version, error) {
 
 // StateFileExists returns true if the comquad state file already exists on disk.
 func StateFileExists() bool {
-	home, err := os.UserHomeDir()
+	statePath, err := stateFilePath()
 	if err != nil {
 		return false
 	}
-	stateDir := os.Getenv("XDG_STATE_HOME")
-	if stateDir == "" {
-		stateDir = filepath.Join(home, ".local", "state")
-	}
-	statePath := filepath.Join(stateDir, "comquad", "projects.json")
 	_, err = os.Stat(statePath)
 	return err == nil
 }
@@ -117,18 +120,13 @@ func StateFileExists() bool {
 // Rootless: $XDG_RUNTIME_DIR/comquad/secrets (default: /run/user/<uid>/comquad/secrets)
 // Rootful: /run/comquad/secrets
 func ResolveRuntimeSecretsDir() (string, error) {
-	currentUser, err := user.Current()
-	if err != nil {
-		return "", fmt.Errorf("failed to get current user: %w", err)
-	}
-
-	if currentUser.Uid == "0" {
+	if isRootUID() {
 		return "/run/comquad/secrets", nil
 	}
 
 	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
-	if runtimeDir == "" {
-		runtimeDir = filepath.Join("/run/user", currentUser.Uid)
+	if runtimeDir == "" || !filepath.IsAbs(runtimeDir) {
+		runtimeDir = filepath.Join("/run/user", strconv.Itoa(os.Getuid()))
 	}
 	return filepath.Join(runtimeDir, "comquad", "secrets"), nil
 }
