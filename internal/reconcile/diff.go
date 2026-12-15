@@ -41,8 +41,62 @@ func splitLines(s string) []string {
 	return strings.Split(s, "\n")
 }
 
+// maxDPCells caps the LCS DP table; beyond it the middle degrades to a
+// replacement hunk instead of exhausting memory (INT-20).
+const maxDPCells = 4_000_000
+
 func diffLines(oldLines, newLines []string) []diffOp {
+	// INT-20: trim the common prefix and suffix so the DP table only
+	// covers the changed middle. This keeps typical unit-file diffs
+	// small regardless of total file size.
+	p := 0
+	for p < len(oldLines) && p < len(newLines) && oldLines[p] == newLines[p] {
+		p++
+	}
+	s := 0
+	for s < len(oldLines)-p && s < len(newLines)-p && oldLines[len(oldLines)-1-s] == newLines[len(newLines)-1-s] {
+		s++
+	}
+
+	ops := make([]diffOp, 0, len(oldLines)+len(newLines))
+	for i := 0; i < p; i++ {
+		ops = append(ops, diffOp{' ', oldLines[i]})
+	}
+	ops = append(ops, midDiffOps(oldLines[p:len(oldLines)-s], newLines[p:len(newLines)-s])...)
+	for i := len(oldLines) - s; i < len(oldLines); i++ {
+		ops = append(ops, diffOp{' ', oldLines[i]})
+	}
+	return ops
+}
+
+// midDiffOps computes the diff ops for the changed middle section only.
+func midDiffOps(oldLines, newLines []string) []diffOp {
 	n, m := len(oldLines), len(newLines)
+	if n == 0 {
+		ops := make([]diffOp, 0, m)
+		for _, l := range newLines {
+			ops = append(ops, diffOp{'+', l})
+		}
+		return ops
+	}
+	if m == 0 {
+		ops := make([]diffOp, 0, n)
+		for _, l := range oldLines {
+			ops = append(ops, diffOp{'-', l})
+		}
+		return ops
+	}
+	if n > maxDPCells/m {
+		ops := make([]diffOp, 0, n+m)
+		for _, l := range oldLines {
+			ops = append(ops, diffOp{'-', l})
+		}
+		for _, l := range newLines {
+			ops = append(ops, diffOp{'+', l})
+		}
+		return ops
+	}
+
 	dp := make([][]int, n+1)
 	for i := range dp {
 		dp[i] = make([]int, m+1)
@@ -100,6 +154,20 @@ func unifiedDiff(name, old, new string) string {
 		return ""
 	}
 
+	// INT-20: a side that does not end with a newline gets the standard
+	// "\ No newline at end of file" marker after its last rendered line.
+	oldNoNL := old != "" && !strings.HasSuffix(old, "\n")
+	newNoNL := new != "" && !strings.HasSuffix(new, "\n")
+	lastOldOp, lastNewOp := -1, -1
+	for i, op := range ops {
+		if op.kind == '-' {
+			lastOldOp = i
+		}
+		if op.kind == '+' {
+			lastNewOp = i
+		}
+	}
+
 	var b strings.Builder
 	if old == "" {
 		b.WriteString("--- /dev/null\n")
@@ -131,6 +199,9 @@ func unifiedDiff(name, old, new string) string {
 		}
 	}
 
+	oldEmpty := old == ""
+	newEmpty := new == ""
+
 	for _, s := range spans {
 		lo := s.lo - ctx
 		if lo < 0 {
@@ -141,7 +212,14 @@ func unifiedDiff(name, old, new string) string {
 			hi = len(ops) - 1
 		}
 
+		// INT-20: an empty side starts at line 0 (standard -0,0 / +0,0).
 		oldStart, newStart := 1, 1
+		if oldEmpty {
+			oldStart = 0
+		}
+		if newEmpty {
+			newStart = 0
+		}
 		for k := 0; k < lo; k++ {
 			switch ops[k].kind {
 			case ' ':
@@ -172,6 +250,9 @@ func unifiedDiff(name, old, new string) string {
 			b.WriteByte(ops[k].kind)
 			b.WriteString(ops[k].line)
 			b.WriteByte('\n')
+			if (oldNoNL && k == lastOldOp) || (newNoNL && k == lastNewOp) {
+				b.WriteString("\\ No newline at end of file\n")
+			}
 		}
 	}
 
