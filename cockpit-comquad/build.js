@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 import esbuild from "esbuild";
-import { sassPlugin } from "esbuild-sass-plugin";
 import process from "process";
 import fs from "fs";
 import path from "path";
@@ -35,7 +34,7 @@ const context = await esbuild.context({
         ".eot": "file",
         ".ttf": "file",
     },
-    plugins: [sassPlugin()],
+    plugins: [],
     define: {
         "process.env.NODE_ENV": JSON.stringify(production ? "production" : "development"),
     },
