@@ -72,8 +72,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
         setError(null);
         try {
             const [view, ps] = await Promise.all([
-                client.viewProject(project.source_path),
-                client.projectPs(project.source_path)
+                client.viewProject(project.source_path, project.name),
+                client.projectPs(project.source_path, project.name)
             ]);
             setViewData(view);
             setContainers(ps);
@@ -92,7 +92,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
         setDryRunLoading(true);
         setDryRun(null);
         try {
-            const data = await client.dryRunProject(project.source_path);
+            const data = await client.dryRunProject(project.source_path, project.name);
             setDryRun(data);
             const allFiles = new Set(data.files?.map(f => f.name) || []);
             setExpandedFiles(allFiles);
@@ -109,13 +109,13 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
         try {
             switch (action) {
                 case 'update':
-                    await client.updateProject(project.source_path);
+                    await client.updateProject(project.source_path, project.name);
                     break;
                 case 'stop':
-                    await client.stopProject(project.source_path);
+                    await client.stopProject(project.source_path, project.name);
                     break;
                 case 'remove':
-                    await client.removeProject(project.source_path, deleteVolumes);
+                    await client.removeProject(project.source_path, project.name, deleteVolumes);
                     onBack();
                     return;
             }
@@ -156,7 +156,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
     const handleResourceClick = async (resourceName: string) => {
         setResourceModal({ open: true, name: resourceName, content: '', loading: true });
         try {
-            const unit = await client.viewUnit(project.source_path, resourceName);
+            const unit = await client.viewUnit(project.source_path, resourceName, project.name);
             setResourceModal({ open: true, name: unit.filename, content: unit.content, loading: false });
         } catch {
             setResourceModal({ open: true, name: resourceName, content: _('Failed to load unit file.'), loading: false });
@@ -376,7 +376,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                                 icon={<PlayIcon />}
                                                                 onClick={async () => {
                                                                     try {
-                                                                        await client.runJob(project.source_path, job.name);
+                                                                        await client.runJob(project.source_path, job.name, project.name);
                                                                         await loadData();
                                                                     } catch (err) {
                                                                         setActionError(err instanceof Error ? err.message : _('Failed to run job'));

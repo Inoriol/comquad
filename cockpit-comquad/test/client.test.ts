@@ -111,6 +111,80 @@ describe('client', () => {
         });
     });
 
+    describe('project commands pass --name (CKP-4)', () => {
+        const findOK = (mock: any, resolveWith: string) => {
+            mock.mockImplementation((args: string[]) => {
+                if (args[0] === 'test' && args.includes('-x')) {
+                    return Promise.resolve('');
+                }
+                return Promise.resolve(resolveWith);
+            });
+        };        const lastArgs = (mock: any) => mock.mock.calls[mock.mock.calls.length - 1][0] as string[];
+
+        it('ps passes -n <project> with cwd', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: { containers: [] } }));
+            await client.projectPs('/srv/proj', 'myproject');
+            const args = lastArgs(mockCockpit.spawn);
+            expect(args).toContain('-n');
+            expect(args[args.indexOf('-n') + 1]).toBe('myproject');
+            expect(args).toContain('ps');
+        });
+
+        it('view passes -n <project>', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: {} }));
+            await client.viewProject('/srv/proj', 'myproject');
+            expect(lastArgs(mockCockpit.spawn)).toContain('myproject');
+            const args = lastArgs(mockCockpit.spawn);
+            expect(args[args.indexOf('-n') + 1]).toBe('myproject');
+        });
+
+        it('start/stop/restart pass -n <project>', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: { success: true } }));
+            await client.startProject('/srv/proj', 'myproject');
+            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
+            await client.stopProject('/srv/proj', 'myproject');
+            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
+            await client.restartProject('/srv/proj', 'myproject');
+            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
+        });
+
+        it('down passes -n <project> and -d when volumes are removed', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: { success: true } }));
+            await client.removeProject('/srv/proj', 'myproject', true);
+            const args = lastArgs(mockCockpit.spawn);
+            expect(args[args.indexOf('-n') + 1]).toBe('myproject');
+            expect(args).toContain('-d');
+        });
+
+        it('up (deploy/update) passes -n <project>', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: { success: true } }));
+            await client.updateProject('/srv/proj', 'myproject');
+            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
+            await client.deployProject('/srv/proj', 'myproject');
+            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
+        });
+
+        it('dry-run passes -n <project>', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: {} }));
+            await client.dryRunProject('/srv/proj', 'myproject');
+            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
+        });
+
+        it('run passes -n <project>', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: {} }));
+            await client.runJob('/srv/proj', 'backup', 'myproject');
+            const args = lastArgs(mockCockpit.spawn);
+            expect(args[args.indexOf('-n') + 1]).toBe('myproject');
+            expect(args).toContain('backup');
+        });
+
+        it('omits -n when no project name is given', async () => {
+            findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: {} }));
+            await client.projectPs('/srv/proj');
+            expect(lastArgs(mockCockpit.spawn)).not.toContain('-n');
+        });
+    });
+
     describe('checkComposeFile', () => {
         it('should return true when compose.yaml exists', async () => {
             mockCockpit.spawn.mockResolvedValueOnce('compose.yaml\nother-file.txt\n');
