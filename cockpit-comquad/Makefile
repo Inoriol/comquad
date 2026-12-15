@@ -1,4 +1,4 @@
-.PHONY: all install user-install user-uninstall devel-install devel-uninstall clean watch build po-pot po-update codecheck eslint typecheck stylelint test
+.PHONY: all install user-install user-uninstall devel-install devel-uninstall clean watch build po-pot po-update codecheck eslint typecheck test test-browser test-browser-image
 
 all: build
 
@@ -24,7 +24,7 @@ user-uninstall:
 
 devel-install: build
 	mkdir -p ~/.local/share/cockpit
-	ln -sf $$(pwd)/dist ~/.local/share/cockpit/comquad
+	ln -sfn $$(pwd)/dist ~/.local/share/cockpit/comquad
 
 devel-uninstall:
 	rm -f ~/.local/share/cockpit/comquad
@@ -34,9 +34,6 @@ clean:
 
 eslint:
 	npm run eslint
-
-stylelint:
-	npm run stylelint
 
 codecheck:
 	npm run typecheck

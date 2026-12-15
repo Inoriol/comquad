@@ -73,7 +73,7 @@ test-image-cockpit: test-image
 
 .PHONY: integration-cockpit
 integration-cockpit: build test-image-cockpit
-	cd cockpit-comquad && npm install && npm run build
+	cd cockpit-comquad && npm ci && npm run build
 	podman run --rm --privileged \
 		--cgroupns=host \
 		-v /sys/fs/cgroup:/sys/fs/cgroup:rw \
