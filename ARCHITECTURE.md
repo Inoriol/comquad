@@ -426,6 +426,12 @@ Schema conventions (INT-10):
   real value and is emitted.
 - Boolean result fields (`success`) are always emitted.
 
+Logger streams (INT-19): warnings, success and progress messages go to
+stderr; stdout carries data only (tables, diffs, JSON). `NO_COLOR` disables
+colors only when set to a non-empty value, and colors are disabled when the
+target stream is not a TTY. In JSON mode `logger.Error` emits a
+`{"version":"1.0","error":{...}}` line on stderr so diagnostics are not lost.
+
 ## Packaging
 
 comquad uses GoReleaser with nFPM to generate RPM and DEB packages for distribution. GoReleaser also publishes a Homebrew cask for Linux users. The release workflow builds packages and a cask:
