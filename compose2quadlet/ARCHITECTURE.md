@@ -501,6 +501,8 @@ Image=docker.io/library/nginx:latest
 ```ini
 [Unit]
 Description=comquad image pull: web
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
@@ -541,6 +543,8 @@ ImageTag=myapp_app:latest
 ```ini
 [Unit]
 Description=comquad image build: app
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot

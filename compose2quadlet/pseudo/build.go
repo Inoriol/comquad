@@ -107,6 +107,13 @@ func convertBuild(unit c2qtypes.QuadletUnit, rec *warningRecorder) c2qtypes.Quad
 		{Key: "Description", Values: []string{fmt.Sprintf("comquad image build: %s", unit.Name)}},
 	}
 
+	// C2Q-12: the build runs at boot via default.target, so it needs
+	// network-online ordering.
+	unitDirs = append(unitDirs,
+		c2qtypes.Directive{Key: "Wants", Values: []string{"network-online.target"}},
+		c2qtypes.Directive{Key: "After", Values: []string{"network-online.target"}},
+	)
+
 	installDirs := []c2qtypes.Directive{
 		{Key: "WantedBy", Values: []string{"default.target"}},
 	}

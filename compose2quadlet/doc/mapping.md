@@ -741,6 +741,8 @@ Image=docker.io/library/nginx:latest
 ```ini
 [Unit]
 Description=comquad image pull: nginx
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
@@ -752,6 +754,12 @@ WantedBy=default.target
 ```
 
 Container units reference the service via `After=<name>.service` instead of `Image=<name>.image`.
+
+The converter maps the remaining `[Image]` directives to `podman pull` flags:
+`Retry=`/`RetryDelay=` → `--retry=`/`--retry-delay=`, `TLSVerify=` →
+`--tls-verify=`, `AuthFile=` → `--authfile=`, `AllTags=true` → `--all-tags`.
+`Policy=` has no `podman pull` equivalent and is reported as a warning, as are
+unknown `[Image]` directives (nothing is silently dropped).
 
 ### `.cq-build` Fallback (Podman 4.4.0-5.1.x)
 
@@ -771,6 +779,8 @@ ImageTag=myapp_app:latest
 ```ini
 [Unit]
 Description=comquad image build: app
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
@@ -781,6 +791,12 @@ ExecStart=/usr/bin/podman build -t myapp_app:latest /home/user/myapp/app
 [Install]
 WantedBy=default.target
 ```
+
+The converter maps the remaining `[Build]` directives to `podman build` flags:
+`Target=` → `--target=`, `Label=` → `--label=`, `Secret=` → `--secret=`,
+`Pull=` → `--pull=`, `BuildArg=` → `--build-arg`, `PodmanArgs=` verbatim, and
+emits a warning for `Network=` (no faithful `podman build` equivalent) and for
+unknown directives (nothing is silently dropped).
 
 ### Disabling Fallback
 

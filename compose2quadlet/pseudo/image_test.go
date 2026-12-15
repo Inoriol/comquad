@@ -1,6 +1,7 @@
 package pseudo
 
 import (
+	"strings"
 	"testing"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
@@ -91,5 +92,161 @@ func TestConvertImage_NoImage(t *testing.T) {
 		if d.Key == "ExecStart" {
 			t.Error("should not have ExecStart when no image specified")
 		}
+	}
+}
+
+// C2Q-12: pseudo image/build services run before the network may be up
+// (they are WantedBy=default.target), so they need network-online ordering.
+func TestConvertImage_NetworkOnline(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQImage,
+		Name: "web",
+		Sections: []c2qtypes.Section{
+			{
+				Name:       c2qtypes.SectionImage,
+				Directives: []c2qtypes.Directive{{Key: "Image", Values: []string{"docker.io/library/nginx:latest"}}},
+			},
+		},
+	}
+
+	result := convertImage(unit, nil)
+	assertNetworkOnline(t, result)
+}
+
+func TestConvertBuild_NetworkOnline(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQBuild,
+		Name: "app",
+		Sections: []c2qtypes.Section{
+			{
+				Name:       c2qtypes.SectionBuild,
+				Directives: []c2qtypes.Directive{{Key: "ImageTag", Values: []string{"myapp:latest"}}},
+			},
+		},
+	}
+
+	result := convertBuild(unit, nil)
+	assertNetworkOnline(t, result)
+}
+
+// C2Q-12: Retry, RetryDelay, TLSVerify and AuthFile map to podman pull flags.
+func TestConvertImage_PullFlags(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQImage,
+		Name: "web",
+		Sections: []c2qtypes.Section{
+			{
+				Name: c2qtypes.SectionImage,
+				Directives: []c2qtypes.Directive{
+					{Key: "Image", Values: []string{"docker.io/library/nginx:latest"}},
+					{Key: "Retry", Values: []string{"3"}},
+					{Key: "RetryDelay", Values: []string{"5s"}},
+					{Key: "TLSVerify", Values: []string{"false"}},
+					{Key: "AuthFile", Values: []string{"/path/auth.json"}},
+					{Key: "AllTags", Values: []string{"true"}},
+				},
+			},
+		},
+	}
+
+	result := convertImage(unit, nil)
+	exec := execStartOf(t, result)
+
+	for _, want := range []string{
+		"--retry=3",
+		"--retry-delay=5s",
+		"--tls-verify=false",
+		"--authfile=/path/auth.json",
+		"--all-tags",
+	} {
+		if !strings.Contains(exec, want) {
+			t.Errorf("ExecStart missing %q: %s", want, exec)
+		}
+	}
+}
+
+// C2Q-12: Policy= cannot be enforced by a plain podman pull; warn instead of
+// dropping it silently.
+func TestConvertImage_PolicyWarns(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQImage,
+		Name: "web",
+		Sections: []c2qtypes.Section{
+			{
+				Name: c2qtypes.SectionImage,
+				Directives: []c2qtypes.Directive{
+					{Key: "Image", Values: []string{"docker.io/library/nginx:latest"}},
+					{Key: "Policy", Values: []string{"missing"}},
+				},
+			},
+		},
+	}
+
+	_, warnings := ConvertPseudoUnitsDetailed([]c2qtypes.QuadletUnit{unit}, "")
+	found := false
+	for _, w := range warnings {
+		if strings.Contains(w.Message, "Policy") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected a warning for Policy=, got %+v", warnings)
+	}
+}
+
+// C2Q-12: unknown [Image] directives are reported, not silently dropped.
+func TestConvertImage_UnknownDirectiveWarns(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQImage,
+		Name: "web",
+		Sections: []c2qtypes.Section{
+			{
+				Name: c2qtypes.SectionImage,
+				Directives: []c2qtypes.Directive{
+					{Key: "Image", Values: []string{"docker.io/library/nginx:latest"}},
+					{Key: "SomeFutureDirective", Values: []string{"x"}},
+				},
+			},
+		},
+	}
+
+	_, warnings := ConvertPseudoUnitsDetailed([]c2qtypes.QuadletUnit{unit}, "")
+	found := false
+	for _, w := range warnings {
+		if strings.Contains(w.Message, "SomeFutureDirective") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected a warning naming SomeFutureDirective, got %+v", warnings)
+	}
+}
+
+func assertNetworkOnline(t *testing.T, unit c2qtypes.QuadletUnit) {
+	t.Helper()
+	var unitSection *c2qtypes.Section
+	for i := range unit.Sections {
+		if unit.Sections[i].Name == c2qtypes.SectionUnit {
+			unitSection = &unit.Sections[i]
+			break
+		}
+	}
+	if unitSection == nil {
+		t.Fatal("expected [Unit] section")
+	}
+	hasWants, hasAfter := false, false
+	for _, d := range unitSection.Directives {
+		if d.Key == "Wants" && len(d.Values) > 0 && d.Values[0] == "network-online.target" {
+			hasWants = true
+		}
+		if d.Key == "After" && len(d.Values) > 0 && d.Values[0] == "network-online.target" {
+			hasAfter = true
+		}
+	}
+	if !hasWants {
+		t.Error("expected Wants=network-online.target")
+	}
+	if !hasAfter {
+		t.Error("expected After=network-online.target")
 	}
 }
