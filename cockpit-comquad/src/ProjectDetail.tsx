@@ -237,7 +237,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
 
     return (
         <Page>
-            <PageSection variant='light'>
+            <PageSection variant='default'>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <Button variant='plain' onClick={onBack} aria-label={_('Back')}>
@@ -626,20 +626,13 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                 {dryRun.files.map(file => (
                                                     <ExpandableSection
                                                         key={file.name}
-                                                        toggleText={
-                                                            <span>
-                                                                <Label color={getFileStatusColor(file.status)} isCompact>
-                                                                    {file.status}
-                                                              </Label>
-                                                                {' '}<code>{file.name}</code>
-                                                          </span>
-                                                        }
+                                                        toggleText={`${file.status} ${file.name}`}
                                                         isExpanded={expandedFiles.has(file.name)}
                                                         onToggle={() => toggleFile(file.name)}
                                                         style={{ marginBottom: '0.25rem' }}
                                                   >
                                                         <pre style={{
-                                                            background: 'var(--pf-v5-global--BackgroundColor--200)',
+                                                            background: 'var(--pf-t--global--background--color--secondary--default)',
                                                             padding: '0.5rem',
                                                             borderRadius: '4px',
                                                             overflow: 'auto',
@@ -700,7 +693,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                         )
                         : (
                             <pre style={{
-                                background: 'var(--pf-v5-global--BackgroundColor--200)',
+                                background: 'var(--pf-t--global--background--color--secondary--default)',
                                 padding: '1rem',
                                 borderRadius: '4px',
                                 overflow: 'auto',

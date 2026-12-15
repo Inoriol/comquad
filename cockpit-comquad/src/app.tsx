@@ -87,7 +87,7 @@ export const App: React.FC = () => {
 
     return (
         <Page>
-            <PageSection variant='light'>
+            <PageSection variant='default'>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Title headingLevel='h1' size='2xl'>
                         {_('Comquad Stacks')}

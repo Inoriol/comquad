@@ -11,6 +11,9 @@ import {
     CardBody,
     Form,
     FormGroup,
+    FormHelperText,
+    HelperText,
+    HelperTextItem,
     TextInput,
     Alert,
     ExpandableSection,
@@ -119,7 +122,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
 
     return (
         <Page>
-            <PageSection variant='light'>
+            <PageSection variant='default'>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                     <Button variant='plain' onClick={onCancel} aria-label={_('Back')}>
                         <ArrowLeftIcon />
@@ -137,8 +140,12 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                             <FormGroup
                                 label={_('Project Directory')}
                                 fieldId='path-input'
-                                helperText={_('Select the directory containing your compose.yaml file')}
                           >
+                                <FormHelperText>
+                                    <HelperText>
+                                        <HelperTextItem>{_('Select the directory containing your compose.yaml file')}</HelperTextItem>
+                                    </HelperText>
+                                </FormHelperText>
                                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                                     <TextInput
                                         id='path-input'
@@ -226,7 +233,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                             <Title headingLevel='h3' size='lg' style={{ marginBottom: '1rem' }}>
                                 {_('Preview')}: {dryRun.project}
                           </Title>
-                            <div style={{ marginBottom: '0.5rem', color: 'var(--pf-v5-global--Color--200)', fontSize: '0.875rem' }}>
+                            <div style={{ marginBottom: '0.5rem', color: 'var(--pf-t--global--text--color--subtle)', fontSize: '0.875rem' }}>
                                 {_('Target')}: <code>{dryRun.target_dir}</code> | {_('Pull')}: {dryRun.pull_strategy}
                           </div>
 
@@ -269,20 +276,13 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                         {dryRun.files.map(file => (
                                             <ExpandableSection
                                                 key={file.name}
-                                                toggleText={
-                                                    <span>
-                                                        <Label color={getFileStatusColor(file.status)} isCompact>
-                                                            {file.status}
-                                                      </Label>
-                                                        {' '}<code>{file.name}</code>
-                                                  </span>
-                                                }
+                                                toggleText={`${file.status} ${file.name}`}
                                                 isExpanded={expandedFiles.has(file.name)}
                                                 onToggle={() => toggleFile(file.name)}
                                                 style={{ marginBottom: '0.25rem' }}
                                           >
                                                 <pre style={{
-                                                    background: 'var(--pf-v5-global--BackgroundColor--200)',
+                                                    background: 'var(--pf-t--global--background--color--secondary--default)',
                                                     padding: '0.75rem',
                                                     borderRadius: '4px',
                                                     overflow: 'auto',
