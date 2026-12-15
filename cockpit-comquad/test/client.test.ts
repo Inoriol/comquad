@@ -218,6 +218,53 @@ describe('client', () => {
         vi.resetModules();
     });
 
+    // CKP-39: a found binary path IS cached — the second call reuses it
+    // without probing again.
+    it('caches a found comquad path', async () => {
+        vi.resetModules();
+        const fresh = await import('../src/client');
+        mockCockpit.spawn.mockImplementation((args: string[]) => {
+            if (args[0] === 'test' && args.includes('-x')) {
+                return Promise.resolve('');
+            }
+            return Promise.resolve(JSON.stringify({ version: '1.0', data: { projects: [] } }));
+        });
+
+        await fresh.listProjects();
+        await fresh.listProjects();
+
+        const probeCalls = mockCockpit.spawn.mock.calls.filter(
+            (c: string[][]) => c[0][0] === 'test'
+        );
+        // One probe run on the first call; the second call reuses the
+        // cached path without probing.
+        expect(probeCalls.length).toBe(1);
+        // The actual CLI call used the found absolute path.
+        const runCall = mockCockpit.spawn.mock.calls.find(
+            (c: string[][]) => c[0].includes('list')
+        );
+        expect((runCall as string[][])[0][0]).toBe('/usr/local/bin/comquad');
+        vi.resetModules();
+    });
+
+    // CKP-39: argument construction for the exported project commands.
+    it('constructs the expected argv for viewUnit and dryRunProject', async () => {
+        mockCockpit.spawn.mockImplementation((args: string[]) => {
+            if (args[0] === 'test' && args.includes('-x')) {
+                return Promise.resolve('');
+            }
+            return Promise.resolve(JSON.stringify({ version: '1.0', data: {} }));
+        });
+
+        await client.viewUnit('/srv/proj', 'web', 'myproject');
+        let args = mockCockpit.spawn.mock.calls[mockCockpit.spawn.mock.calls.length - 1][0];
+        expect(args).toEqual(expect.arrayContaining(['view', '--json', 'web', '-n', 'myproject']));
+
+        await client.dryRunProject('/srv/proj', 'myproject');
+        args = mockCockpit.spawn.mock.calls[mockCockpit.spawn.mock.calls.length - 1][0];
+        expect(args).toEqual(expect.arrayContaining(['up', '--json', '--dry-run', '-n', 'myproject']));
+    });
+
     describe('checkComposeFile', () => {
         it('should return true when compose.yaml exists', async () => {
             mockCockpit.spawn.mockResolvedValueOnce('compose.yaml\nother-file.txt\n');

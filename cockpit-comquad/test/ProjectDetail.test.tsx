@@ -432,6 +432,93 @@ describe('ProjectDetail', () => {
         expect(confirmButton).toBeDisabled();
     });
 
+    // CKP-40: the action modals open with the right content.
+    describe('action modals (CKP-40)', () => {
+        it('opens the stop confirmation dialog', async () => {
+            render(
+                <ProjectDetail
+                    project={mockProject}
+                    onBack={mockOnBack}
+                    onRefresh={mockOnRefresh}
+                />
+            );
+
+            await waitFor(() => {
+                expect(screen.getByText('Stop')).toBeInTheDocument();
+            });
+            fireEvent.click(screen.getAllByText('Stop')[0].closest('button')!);
+
+            expect(await screen.findByText(/Are you sure you want to stop project test-project\?/)).toBeInTheDocument();
+        });
+
+        it('opens the remove dialog with a delete-volumes checkbox', async () => {
+            render(
+                <ProjectDetail
+                    project={mockProject}
+                    onBack={mockOnBack}
+                    onRefresh={mockOnRefresh}
+                />
+            );
+
+            await waitFor(() => {
+                expect(screen.getByText('Remove')).toBeInTheDocument();
+            });
+            fireEvent.click(screen.getAllByText('Remove')[0].closest('button')!);
+
+            expect(await screen.findByText(/Are you sure you want to remove project test-project\?/)).toBeInTheDocument();
+            expect(screen.getByText('Delete volumes')).toBeInTheDocument();
+        });
+
+        it('shows the dry-run preview in the update dialog', async () => {
+            vi.mocked(client.dryRunProject).mockResolvedValue({
+                project: 'p', target_dir: '/p', pull_strategy: 'always', has_changes: true,
+                files: [{ name: 'cq-p-web.container', path: '/p', status: 'changed', diff: '-Image=old\n+Image=new\n' }]
+            });
+
+            render(
+                <ProjectDetail
+                    project={mockProject}
+                    onBack={mockOnBack}
+                    onRefresh={mockOnRefresh}
+                />
+            );
+
+            await waitFor(() => {
+                expect(screen.getByText('Update')).toBeInTheDocument();
+            });
+            fireEvent.click(screen.getAllByText('Update')[0].closest('button')!);
+
+            expect(await screen.findByText(/File changes \(1\):/)).toBeInTheDocument();
+            expect(screen.getByText(/cq-p-web\.container/)).toBeInTheDocument();
+        });
+    });
+
+    // CKP-40: clicking a resource shows the unit file content.
+    it('opens the resource modal with the unit file content', async () => {
+        vi.mocked(client.viewUnit).mockResolvedValue({ filename: 'cq-p-data.volume', content: '[Volume]\n' });
+
+        render(
+            <ProjectDetail
+                project={mockProject}
+                onBack={mockOnBack}
+                onRefresh={mockOnRefresh}
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('Resources')).toBeInTheDocument();
+        });
+        fireEvent.click(screen.getByText('Resources'));
+
+        await waitFor(() => {
+            expect(screen.getAllByText('data').length).toBeGreaterThan(0);
+        });
+        fireEvent.click(screen.getAllByText('data')[0]);
+
+        expect(await screen.findByText('[Volume]')).toBeInTheDocument();
+        expect(screen.getByText('cq-p-data.volume')).toBeInTheDocument();
+    });
+
     // CKP-20: a loopback host IP opens on the browser's machine, IPv6 is
     // bracketed, and a port without a host port is not a link.
     describe('port links (CKP-20)', () => {

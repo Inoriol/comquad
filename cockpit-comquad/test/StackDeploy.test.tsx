@@ -199,6 +199,22 @@ describe('StackDeploy', () => {
         expect(await screen.findByText('Stack deployed successfully')).toBeInTheDocument();
     });
 
+    // CKP-40: Browse opens the directory picker.
+    it('opens the directory picker when Browse is clicked', async () => {
+        vi.mocked(client.listDirectory).mockResolvedValue([]);
+        const user = userEvent.setup();
+        render(
+            <StackDeploy
+                onDeployComplete={mockOnDeployComplete}
+                onCancel={mockOnCancel}
+            />
+        );
+
+        await user.click(screen.getByRole('button', { name: /Browse/i }));
+
+        expect(await screen.findByText('Select Project Directory')).toBeInTheDocument();
+    });
+
     // CKP-16: editing the path by hand clears a stale preview from a
     // different directory.
     it('clears the preview when the path is edited by hand', async () => {
