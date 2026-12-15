@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/Inoriol/comquad/issues\n"
-"POT-Creation-Date: 2026-12-15 23:40+0900\n"
+"POT-Creation-Date: 2026-12-15 23:43+0900\n"
 "Language: it\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -15,12 +15,12 @@ msgstr "Impossibile caricare i progetti"
 msgid "Comquad Stacks"
 msgstr "Stack Comquad"
 
-#: src/app.tsx:100 src/ProjectDetail.tsx:254
+#: src/app.tsx:100 src/ProjectDetail.tsx:258
 msgid "Refresh"
 msgstr "Aggiorna"
 
 #: src/app.tsx:105 src/app.tsx:135 src/StackDeploy.tsx:130
-#: src/StackDeploy.tsx:204
+#: src/StackDeploy.tsx:210
 msgid "Deploy Stack"
 msgstr "Distribuisci Stack"
 
@@ -48,270 +48,274 @@ msgstr "Distribuisci il tuo primo compose.yaml per iniziare."
 msgid "Projects table"
 msgstr "Tabella progetti"
 
-#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:325
-#: src/ProjectDetail.tsx:335 src/ProjectDetail.tsx:373
-#: src/ProjectDetail.tsx:384 src/ProjectDetail.tsx:438
-#: src/ProjectDetail.tsx:448 src/ProjectDetail.tsx:512
-#: src/ProjectDetail.tsx:520
+#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:329
+#: src/ProjectDetail.tsx:339 src/ProjectDetail.tsx:377
+#: src/ProjectDetail.tsx:388 src/ProjectDetail.tsx:446
+#: src/ProjectDetail.tsx:456 src/ProjectDetail.tsx:528
+#: src/ProjectDetail.tsx:536
 msgid "Name"
 msgstr "Nome"
 
-#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:326
-#: src/ProjectDetail.tsx:336 src/ProjectDetail.tsx:374
-#: src/ProjectDetail.tsx:385
+#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:330
+#: src/ProjectDetail.tsx:340 src/ProjectDetail.tsx:378
+#: src/ProjectDetail.tsx:389
 msgid "Status"
 msgstr "Stato"
 
-#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:304
-#: src/ProjectDetail.tsx:318
+#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:308
+#: src/ProjectDetail.tsx:322
 msgid "Services"
 msgstr "Servizi"
 
-#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:366
+#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:370
 msgid "Jobs"
 msgstr ""
 
-#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:298
+#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:302
 msgid "Source Path"
 msgstr "Percorso sorgente"
 
-#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:310
+#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:314
 msgid "Files"
 msgstr "File"
 
-#: src/ProjectDetail.tsx:87
+#: src/ProjectDetail.tsx:89
 msgid "Failed to load project details"
 msgstr "Impossibile caricare i dettagli del progetto"
 
-#: src/ProjectDetail.tsx:121 src/ProjectDetail.tsx:579
+#: src/ProjectDetail.tsx:123 src/ProjectDetail.tsx:595
 #, fuzzy
 msgid "Failed to compute changes"
 msgstr "Impossibile visualizzare l'anteprima delle modifiche"
 
-#: src/ProjectDetail.tsx:151
+#: src/ProjectDetail.tsx:153
 msgid "Failed to update project"
 msgstr ""
 
-#: src/ProjectDetail.tsx:152
+#: src/ProjectDetail.tsx:154
 msgid "Failed to stop project"
 msgstr ""
 
-#: src/ProjectDetail.tsx:153
+#: src/ProjectDetail.tsx:155
 msgid "Failed to remove project"
 msgstr ""
 
-#: src/ProjectDetail.tsx:154 src/ProjectDetail.tsx:286
+#: src/ProjectDetail.tsx:156 src/ProjectDetail.tsx:290
 msgid "Action failed"
 msgstr "Azione fallita"
 
-#: src/ProjectDetail.tsx:188
+#: src/ProjectDetail.tsx:190
 msgid "Failed to load unit file."
 msgstr "Impossibile caricare il file di unità."
 
-#: src/ProjectDetail.tsx:218
+#: src/ProjectDetail.tsx:222
 msgid "Loading project details..."
 msgstr "Caricamento dettagli progetto..."
 
-#: src/ProjectDetail.tsx:229
+#: src/ProjectDetail.tsx:233
 msgid "Error loading project details"
 msgstr "Errore durante il caricamento dei dettagli del progetto"
 
-#: src/ProjectDetail.tsx:233
+#: src/ProjectDetail.tsx:237
 msgid "Back to Projects"
 msgstr "Torna ai progetti"
 
-#: src/ProjectDetail.tsx:245 src/StackDeploy.tsx:126
+#: src/ProjectDetail.tsx:249 src/StackDeploy.tsx:126
 msgid "Back"
 msgstr "Indietro"
 
-#: src/ProjectDetail.tsx:259
+#: src/ProjectDetail.tsx:263
 msgid "Update Project"
 msgstr "Aggiorna progetto"
 
-#: src/ProjectDetail.tsx:262 src/ProjectDetail.tsx:678
+#: src/ProjectDetail.tsx:266 src/ProjectDetail.tsx:694
 msgid "Update"
 msgstr "Aggiorna"
 
-#: src/ProjectDetail.tsx:266
+#: src/ProjectDetail.tsx:270
 msgid "Stop Project"
 msgstr "Ferma progetto"
 
-#: src/ProjectDetail.tsx:269 src/ProjectDetail.tsx:678
+#: src/ProjectDetail.tsx:273 src/ProjectDetail.tsx:694
 msgid "Stop"
 msgstr "Ferma"
 
-#: src/ProjectDetail.tsx:273
+#: src/ProjectDetail.tsx:277
 msgid "Remove Project"
 msgstr "Rimuovi progetto"
 
-#: src/ProjectDetail.tsx:276 src/ProjectDetail.tsx:678
+#: src/ProjectDetail.tsx:280 src/ProjectDetail.tsx:694
 msgid "Remove"
 msgstr "Rimuovi"
 
-#: src/ProjectDetail.tsx:322
+#: src/ProjectDetail.tsx:326
 msgid "Services table"
 msgstr "Tabella servizi"
 
-#: src/ProjectDetail.tsx:327 src/ProjectDetail.tsx:341
-#: src/ProjectDetail.tsx:375 src/ProjectDetail.tsx:390
-#: src/ProjectDetail.tsx:441 src/ProjectDetail.tsx:455
+#: src/ProjectDetail.tsx:331 src/ProjectDetail.tsx:345
+#: src/ProjectDetail.tsx:379 src/ProjectDetail.tsx:394
+#: src/ProjectDetail.tsx:449 src/ProjectDetail.tsx:463
 msgid "Image"
 msgstr "Immagine"
 
-#: src/ProjectDetail.tsx:328 src/ProjectDetail.tsx:344
+#: src/ProjectDetail.tsx:332 src/ProjectDetail.tsx:348
 msgid "Networks"
 msgstr "Reti"
 
-#: src/ProjectDetail.tsx:329 src/ProjectDetail.tsx:349
+#: src/ProjectDetail.tsx:333 src/ProjectDetail.tsx:353
 msgid "Volumes"
 msgstr "Volumi"
 
-#: src/ProjectDetail.tsx:361
+#: src/ProjectDetail.tsx:365
 msgid "No services found"
 msgstr "Nessun servizio trovato"
 
-#: src/ProjectDetail.tsx:370
+#: src/ProjectDetail.tsx:374
 #, fuzzy
 msgid "Jobs table"
 msgstr "Tabella progetti"
 
-#: src/ProjectDetail.tsx:376 src/ProjectDetail.tsx:393
+#: src/ProjectDetail.tsx:380 src/ProjectDetail.tsx:397
 msgid "Schedule"
 msgstr ""
 
-#: src/ProjectDetail.tsx:377 src/ProjectDetail.tsx:396
+#: src/ProjectDetail.tsx:381 src/ProjectDetail.tsx:400
 msgid "Manual"
 msgstr ""
 
-#: src/ProjectDetail.tsx:378 src/ProjectDetail.tsx:399
+#: src/ProjectDetail.tsx:382 src/ProjectDetail.tsx:403
 #, fuzzy
 msgid "Actions"
 msgstr "Azione fallita"
 
-#: src/ProjectDetail.tsx:397
+#: src/ProjectDetail.tsx:401
 msgid "Yes"
 msgstr ""
 
-#: src/ProjectDetail.tsx:397
+#: src/ProjectDetail.tsx:401
 msgid "No"
 msgstr ""
 
-#: src/ProjectDetail.tsx:410
+#: src/ProjectDetail.tsx:416
 #, fuzzy
 msgid "Failed to run job"
 msgstr "Impossibile caricare il file di unità."
 
-#: src/ProjectDetail.tsx:415
+#: src/ProjectDetail.tsx:423
+msgid "Running..."
+msgstr ""
+
+#: src/ProjectDetail.tsx:423
 msgid "Run"
 msgstr ""
 
-#: src/ProjectDetail.tsx:426
+#: src/ProjectDetail.tsx:434
 #, fuzzy
 msgid "No jobs found"
 msgstr "Nessuna risorsa trovata"
 
-#: src/ProjectDetail.tsx:431
+#: src/ProjectDetail.tsx:439
 msgid "Containers"
 msgstr "Container"
 
-#: src/ProjectDetail.tsx:435
+#: src/ProjectDetail.tsx:443
 msgid "Containers table"
 msgstr "Tabella container"
 
-#: src/ProjectDetail.tsx:439 src/ProjectDetail.tsx:449
+#: src/ProjectDetail.tsx:447 src/ProjectDetail.tsx:457
 msgid "Service"
 msgstr "Servizio"
 
-#: src/ProjectDetail.tsx:440 src/ProjectDetail.tsx:450
+#: src/ProjectDetail.tsx:448 src/ProjectDetail.tsx:458
 msgid "State"
 msgstr "Stato"
 
-#: src/ProjectDetail.tsx:442 src/ProjectDetail.tsx:458
+#: src/ProjectDetail.tsx:450 src/ProjectDetail.tsx:466
 msgid "Ports"
 msgstr "Porte"
 
-#: src/ProjectDetail.tsx:475 src/ProjectDetail.tsx:480
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
 msgid "Switch to http"
 msgstr "Passa a http"
 
-#: src/ProjectDetail.tsx:475 src/ProjectDetail.tsx:480
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
 msgid "Switch to https"
 msgstr "Passa a https"
 
-#: src/ProjectDetail.tsx:500
+#: src/ProjectDetail.tsx:516
 msgid "No containers found"
 msgstr "Nessun container trovato"
 
-#: src/ProjectDetail.tsx:505
+#: src/ProjectDetail.tsx:521
 msgid "Resources"
 msgstr "Risorse"
 
-#: src/ProjectDetail.tsx:509
+#: src/ProjectDetail.tsx:525
 msgid "Resources table"
 msgstr "Tabella risorse"
 
-#: src/ProjectDetail.tsx:513 src/ProjectDetail.tsx:530
+#: src/ProjectDetail.tsx:529 src/ProjectDetail.tsx:546
 msgid "Type"
 msgstr "Tipo"
 
-#: src/ProjectDetail.tsx:514 src/ProjectDetail.tsx:533
+#: src/ProjectDetail.tsx:530 src/ProjectDetail.tsx:549
 msgid "Info"
 msgstr "Info"
 
-#: src/ProjectDetail.tsx:541
+#: src/ProjectDetail.tsx:557
 msgid "No resources found"
 msgstr "Nessuna risorsa trovata"
 
-#: src/ProjectDetail.tsx:557
+#: src/ProjectDetail.tsx:573
 msgid "Are you sure you want to update project ${name}?"
 msgstr ""
 
-#: src/ProjectDetail.tsx:558
+#: src/ProjectDetail.tsx:574
 msgid "Are you sure you want to stop project ${name}?"
 msgstr ""
 
-#: src/ProjectDetail.tsx:559
+#: src/ProjectDetail.tsx:575
 msgid "Are you sure you want to remove project ${name}?"
 msgstr ""
 
-#: src/ProjectDetail.tsx:570
+#: src/ProjectDetail.tsx:586
 #, fuzzy
 msgid "Delete volumes"
 msgstr "Elimina volumi (flag -d)"
 
-#: src/ProjectDetail.tsx:590 src/StackDeploy.tsx:223
+#: src/ProjectDetail.tsx:606 src/StackDeploy.tsx:229
 msgid "Computing changes..."
 msgstr "Calcolo delle modifiche..."
 
-#: src/ProjectDetail.tsx:597 src/StackDeploy.tsx:241
+#: src/ProjectDetail.tsx:613 src/StackDeploy.tsx:247
 #, fuzzy
 msgid "Images:"
 msgstr "Immagini"
 
-#: src/ProjectDetail.tsx:609 src/StackDeploy.tsx:254
+#: src/ProjectDetail.tsx:625 src/StackDeploy.tsx:260
 #, fuzzy
 msgid "Builds:"
 msgstr "Build"
 
-#: src/ProjectDetail.tsx:620 src/StackDeploy.tsx:266
+#: src/ProjectDetail.tsx:636 src/StackDeploy.tsx:272
 msgid "No changes"
 msgstr "Nessuna modifica"
 
-#: src/ProjectDetail.tsx:621
+#: src/ProjectDetail.tsx:637
 msgid "Quadlet files are up to date."
 msgstr "I file Quadlet sono aggiornati."
 
-#: src/ProjectDetail.tsx:626 src/StackDeploy.tsx:273
+#: src/ProjectDetail.tsx:642 src/StackDeploy.tsx:279
 #, fuzzy
 msgid "File changes (${count}):"
 msgstr "Modifiche ai file (${count})"
 
-#: src/ProjectDetail.tsx:669 src/StackDeploy.tsx:211
+#: src/ProjectDetail.tsx:685 src/StackDeploy.tsx:217
 #: src/DirectoryPicker.tsx:232
 msgid "Cancel"
 msgstr "Annulla"
 
-#: src/ProjectDetail.tsx:718
+#: src/ProjectDetail.tsx:734
 msgid "Close"
 msgstr "Chiudi"
 
@@ -351,43 +355,43 @@ msgstr "Directory del progetto"
 msgid "Select the directory containing your compose.yaml file"
 msgstr "Seleziona la directory contenente il tuo file compose.yaml"
 
-#: src/StackDeploy.tsx:162
+#: src/StackDeploy.tsx:168
 msgid "Browse"
 msgstr "Sfoglia"
 
-#: src/StackDeploy.tsx:170
+#: src/StackDeploy.tsx:176
 msgid "Deployment failed"
 msgstr "Distribuzione fallita"
 
-#: src/StackDeploy.tsx:180
+#: src/StackDeploy.tsx:186
 msgid "Preview failed"
 msgstr "Anteprima fallita"
 
-#: src/StackDeploy.tsx:196
+#: src/StackDeploy.tsx:202
 msgid "Previewing..."
 msgstr "Visualizzazione anteprima..."
 
-#: src/StackDeploy.tsx:196
+#: src/StackDeploy.tsx:202
 msgid "Preview Changes"
 msgstr "Anteprima modifiche"
 
-#: src/StackDeploy.tsx:204
+#: src/StackDeploy.tsx:210
 msgid "Deploying..."
 msgstr "Distribuzione in corso..."
 
-#: src/StackDeploy.tsx:233
+#: src/StackDeploy.tsx:239
 msgid "Preview"
 msgstr "Anteprima"
 
-#: src/StackDeploy.tsx:236
+#: src/StackDeploy.tsx:242
 msgid "Target"
 msgstr "Destinazione"
 
-#: src/StackDeploy.tsx:236
+#: src/StackDeploy.tsx:242
 msgid "Pull"
 msgstr "Pull"
 
-#: src/StackDeploy.tsx:267
+#: src/StackDeploy.tsx:273
 msgid "Quadlet files are up to date. Nothing to deploy."
 msgstr "I file Quadlet sono aggiornati. Niente da distribuire."
 

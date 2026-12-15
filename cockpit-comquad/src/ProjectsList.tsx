@@ -38,7 +38,7 @@ export const ProjectsList: React.FC<ProjectsListProps> = ({ projects, onSelect }
                         </Td>
                         <Td dataLabel={_('Status')}>
                             <Label color={getStatusColor(project.status)}>
-                                {project.status}
+                                {translateStatus(project.status)}
                             </Label>
                         </Td>
                         <Td dataLabel={_('Services')}>

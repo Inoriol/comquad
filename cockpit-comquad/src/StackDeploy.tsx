@@ -149,7 +149,13 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                     <TextInput
                                         id='path-input'
                                         value={path}
-                                        onChange={(_event, value) => setPath(value)}
+                                        onChange={(_event, value) => {
+                                            // CKP-16: a preview computed for a different
+                                            // directory must not stay on screen.
+                                            setDryRun(null);
+                                            setPreviewError(null);
+                                            setPath(value);
+                                        }}
                                         placeholder='/home/user/myproject'
                                         isDisabled={deploying}
                                         style={{ flex: 1 }}

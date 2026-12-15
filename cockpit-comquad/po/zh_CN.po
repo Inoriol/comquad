@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cockpit-comquad\n"
 "Report-Msgid-Bugs-To: https://github.com/Inoriol/comquad/issues\n"
-"POT-Creation-Date: 2026-12-15 23:40+0900\n"
+"POT-Creation-Date: 2026-12-15 23:43+0900\n"
 "PO-Revision-Date: 2026-01-01 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
@@ -24,12 +24,12 @@ msgstr "加载项目失败"
 msgid "Comquad Stacks"
 msgstr "Comquad 堆栈"
 
-#: src/app.tsx:100 src/ProjectDetail.tsx:254
+#: src/app.tsx:100 src/ProjectDetail.tsx:258
 msgid "Refresh"
 msgstr "刷新"
 
 #: src/app.tsx:105 src/app.tsx:135 src/StackDeploy.tsx:130
-#: src/StackDeploy.tsx:204
+#: src/StackDeploy.tsx:210
 msgid "Deploy Stack"
 msgstr "部署堆栈"
 
@@ -57,270 +57,274 @@ msgstr "部署您的第一个 compose.yaml 以开始使用。"
 msgid "Projects table"
 msgstr "项目表"
 
-#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:325
-#: src/ProjectDetail.tsx:335 src/ProjectDetail.tsx:373
-#: src/ProjectDetail.tsx:384 src/ProjectDetail.tsx:438
-#: src/ProjectDetail.tsx:448 src/ProjectDetail.tsx:512
-#: src/ProjectDetail.tsx:520
+#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:329
+#: src/ProjectDetail.tsx:339 src/ProjectDetail.tsx:377
+#: src/ProjectDetail.tsx:388 src/ProjectDetail.tsx:446
+#: src/ProjectDetail.tsx:456 src/ProjectDetail.tsx:528
+#: src/ProjectDetail.tsx:536
 msgid "Name"
 msgstr "名称"
 
-#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:326
-#: src/ProjectDetail.tsx:336 src/ProjectDetail.tsx:374
-#: src/ProjectDetail.tsx:385
+#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:330
+#: src/ProjectDetail.tsx:340 src/ProjectDetail.tsx:378
+#: src/ProjectDetail.tsx:389
 msgid "Status"
 msgstr "状态"
 
-#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:304
-#: src/ProjectDetail.tsx:318
+#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:308
+#: src/ProjectDetail.tsx:322
 msgid "Services"
 msgstr "服务"
 
-#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:366
+#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:370
 msgid "Jobs"
 msgstr ""
 
-#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:298
+#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:302
 msgid "Source Path"
 msgstr "源路径"
 
-#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:310
+#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:314
 msgid "Files"
 msgstr "文件"
 
-#: src/ProjectDetail.tsx:87
+#: src/ProjectDetail.tsx:89
 msgid "Failed to load project details"
 msgstr "加载项目详情失败"
 
-#: src/ProjectDetail.tsx:121 src/ProjectDetail.tsx:579
+#: src/ProjectDetail.tsx:123 src/ProjectDetail.tsx:595
 #, fuzzy
 msgid "Failed to compute changes"
 msgstr "预览更改失败"
 
-#: src/ProjectDetail.tsx:151
+#: src/ProjectDetail.tsx:153
 msgid "Failed to update project"
 msgstr ""
 
-#: src/ProjectDetail.tsx:152
+#: src/ProjectDetail.tsx:154
 msgid "Failed to stop project"
 msgstr ""
 
-#: src/ProjectDetail.tsx:153
+#: src/ProjectDetail.tsx:155
 msgid "Failed to remove project"
 msgstr ""
 
-#: src/ProjectDetail.tsx:154 src/ProjectDetail.tsx:286
+#: src/ProjectDetail.tsx:156 src/ProjectDetail.tsx:290
 msgid "Action failed"
 msgstr "操作失败"
 
-#: src/ProjectDetail.tsx:188
+#: src/ProjectDetail.tsx:190
 msgid "Failed to load unit file."
 msgstr "加载单元文件失败。"
 
-#: src/ProjectDetail.tsx:218
+#: src/ProjectDetail.tsx:222
 msgid "Loading project details..."
 msgstr "正在加载项目详情..."
 
-#: src/ProjectDetail.tsx:229
+#: src/ProjectDetail.tsx:233
 msgid "Error loading project details"
 msgstr "加载项目详情时出错"
 
-#: src/ProjectDetail.tsx:233
+#: src/ProjectDetail.tsx:237
 msgid "Back to Projects"
 msgstr "返回项目"
 
-#: src/ProjectDetail.tsx:245 src/StackDeploy.tsx:126
+#: src/ProjectDetail.tsx:249 src/StackDeploy.tsx:126
 msgid "Back"
 msgstr "返回"
 
-#: src/ProjectDetail.tsx:259
+#: src/ProjectDetail.tsx:263
 msgid "Update Project"
 msgstr "更新项目"
 
-#: src/ProjectDetail.tsx:262 src/ProjectDetail.tsx:678
+#: src/ProjectDetail.tsx:266 src/ProjectDetail.tsx:694
 msgid "Update"
 msgstr "更新"
 
-#: src/ProjectDetail.tsx:266
+#: src/ProjectDetail.tsx:270
 msgid "Stop Project"
 msgstr "停止项目"
 
-#: src/ProjectDetail.tsx:269 src/ProjectDetail.tsx:678
+#: src/ProjectDetail.tsx:273 src/ProjectDetail.tsx:694
 msgid "Stop"
 msgstr "停止"
 
-#: src/ProjectDetail.tsx:273
+#: src/ProjectDetail.tsx:277
 msgid "Remove Project"
 msgstr "移除项目"
 
-#: src/ProjectDetail.tsx:276 src/ProjectDetail.tsx:678
+#: src/ProjectDetail.tsx:280 src/ProjectDetail.tsx:694
 msgid "Remove"
 msgstr "移除"
 
-#: src/ProjectDetail.tsx:322
+#: src/ProjectDetail.tsx:326
 msgid "Services table"
 msgstr "服务表"
 
-#: src/ProjectDetail.tsx:327 src/ProjectDetail.tsx:341
-#: src/ProjectDetail.tsx:375 src/ProjectDetail.tsx:390
-#: src/ProjectDetail.tsx:441 src/ProjectDetail.tsx:455
+#: src/ProjectDetail.tsx:331 src/ProjectDetail.tsx:345
+#: src/ProjectDetail.tsx:379 src/ProjectDetail.tsx:394
+#: src/ProjectDetail.tsx:449 src/ProjectDetail.tsx:463
 msgid "Image"
 msgstr "镜像"
 
-#: src/ProjectDetail.tsx:328 src/ProjectDetail.tsx:344
+#: src/ProjectDetail.tsx:332 src/ProjectDetail.tsx:348
 msgid "Networks"
 msgstr "网络"
 
-#: src/ProjectDetail.tsx:329 src/ProjectDetail.tsx:349
+#: src/ProjectDetail.tsx:333 src/ProjectDetail.tsx:353
 msgid "Volumes"
 msgstr "卷"
 
-#: src/ProjectDetail.tsx:361
+#: src/ProjectDetail.tsx:365
 msgid "No services found"
 msgstr "未找到服务"
 
-#: src/ProjectDetail.tsx:370
+#: src/ProjectDetail.tsx:374
 #, fuzzy
 msgid "Jobs table"
 msgstr "项目表"
 
-#: src/ProjectDetail.tsx:376 src/ProjectDetail.tsx:393
+#: src/ProjectDetail.tsx:380 src/ProjectDetail.tsx:397
 msgid "Schedule"
 msgstr ""
 
-#: src/ProjectDetail.tsx:377 src/ProjectDetail.tsx:396
+#: src/ProjectDetail.tsx:381 src/ProjectDetail.tsx:400
 msgid "Manual"
 msgstr ""
 
-#: src/ProjectDetail.tsx:378 src/ProjectDetail.tsx:399
+#: src/ProjectDetail.tsx:382 src/ProjectDetail.tsx:403
 #, fuzzy
 msgid "Actions"
 msgstr "操作失败"
 
-#: src/ProjectDetail.tsx:397
+#: src/ProjectDetail.tsx:401
 msgid "Yes"
 msgstr ""
 
-#: src/ProjectDetail.tsx:397
+#: src/ProjectDetail.tsx:401
 msgid "No"
 msgstr ""
 
-#: src/ProjectDetail.tsx:410
+#: src/ProjectDetail.tsx:416
 #, fuzzy
 msgid "Failed to run job"
 msgstr "加载单元文件失败。"
 
-#: src/ProjectDetail.tsx:415
+#: src/ProjectDetail.tsx:423
+msgid "Running..."
+msgstr ""
+
+#: src/ProjectDetail.tsx:423
 msgid "Run"
 msgstr ""
 
-#: src/ProjectDetail.tsx:426
+#: src/ProjectDetail.tsx:434
 #, fuzzy
 msgid "No jobs found"
 msgstr "未找到资源"
 
-#: src/ProjectDetail.tsx:431
+#: src/ProjectDetail.tsx:439
 msgid "Containers"
 msgstr "容器"
 
-#: src/ProjectDetail.tsx:435
+#: src/ProjectDetail.tsx:443
 msgid "Containers table"
 msgstr "容器表"
 
-#: src/ProjectDetail.tsx:439 src/ProjectDetail.tsx:449
+#: src/ProjectDetail.tsx:447 src/ProjectDetail.tsx:457
 msgid "Service"
 msgstr "服务"
 
-#: src/ProjectDetail.tsx:440 src/ProjectDetail.tsx:450
+#: src/ProjectDetail.tsx:448 src/ProjectDetail.tsx:458
 msgid "State"
 msgstr "状态"
 
-#: src/ProjectDetail.tsx:442 src/ProjectDetail.tsx:458
+#: src/ProjectDetail.tsx:450 src/ProjectDetail.tsx:466
 msgid "Ports"
 msgstr "端口"
 
-#: src/ProjectDetail.tsx:475 src/ProjectDetail.tsx:480
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
 msgid "Switch to http"
 msgstr "切换到 http"
 
-#: src/ProjectDetail.tsx:475 src/ProjectDetail.tsx:480
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
 msgid "Switch to https"
 msgstr "切换到 https"
 
-#: src/ProjectDetail.tsx:500
+#: src/ProjectDetail.tsx:516
 msgid "No containers found"
 msgstr "未找到容器"
 
-#: src/ProjectDetail.tsx:505
+#: src/ProjectDetail.tsx:521
 msgid "Resources"
 msgstr "资源"
 
-#: src/ProjectDetail.tsx:509
+#: src/ProjectDetail.tsx:525
 msgid "Resources table"
 msgstr "资源表"
 
-#: src/ProjectDetail.tsx:513 src/ProjectDetail.tsx:530
+#: src/ProjectDetail.tsx:529 src/ProjectDetail.tsx:546
 msgid "Type"
 msgstr "类型"
 
-#: src/ProjectDetail.tsx:514 src/ProjectDetail.tsx:533
+#: src/ProjectDetail.tsx:530 src/ProjectDetail.tsx:549
 msgid "Info"
 msgstr "信息"
 
-#: src/ProjectDetail.tsx:541
+#: src/ProjectDetail.tsx:557
 msgid "No resources found"
 msgstr "未找到资源"
 
-#: src/ProjectDetail.tsx:557
+#: src/ProjectDetail.tsx:573
 msgid "Are you sure you want to update project ${name}?"
 msgstr ""
 
-#: src/ProjectDetail.tsx:558
+#: src/ProjectDetail.tsx:574
 msgid "Are you sure you want to stop project ${name}?"
 msgstr ""
 
-#: src/ProjectDetail.tsx:559
+#: src/ProjectDetail.tsx:575
 msgid "Are you sure you want to remove project ${name}?"
 msgstr ""
 
-#: src/ProjectDetail.tsx:570
+#: src/ProjectDetail.tsx:586
 #, fuzzy
 msgid "Delete volumes"
 msgstr "删除卷（-d 标志）"
 
-#: src/ProjectDetail.tsx:590 src/StackDeploy.tsx:223
+#: src/ProjectDetail.tsx:606 src/StackDeploy.tsx:229
 msgid "Computing changes..."
 msgstr "正在计算更改..."
 
-#: src/ProjectDetail.tsx:597 src/StackDeploy.tsx:241
+#: src/ProjectDetail.tsx:613 src/StackDeploy.tsx:247
 #, fuzzy
 msgid "Images:"
 msgstr "镜像"
 
-#: src/ProjectDetail.tsx:609 src/StackDeploy.tsx:254
+#: src/ProjectDetail.tsx:625 src/StackDeploy.tsx:260
 #, fuzzy
 msgid "Builds:"
 msgstr "构建"
 
-#: src/ProjectDetail.tsx:620 src/StackDeploy.tsx:266
+#: src/ProjectDetail.tsx:636 src/StackDeploy.tsx:272
 msgid "No changes"
 msgstr "无更改"
 
-#: src/ProjectDetail.tsx:621
+#: src/ProjectDetail.tsx:637
 msgid "Quadlet files are up to date."
 msgstr "Quadlet 文件已是最新。"
 
-#: src/ProjectDetail.tsx:626 src/StackDeploy.tsx:273
+#: src/ProjectDetail.tsx:642 src/StackDeploy.tsx:279
 #, fuzzy
 msgid "File changes (${count}):"
 msgstr "文件更改（${count}）"
 
-#: src/ProjectDetail.tsx:669 src/StackDeploy.tsx:211
+#: src/ProjectDetail.tsx:685 src/StackDeploy.tsx:217
 #: src/DirectoryPicker.tsx:232
 msgid "Cancel"
 msgstr "取消"
 
-#: src/ProjectDetail.tsx:718
+#: src/ProjectDetail.tsx:734
 msgid "Close"
 msgstr "关闭"
 
@@ -360,43 +364,43 @@ msgstr "项目目录"
 msgid "Select the directory containing your compose.yaml file"
 msgstr "选择包含 compose.yaml 文件的目录"
 
-#: src/StackDeploy.tsx:162
+#: src/StackDeploy.tsx:168
 msgid "Browse"
 msgstr "浏览"
 
-#: src/StackDeploy.tsx:170
+#: src/StackDeploy.tsx:176
 msgid "Deployment failed"
 msgstr "部署失败"
 
-#: src/StackDeploy.tsx:180
+#: src/StackDeploy.tsx:186
 msgid "Preview failed"
 msgstr "预览失败"
 
-#: src/StackDeploy.tsx:196
+#: src/StackDeploy.tsx:202
 msgid "Previewing..."
 msgstr "正在预览..."
 
-#: src/StackDeploy.tsx:196
+#: src/StackDeploy.tsx:202
 msgid "Preview Changes"
 msgstr "预览更改"
 
-#: src/StackDeploy.tsx:204
+#: src/StackDeploy.tsx:210
 msgid "Deploying..."
 msgstr "正在部署..."
 
-#: src/StackDeploy.tsx:233
+#: src/StackDeploy.tsx:239
 msgid "Preview"
 msgstr "预览"
 
-#: src/StackDeploy.tsx:236
+#: src/StackDeploy.tsx:242
 msgid "Target"
 msgstr "目标"
 
-#: src/StackDeploy.tsx:236
+#: src/StackDeploy.tsx:242
 msgid "Pull"
 msgstr "拉取"
 
-#: src/StackDeploy.tsx:267
+#: src/StackDeploy.tsx:273
 msgid "Quadlet files are up to date. Nothing to deploy."
 msgstr "Quadlet 文件已是最新。无需部署。"
 

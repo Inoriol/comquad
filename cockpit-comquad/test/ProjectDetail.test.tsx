@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ProjectDetail } from '../src/ProjectDetail';
 import * as client from '../src/client';
-import type { Project, ViewData, Container } from '../src/types';
+import type { Project, ViewData, Container, RunData } from '../src/types';
 
 vi.mock('../src/client');
 
@@ -430,5 +430,99 @@ describe('ProjectDetail', () => {
         // The last one is the modal footer confirm button.
         const confirmButton = confirmButtons[confirmButtons.length - 1].closest('button');
         expect(confirmButton).toBeDisabled();
+    });
+
+    // CKP-20: a loopback host IP opens on the browser's machine, IPv6 is
+    // bracketed, and a port without a host port is not a link.
+    describe('port links (CKP-20)', () => {
+        it.each([
+            ['0.0.0.0', 8080, window.location.hostname],
+            ['127.0.0.1', 8080, window.location.hostname],
+            ['fe80::1', 8080, '[fe80::1]']
+        ])('uses %s as %s in the href', async (hostIp, _port, wantHost) => {
+            vi.mocked(client.projectPs).mockResolvedValue([
+                { ...mockContainers[0], ports: [{ protocol: 'tcp', host_ip: hostIp as string, host_port: 8080, container_port: 80 }] }
+            ]);
+
+            render(
+                <ProjectDetail
+                    project={mockProject}
+                    onBack={mockOnBack}
+                    onRefresh={mockOnRefresh}
+                />
+            );
+
+            await waitFor(() => {
+                expect(screen.getByText('Containers')).toBeInTheDocument();
+            });
+            fireEvent.click(screen.getByText('Containers'));
+
+            await waitFor(() => {
+                const link = screen.getByText('8080:80').closest('a');
+                expect(link).not.toBeNull();
+                expect((link as HTMLAnchorElement).href).toContain(`${wantHost}:8080`);
+            });
+        });
+
+        it('renders plain text when host_port is 0', async () => {
+            vi.mocked(client.projectPs).mockResolvedValue([
+                { ...mockContainers[0], ports: [{ protocol: 'tcp', host_ip: '0.0.0.0', host_port: 0, container_port: 80 }] }
+            ]);
+
+            render(
+                <ProjectDetail
+                    project={mockProject}
+                    onBack={mockOnBack}
+                    onRefresh={mockOnRefresh}
+                />
+            );
+
+            await waitFor(() => {
+                expect(screen.getByText('Containers')).toBeInTheDocument();
+            });
+            fireEvent.click(screen.getByText('Containers'));
+
+            await waitFor(() => {
+                expect(screen.getByText('80')).toBeInTheDocument();
+            });
+            // The container port is plain text, not a link.
+            expect(screen.queryByText('80')?.closest('a') ?? null).toBeNull();
+            expect(screen.queryByText(/8080/)).not.toBeInTheDocument();
+        });
+    });
+
+    // CKP-19: the job Run button is disabled while running and reports the
+    // result.
+    it('disables the job Run button while a run is in flight', async () => {
+        vi.mocked(client.viewProject).mockResolvedValue({
+            ...mockViewData,
+            jobs: [{ name: 'backup', status: 'never-run', image: 'backup', manual: true }]
+        });
+        vi.mocked(client.runJob).mockImplementation(() => new Promise<RunData>(() => {}));
+
+        render(
+            <ProjectDetail
+                project={mockProject}
+                onBack={mockOnBack}
+                onRefresh={mockOnRefresh}
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('Jobs')).toBeInTheDocument();
+        });
+        fireEvent.click(screen.getByText('Jobs'));
+
+        await waitFor(() => {
+            expect(screen.getByText('Run')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByText('Run'));
+
+        await waitFor(() => {
+            expect(screen.getByText('Running...')).toBeInTheDocument();
+        });
+        expect(screen.getByRole('button', { name: /Running/i })).toBeDisabled();
+        expect(client.runJob).toHaveBeenCalledTimes(1);
     });
 });

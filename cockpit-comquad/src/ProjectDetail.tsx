@@ -67,6 +67,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
         loading: false
     });
     const [httpsPorts, setHttpsPorts] = useState<Set<string>>(new Set());
+    // CKP-19: the job name whose Run is currently in flight.
+    const [runningJob, setRunningJob] = useState<string | null>(null);
 
     const loadData = useCallback(async () => {
         // CKP-18: on a refresh, keep the current page mounted and only flag
@@ -190,9 +192,11 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
     };
 
     const getPortUrl = (hostIp: string, hostPort: number, portKey: string) => {
-        const host = (!hostIp || hostIp === '0.0.0.0' || hostIp === '::')
+        const resolved = (!hostIp || hostIp === '0.0.0.0' || hostIp === '::' || hostIp === '127.0.0.1')
             ? window.location.hostname
             : hostIp;
+        // IPv6 host parts must be bracketed in a URL (CKP-20).
+        const host = resolved.includes(':') && !resolved.startsWith('[') ? `[${resolved}]` : resolved;
         const scheme = httpsPorts.has(portKey) ? 'https' : 'http';
         return `${scheme}://${host}:${hostPort}`;
     };
@@ -402,17 +406,21 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                                 variant='link'
                                                                 isInline
                                                                 icon={<PlayIcon />}
+                                                                isLoading={runningJob === job.name}
                                                                 onClick={async () => {
+                                                                    setRunningJob(job.name);
                                                                     try {
                                                                         await client.runJob(project.source_path, job.name, project.name);
                                                                         await loadData();
                                                                     } catch (err) {
                                                                         setActionError(err instanceof Error ? err.message : _('Failed to run job'));
+                                                                    } finally {
+                                                                        setRunningJob(null);
                                                                     }
                                                                 }}
-                                                                isDisabled={actionLoading}
+                                                                isDisabled={actionLoading || runningJob !== null}
                                                             >
-                                                                {_('Run')}
+                                                                {runningJob === job.name ? _('Running...') : _('Run')}
                                                             </Button>
                                                         )}
                                                     </Td>
@@ -463,15 +471,23 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                                 return (
                                                                     <React.Fragment key={portKey}>
                                                                         {i > 0 && ', '}
-                                                                        <a
-                                                                            href={getPortUrl(p.host_ip, p.host_port, portKey)}
-                                                                            target='_blank'
-                                                                            rel='noopener noreferrer'
-                                                                            style={{ textDecoration: 'none' }}
-                                                                        >
-                                                                            {p.host_port}:{p.container_port}
-                                                                            <ExternalLinkAltIcon style={{ marginLeft: '0.25rem', fontSize: '0.75rem' }} />
-                                                                        </a>
+                                                                        {p.host_port === 0
+                                                                            ? (
+                                                                                <span style={{ color: 'var(--pf-t--global--text--color--subtle)' }}>
+                                                                                    {p.container_port}
+                                                                                </span>
+                                                                            )
+                                                                            : (
+                                                                                <a
+                                                                                    href={getPortUrl(p.host_ip, p.host_port, portKey)}
+                                                                                    target='_blank'
+                                                                                    rel='noopener noreferrer'
+                                                                                    style={{ textDecoration: 'none' }}
+                                                                                >
+                                                                                    {p.host_port}:{p.container_port}
+                                                                                    <ExternalLinkAltIcon style={{ marginLeft: '0.25rem', fontSize: '0.75rem' }} />
+                                                                                </a>
+                                                                            )}
                                                                         <Tooltip content={isHttps ? _('Switch to http') : _('Switch to https')}>
                                                                             <Button
                                                                                 variant='plain'

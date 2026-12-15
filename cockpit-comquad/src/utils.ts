@@ -60,6 +60,3 @@ export const translateStatus = (status: string): string => {
         default: return status;
     }
 };
-
-
-

@@ -198,4 +198,34 @@ describe('StackDeploy', () => {
 
         expect(await screen.findByText('Stack deployed successfully')).toBeInTheDocument();
     });
+
+    // CKP-16: editing the path by hand clears a stale preview from a
+    // different directory.
+    it('clears the preview when the path is edited by hand', async () => {
+        vi.mocked(client.checkComposeFile).mockResolvedValue(true);
+        vi.mocked(client.dryRunProject).mockResolvedValue({
+            project: 'p', target_dir: '/p', pull_strategy: 'always', has_changes: false,
+            files: [{
+                name: 'a.container', path: '/p/a.container', status: 'changed', diff: '-x\n+y\n'
+            }]
+        });
+
+        const user = userEvent.setup();
+        render(
+            <StackDeploy
+                onDeployComplete={mockOnDeployComplete}
+                onCancel={mockOnCancel}
+            />
+        );
+
+        await user.type(screen.getByPlaceholderText('/home/user/myproject'), '/home/user/myproject');
+        await user.click(screen.getByRole('button', { name: /Preview Changes/i }));
+
+        expect(await screen.findByText(/File changes/)).toBeInTheDocument();
+
+        await user.clear(screen.getByPlaceholderText('/home/user/myproject'));
+        await user.type(screen.getByPlaceholderText('/home/user/myproject'), '/other');
+
+        expect(screen.queryByText(/File changes/)).not.toBeInTheDocument();
+    });
 });
