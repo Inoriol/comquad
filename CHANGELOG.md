@@ -30,6 +30,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Atomic writes with correct modes** — quadlet/baseline files are written 0644 (was 0600 from temp-file defaults, unreadable under `/etc`), runtime secrets and state stay 0600, writes are fsynced, and stale `.comquad-*.tmp` leftovers are cleaned.
 - **Project names sanitized** — the cwd basename is sanitized like docker-compose (lowercase, invalid characters → `-`), and global commands (`list`, `regenerate`, `check`) skip validation entirely.
 - **Stricter compose file resolution** — a non-existent `-f` path errors instead of silently deploying whatever is in the cwd; single-path `COMPOSE_FILE` is supported.
+- **Rootless port offset rule tightened** — only ports below 1024 are shifted (1024 is unprivileged), host port ranges shift per end, IPv6 host parts are handled, and bare container-only ports are left unchanged (their host port is auto-assigned).
+- **Job containers are not boot-enabled** — job `.container` units get no `[Install]` section and no `AutoUpdate=registry`; jobs start only via timers or `comquad run`. Containers served by a pseudo `.cq-build` are also excluded from AutoUpdate.
+- **Pseudo-quadlet `.cq-build` is complete** — `Target`/`Label`/`Secret`/`Pull` map to `podman build` flags, the real context path is used instead of a hard-coded `.`, and unmapable directives are reported as warnings via the new `ConvertPseudoUnitsDetailed` instead of being dropped.
+- **Pseudo image/build services wait for the network** — `Wants=`/`After=network-online.target` added; `[Image]` `Retry`/`RetryDelay`/`TLSVerify`/`AuthFile`/`AllTags` map to `podman pull` flags.
+- **Environment secret plaintext cleaned up** — the staging file is removed by `ExecStartPost` right after `podman secret create` consumed it instead of lingering on tmpfs until reboot.
+- **Configurable binary paths in pseudo units** — `pseudo.WithPodmanPath()`/`pseudo.WithShellPath()` for layouts where `/usr/bin/podman` or `/bin/sh` live elsewhere (NixOS, Homebrew); defaults unchanged.
+- **Serializer renders empty sections as bare headers** — a generated default `.network` unit serializes to a valid `[Network]`-only file (verified against podman 6.2.0 quadlet) instead of an empty file.
+- **Logger stream separation** — warnings, success and progress messages go to stderr; stdout carries data only. `NO_COLOR` is honoured only when non-empty, colors are disabled on non-TTY streams, and in JSON mode `logger.Error` emits a versioned JSON error line on stderr instead of vanishing.
+- **JSON output null-safety** — list fields serialize as `[]` instead of `null`, `exit_code: 0` is a real emitted value, unknown `exited_at` is omitted, and `success: false` is always serialized.
+- **Cockpit resolves the right project** — every project-scoped CLI call passes `-n <project>`, so stacks deployed with a custom name are no longer resolved by directory basename.
+- **Cockpit directory picker lists only directories** — `find -type d` with sorted output (clicking a file no longer errors); it starts at the user's home; rows are keyboard-operable.
+- **Cockpit translation extraction via xgettext** — `make po-pot` uses `xgettext --language=JavaScript` over `po/POTFILES.in`; the template now contains all strings including the Jobs UI; a test keeps `.pot`/`.po` files in sync.
+- **Cockpit i18n polish** — dynamic statuses are translated with explicit msgids, colons moved inside translated strings, the `(-d flag)` CLI reference removed from UI text, and `_()` warns on misused extra arguments.
 
 ### Fixed
 
@@ -58,6 +71,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cockpit translation loading broken for most locales** — the loader now uses `cockpit.language` (not `navigator.language` with malformed fallbacks), loads synchronously, and a single PO compiler handles escapes, multi-line strings, msgctxt and fuzzy entries (the duplicate `po/compile.py` compiler was removed).
 - **Cockpit showed `[object Object]` for CLI failures** — spawn rejections now surface the CLI's JSON error envelope message.
 - **Cockpit showed literal `${action}`** — per-action error and confirmation strings with `${name}` inside the sentence so translators control word order.
+- **Reference rewriting no longer corrupts system units** — `ApplyReferences` only rewrites generated-unit references; the README's own `After=network-online.target` x-systemd example survives.
+- **Shared-volume detection with hyphenated project names** — `my-proj` volumes got private `:Z` labels instead of shared `:z`.
+- **Volume option appending** — SELinux/idmap options append correctly when options already exist (`/a:/a:ro,Z`, not `/a:/a,Z`) and `ro,z` is no longer double-labeled.
+- **Pseudo secret `ExecStart` quoting** — paths with spaces or quotes can no longer break the command; the driver source reads from the service environment instead of `/dev/null` stdin.
+- **Unified diff output is standard** — insertion/deletion hunks use `-0,0`/`+0,0`, a missing trailing newline gets the `\ No newline at end of file` marker, and the LCS table is bounded (common prefix/suffix trimmed, oversized middles degrade to a replacement hunk) so large unit files cannot exhaust memory.
+- **A fresh user account can deploy** — a missing `~/.config/systemd/user` directory is no longer a fatal error when collecting project files (found while running the browser tests on a fresh container).
+- **Cockpit project detail reflects fresh state** — the header badge and service count come from live view data, refresh keeps the page mounted, dry-run preview errors are shown, and the confirm button is disabled while the preview computes.
+- **Cockpit deploy honours the CLI result** — `success: false` shows an error instead of the success screen, a directory without a compose file is refused, and the completion timer cannot fire after unmount.
+- **Cockpit typecheck and lint are clean** — a single `cockpit` global declaration (`src/cockpit.d.ts`), `npm run typecheck` gate, PatternFly 6 API fixes (`PageSection` variant, `FormHelperText`, string `toggleText`, PF6 CSS tokens), and the unused stylelint toolchain removed (no CSS files).
+- **Cockpit build hygiene** — `build.js` cleans `dist/` before building and watch mode copies static files + compiles translations; `manifest.json` declares a minimum Cockpit version; `devel-install` uses `ln -sfn`.
 
 ### Security
 
@@ -67,6 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Shell completions** — `comquad completion` is now documented; deployed project names complete for `list`, service/job names for `start`, `stop`, `restart`, `logs`, `exec`, `edit`, `view`, `pull`.
 - **`TranspileWithWarnings` API** — the library returns collected warnings to callers without breaking the existing `Transpile` signature; fatal warnings raised during the opinionated transforms now fail the transpile.
+- **`ConvertPseudoUnitsDetailed` API** — the pseudo-quadlet generator returns unmapped-directive warnings; `pseudo.WithPodmanPath()`/`pseudo.WithShellPath()` configure binary paths.
 - **`--pull` applies to builds** — the strategy is mapped onto `.build` units' `Pull=` directive (podman >= 5.2) in addition to `.image` units' `Policy=`.
 
 ### Added
@@ -84,6 +108,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Testing
 
+- **Browser integration tests actually run** (CKP-35/36/37, verified on the test machine) — the test container boots systemd as PID 1 (detached + `podman exec` instead of overriding init), Cockpit logs in with a dedicated `cqtest` user instead of an empty root password (login failures are no longer swallowed), the image ships `chromedriver` and a working headless Chromium, the compose fixture no longer publishes host ports (the two test classes collided on 8080), status badges are asserted element-level instead of a `page_source` substring that matched `popup`/`group`, and explicit waits replace `time.sleep`. Remaining: per-test wait tuning for the first plugin navigation.
+- **Cockpit unit-test suite grew from 89 to 124 tests** — client internals (binary-path caching, argv construction, JSON error envelope), action modals, dry-run preview, resource viewer, directory picker, port-link rules and job-run in-flight state; the Go suite additionally covers the app/app-db ownership collision, timer cleanup, rollback of removals, state locking, corrupt-state recovery, diff rendering and the logger package (previously 0%).
 - **Test suite refactoring** — Improved test quality and maintainability across Go and TypeScript test suites:
   - Refactored `cmd/comquad/provider_test.go` from 25+ repetitive test functions into a single table-driven test (286 lines → ~130 lines)
   - Fixed no-op assertion in `tests/integration/ps_integration_test.go` to properly verify exited containers don't appear without `-a` flag
