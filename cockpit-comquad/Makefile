@@ -68,10 +68,21 @@ test-browser-image:
 	podman build -t cockpit-comquad-test:latest -f test/browser/Containerfile ../..
 
 test-browser: test-browser-image build
-	podman run --rm --privileged \
+	- podman rm -f cockpit-comquad-test 2>/dev/null || true
+	podman run -d --name cockpit-comquad-test --privileged \
 		--cgroupns=host \
 		-v /sys/fs/cgroup:/sys/fs/cgroup:rw \
 		-v $(shell cd .. && pwd):/workspace:z \
-		-w /workspace/cockpit-comquad \
-		cockpit-comquad-test:latest \
-		/run
+		cockpit-comquad-test:latest /sbin/init
+	@echo "Waiting for systemd..."
+	podman exec cockpit-comquad-test /bin/bash -c " \
+		for i in $$(seq 1 90); do \
+			state=$$(systemctl is-system-running 2>/dev/null || true); \
+			case \"$$state\" in running|degraded) break;; esac; \
+			sleep 1; \
+		done"
+	podman exec cockpit-comquad-test /bin/bash -c " \
+		set -e; \
+		/vm.install; \
+		python3 /test-comquad.py"
+	@status=$$?; podman rm -f cockpit-comquad-test >/dev/null; exit $$status

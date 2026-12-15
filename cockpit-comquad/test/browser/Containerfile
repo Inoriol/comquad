@@ -6,6 +6,7 @@ RUN dnf install -y \
     cockpit-system \
     cockpit-storaged \
     chromium-headless \
+    chromedriver \
     python3 \
     python3-pip \
     python3-devel \
@@ -14,12 +15,22 @@ RUN dnf install -y \
     libssh-devel \
     && dnf clean all
 
+# Fedora's chromium-headless ships the binary as
+# /usr/lib64/chromium-browser/headless_shell without a /usr/bin wrapper;
+# symlink it so Selenium can find a browser.
+RUN ln -sf /usr/lib64/chromium-browser/headless_shell /usr/bin/chromium-headless
+
 RUN pip3 install \
     selenium \
     pytest \
     pexpect \
     ssh2-python \
     && rm -rf /root/.cache/pip
+
+# Rootless podman inside the container needs newuidmap/newgidmap to be
+# able to map the subuid ranges (observed on podman 6.x images where the
+# rpm file caps are not applied).
+RUN chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap
 
 COPY cockpit-comquad/test/browser/vm.install /vm.install
 RUN chmod +x /vm.install

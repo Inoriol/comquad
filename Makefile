@@ -74,10 +74,24 @@ test-image-cockpit: test-image
 .PHONY: integration-cockpit
 integration-cockpit: build test-image-cockpit
 	cd cockpit-comquad && npm ci && npm run build
-	podman run --rm --privileged \
+	# CKP-35: the container must boot systemd (PID 1), so it runs detached
+	# and the tests are executed via podman exec.
+	- podman rm -f cockpit-comquad-test 2>/dev/null || true
+	podman run -d --name cockpit-comquad-test --privileged \
 		--cgroupns=host \
 		-v /sys/fs/cgroup:/sys/fs/cgroup:rw \
 		-v $(shell pwd):/workspace:z \
-		-w /workspace \
-		cockpit-comquad-test:latest \
-		/bin/bash -c "cockpit-comquad/test/browser/vm.install && python3 cockpit-comquad/test/browser/test-comquad.py"
+		cockpit-comquad-test:latest /sbin/init
+	@echo "Waiting for systemd..."
+	podman exec cockpit-comquad-test /bin/bash -c " \
+		for i in $$(seq 1 90); do \
+			state=$$(systemctl is-system-running 2>/dev/null || true); \
+			case \"$$state\" in running|degraded) break;; esac; \
+			sleep 1; \
+		done; \
+		systemctl is-system-running >/dev/null 2>&1 || systemctl is-system-running 2>/dev/null | grep -q degraded"
+	podman exec cockpit-comquad-test /bin/bash -c " \
+		set -e; \
+		/vm.install; \
+		python3 /test-comquad.py"
+	@status=$$?; podman rm -f cockpit-comquad-test >/dev/null; exit $$status

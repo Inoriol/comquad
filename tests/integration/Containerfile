@@ -24,6 +24,11 @@ RUN mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/testuser
 COPY tests/integration/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+# Rootless podman inside the container needs newuidmap/newgidmap to be
+# able to map the subuid ranges (observed on podman 6.x images where the
+# rpm file caps are not applied).
+RUN chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap
+
 STOPSIGNAL SIGRTMIN+3
 VOLUME ["/sys/fs/cgroup"]
 CMD ["/sbin/init"]
