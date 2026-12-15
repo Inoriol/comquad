@@ -33,7 +33,7 @@ import { Table, Thead, Tr, Th, Tbody, Td } from '@patternfly/react-table';
 import { ArrowLeftIcon, SyncIcon, ExternalLinkAltIcon, LockIcon, UnlockIcon, PlayIcon } from '@patternfly/react-icons';
 import * as client from './client';
 import { _ } from './i18n';
-import { getStatusColor, toggleSetItem } from './utils';
+import { getStatusColor, translateStatus, toggleSetItem } from './utils';
 import type { Project, ViewData, Container, DryRunData, Job } from './types';
 
 interface ProjectDetailProps {
@@ -248,7 +248,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                         <Title headingLevel='h1' size='2xl'>
                             {project.name}
                         </Title>
-                        <Label color={getStatusColor(viewData?.status ?? project.status)}>{viewData?.status ?? project.status}</Label>
+                        <Label color={getStatusColor(viewData?.status ?? project.status)}>{translateStatus(viewData?.status ?? project.status)}</Label>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <Button variant='plain' onClick={loadData} isDisabled={refreshing} aria-label={_('Refresh')}>
@@ -335,7 +335,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                     <Td dataLabel={_('Name')}>{service.name}</Td>
                                                     <Td dataLabel={_('Status')}>
                                                         <Label color={getStatusColor(service.status)}>
-                                                            {service.status}
+                                                            {translateStatus(service.status)}
                                                         </Label>
                                                     </Td>
                                                     <Td dataLabel={_('Image')}>
@@ -384,7 +384,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                     <Td dataLabel={_('Name')}>{job.name}</Td>
                                                     <Td dataLabel={_('Status')}>
                                                         <Label color={getStatusColor(job.status)}>
-                                                            {job.status}
+                                                            {translateStatus(job.status)}
                                                         </Label>
                                                     </Td>
                                                     <Td dataLabel={_('Image')}>
@@ -449,7 +449,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                     <Td dataLabel={_('Service')}>{container.service}</Td>
                                                     <Td dataLabel={_('State')}>
                                                         <Label color={getStatusColor(container.state)}>
-                                                            {container.state}
+                                                            {translateStatus(container.state)}
                                                         </Label>
                                                     </Td>
                                                     <Td dataLabel={_('Image')}>
@@ -567,7 +567,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                     onChange={(e) => setDeleteVolumes(e.target.checked)}
                                     style={{ marginRight: '0.5rem' }}
                                 />
-                                {_('Delete volumes (-d flag)')}
+                                {_('Delete volumes')}
                             </label>
                         </div>
                     )}
@@ -594,7 +594,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                 <div>
                                     {dryRun.images && dryRun.images.length > 0 && (
                                         <div style={{ marginBottom: '0.75rem' }}>
-                                            <strong>{_('Images')}:</strong>
+                                            <strong>{_('Images:')}</strong>
                                             <ul style={{ margin: '0.25rem 0', paddingLeft: '1.5rem', fontSize: '0.875rem' }}>
                                                 {dryRun.images.map(img => (
                                                     <li key={img.name}>
@@ -606,7 +606,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                     )}
                                     {dryRun.builds && dryRun.builds.length > 0 && (
                                         <div style={{ marginBottom: '0.75rem' }}>
-                                            <strong>{_('Builds')}:</strong>
+                                            <strong>{_('Builds:')}</strong>
                                             <ul style={{ margin: '0.25rem 0', paddingLeft: '1.5rem', fontSize: '0.875rem' }}>
                                                 {dryRun.builds.map(b => (
                                                     <li key={b.name}>
@@ -623,12 +623,12 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                     )}
                                     {dryRun.files && dryRun.files.length > 0 && (
                                         <div>
-                                            <strong>{_('File changes (${count})', { count: dryRun.files.length })}:</strong>
+                                            <strong>{_('File changes (${count}):', { count: dryRun.files.length })}</strong>
                                             <div style={{ marginTop: '0.5rem', maxHeight: '300px', overflow: 'auto' }}>
                                                 {dryRun.files.map(file => (
                                                     <ExpandableSection
                                                         key={file.name}
-                                                        toggleText={`${file.status} ${file.name}`}
+                                                        toggleText={`${translateStatus(file.status)} ${file.name}`}
                                                         isExpanded={expandedFiles.has(file.name)}
                                                         onToggle={() => toggleFile(file.name)}
                                                         style={{ marginBottom: '0.25rem' }}

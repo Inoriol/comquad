@@ -5,7 +5,7 @@ import React from 'react';
 import { Table, Thead, Tr, Th, Tbody, Td } from '@patternfly/react-table';
 import { Badge, Label } from '@patternfly/react-core';
 import { _ } from './i18n';
-import { getStatusColor } from './utils';
+import { getStatusColor, translateStatus } from './utils';
 import type { Project } from './types';
 
 interface ProjectsListProps {

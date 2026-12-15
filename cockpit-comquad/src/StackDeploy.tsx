@@ -238,7 +238,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
 
                             {dryRun.images && dryRun.images.length > 0 && (
                                 <div style={{ marginBottom: '1rem' }}>
-                                    <strong>{_('Images')}:</strong>
+                                    <strong>{_('Images:')}</strong>
                                     <ul style={{ margin: '0.25rem 0', paddingLeft: '1.5rem' }}>
                                         {dryRun.images.map(img => (
                                             <li key={img.name}>
@@ -251,7 +251,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
 
                             {dryRun.builds && dryRun.builds.length > 0 && (
                                 <div style={{ marginBottom: '1rem' }}>
-                                    <strong>{_('Builds')}:</strong>
+                                    <strong>{_('Builds:')}</strong>
                                     <ul style={{ margin: '0.25rem 0', paddingLeft: '1.5rem' }}>
                                         {dryRun.builds.map(b => (
                                             <li key={b.name}>
@@ -270,7 +270,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
 
                             {dryRun.files && dryRun.files.length > 0 && (
                                 <div>
-                                    <strong>{_('File changes (${count})', { count: dryRun.files.length })}:</strong>
+                                    <strong>{_('File changes (${count}):', { count: dryRun.files.length })}</strong>
                                     <div style={{ marginTop: '0.5rem' }}>
                                         {dryRun.files.map(file => (
                                             <ExpandableSection
