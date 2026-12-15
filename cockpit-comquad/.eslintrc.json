@@ -3,6 +3,9 @@
         "browser": true,
         "es2020": true
     },
+    "globals": {
+        "cockpit": "readonly"
+    },
     "extends": [
         "eslint:recommended",
         "standard",
@@ -14,25 +17,71 @@
         "plugin:react-hooks/recommended"
     ],
     "parser": "@typescript-eslint/parser",
-    "plugins": ["@typescript-eslint"],
+    "plugins": [
+        "@typescript-eslint"
+    ],
     "parserOptions": {
         "ecmaVersion": 2020,
-        "sourceType": "module",
-        "ecmaFeatures": {
-            "jsx": true
+        "sourceType": "module"
+    },
+    "settings": {
+        "import/resolver": {
+            "node": {
+                "extensions": [
+                    ".js",
+                    ".jsx",
+                    ".ts",
+                    ".tsx",
+                    ".d.ts"
+                ]
+            }
         }
     },
     "rules": {
-        "semi": ["error", "always"],
-        "indent": ["error", 4, { "SwitchCase": 1 }],
-        "max-len": ["error", { "code": 120 }],
+        "indent": [
+            "error",
+            4,
+            {
+                "SwitchCase": 1
+            }
+        ],
+        "semi": [
+            "error",
+            "always"
+        ],
+        "no-undef": "off",
+        "no-template-curly-in-string": "off",
+        "max-len": [
+            "error",
+            {
+                "code": 200
+            }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+            "error",
+            {
+                "argsIgnorePattern": "^_"
+            }
+        ],
+        "react/jsx-indent": [
+            "error",
+            4
+        ],
+        "react/jsx-indent-props": [
+            "error",
+            4
+        ],
+        "react/jsx-closing-tag-location": "off",
+        "react/jsx-closing-bracket-location": "off",
         "react/prop-types": "off",
-        "no-use-before-define": "off",
-        "@typescript-eslint/no-use-before-define": ["error"]
+        "react/jsx-one-expression-per-line": "off",
+        "react/no-unescaped-entities": "off",
+        "no-console": "off",
+        "no-use-before-define": "off"
     },
-    "settings": {
-        "react": {
-            "version": "detect"
-        }
-    }
+    "ignorePatterns": [
+        "dist/",
+        "node_modules/",
+        "po-compile.js"
+    ]
 }

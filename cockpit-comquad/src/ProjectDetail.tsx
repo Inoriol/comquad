@@ -33,7 +33,7 @@ import { Table, Thead, Tr, Th, Tbody, Td } from '@patternfly/react-table';
 import { ArrowLeftIcon, SyncIcon, ExternalLinkAltIcon, LockIcon, UnlockIcon, PlayIcon } from '@patternfly/react-icons';
 import * as client from './client';
 import { _ } from './i18n';
-import { getStatusColor, getFileStatusColor, toggleSetItem } from './utils';
+import { getStatusColor, toggleSetItem } from './utils';
 import type { Project, ViewData, Container, DryRunData, Job } from './types';
 
 interface ProjectDetailProps {
@@ -145,11 +145,13 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
             await loadData();
             onRefresh();
         } catch (err) {
-            const fallback = err instanceof Error ? err.message : ({
-                update: _('Failed to update project'),
-                stop: _('Failed to stop project'),
-                remove: _('Failed to remove project'),
-            }[action] ?? _('Action failed'));
+            const fallback = err instanceof Error
+                ? err.message
+                : ({
+                    update: _('Failed to update project'),
+                    stop: _('Failed to stop project'),
+                    remove: _('Failed to remove project')
+                }[action] ?? _('Action failed'));
             setActionError(fallback);
         } finally {
             setActionLoading(false);
@@ -214,9 +216,9 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                     <div style={{ textAlign: 'center', padding: '2rem' }}>
                         <Spinner size='xl' />
                         <Title headingLevel='h2' size='lg' style={{ marginTop: '1rem' }}>{_('Loading project details...')}</Title>
-                  </div>
-              </PageSection>
-          </Page>
+                    </div>
+                </PageSection>
+            </Page>
         );
     }
 
@@ -226,12 +228,12 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                 <PageSection>
                     <Alert variant='danger' title={_('Error loading project details')}>
                         {error}
-                  </Alert>
+                    </Alert>
                     <Button variant='primary' onClick={onBack} style={{ marginTop: '1rem' }}>
                         {_('Back to Projects')}
-                  </Button>
-              </PageSection>
-          </Page>
+                    </Button>
+                </PageSection>
+            </Page>
         );
     }
 
@@ -242,40 +244,40 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <Button variant='plain' onClick={onBack} aria-label={_('Back')}>
                             <ArrowLeftIcon />
-                      </Button>
+                        </Button>
                         <Title headingLevel='h1' size='2xl'>
                             {project.name}
-                      </Title>
+                        </Title>
                         <Label color={getStatusColor(viewData?.status ?? project.status)}>{viewData?.status ?? project.status}</Label>
-                  </div>
+                    </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <Button variant='plain' onClick={loadData} isDisabled={refreshing} aria-label={_('Refresh')}>
                             <SyncIcon />
-                      </Button>
+                        </Button>
                         <Button
                             variant='primary'
                             onClick={() => openConfirmModal('update', _('Update Project'))}
                             isDisabled={actionLoading}
-                      >
+                        >
                             {_('Update')}
-                      </Button>
+                        </Button>
                         <Button
                             variant='warning'
                             onClick={() => openConfirmModal('stop', _('Stop Project'))}
                             isDisabled={actionLoading}
-                      >
+                        >
                             {_('Stop')}
-                      </Button>
+                        </Button>
                         <Button
                             variant='danger'
                             onClick={() => openConfirmModal('remove', _('Remove Project'))}
                             isDisabled={actionLoading}
-                      >
+                        >
                             {_('Remove')}
-                      </Button>
-                  </div>
-              </div>
-          </PageSection>
+                        </Button>
+                    </div>
+                </div>
+            </PageSection>
 
             <PageSection>
                 {actionError && (
@@ -284,9 +286,9 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                         title={_('Action failed')}
                         actionClose={<Button variant='plain' onClick={() => setActionError(null)}>×</Button>}
                         style={{ marginBottom: '1rem' }}
-                  >
+                    >
                         {actionError}
-                  </Alert>
+                    </Alert>
                 )}
 
                 <Card>
@@ -296,21 +298,21 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                 <DescriptionListTerm>{_('Source Path')}</DescriptionListTerm>
                                 <DescriptionListDescription>
                                     <code>{project.source_path}</code>
-                              </DescriptionListDescription>
-                          </DescriptionListGroup>
+                                </DescriptionListDescription>
+                            </DescriptionListGroup>
                             <DescriptionListGroup>
                                 <DescriptionListTerm>{_('Services')}</DescriptionListTerm>
                                 <DescriptionListDescription>
                                     {viewData ? viewData.services.length : project.services}
-                              </DescriptionListDescription>
-                          </DescriptionListGroup>
+                                </DescriptionListDescription>
+                            </DescriptionListGroup>
                             <DescriptionListGroup>
                                 <DescriptionListTerm>{_('Files')}</DescriptionListTerm>
                                 <DescriptionListDescription>{project.files}</DescriptionListDescription>
-                          </DescriptionListGroup>
-                      </DescriptionList>
-                  </CardBody>
-              </Card>
+                            </DescriptionListGroup>
+                        </DescriptionList>
+                    </CardBody>
+                </Card>
 
                 <Tabs activeKey={activeTab} onSelect={(_, key) => setActiveTab(key as number)} style={{ marginTop: '1rem' }}>
                     <Tab eventKey={0} title={<TabTitleText>{_('Services')}</TabTitleText>}>
@@ -325,8 +327,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                 <Th>{_('Image')}</Th>
                                                 <Th>{_('Networks')}</Th>
                                                 <Th>{_('Volumes')}</Th>
-                                          </Tr>
-                                      </Thead>
+                                            </Tr>
+                                        </Thead>
                                         <Tbody>
                                             {viewData.services.map((service) => (
                                                 <Tr key={service.name}>
@@ -334,33 +336,33 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                     <Td dataLabel={_('Status')}>
                                                         <Label color={getStatusColor(service.status)}>
                                                             {service.status}
-                                                      </Label>
-                                                  </Td>
+                                                        </Label>
+                                                    </Td>
                                                     <Td dataLabel={_('Image')}>
                                                         <code>{service.image}</code>
-                                                  </Td>
+                                                    </Td>
                                                     <Td dataLabel={_('Networks')}>
                                                         {service.networks && service.networks.length > 0
                                                             ? service.networks.join(', ')
                                                             : '—'}
-                                                  </Td>
+                                                    </Td>
                                                     <Td dataLabel={_('Volumes')}>
                                                         {service.volumes && service.volumes.length > 0
                                                             ? service.volumes.join(', ')
                                                             : '—'}
-                                                  </Td>
-                                              </Tr>
+                                                    </Td>
+                                                </Tr>
                                             ))}
-                                      </Tbody>
-                                  </Table>
+                                        </Tbody>
+                                    </Table>
                                 )
                                 : (
                                     <EmptyState>
                                         <EmptyStateBody>{_('No services found')}</EmptyStateBody>
-                                  </EmptyState>
+                                    </EmptyState>
                                 )}
-                      </div>
-                  </Tab>
+                        </div>
+                    </Tab>
                     <Tab eventKey={1} title={<TabTitleText>{_('Jobs')}</TabTitleText>}>
                         <div style={{ marginTop: '1rem' }}>
                             {viewData && viewData.jobs && viewData.jobs.length > 0
@@ -374,8 +376,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                 <Th>{_('Schedule')}</Th>
                                                 <Th>{_('Manual')}</Th>
                                                 <Th>{_('Actions')}</Th>
-                                          </Tr>
-                                      </Thead>
+                                            </Tr>
+                                        </Thead>
                                         <Tbody>
                                             {viewData.jobs.map((job: Job) => (
                                                 <Tr key={job.name}>
@@ -383,17 +385,17 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                     <Td dataLabel={_('Status')}>
                                                         <Label color={getStatusColor(job.status)}>
                                                             {job.status}
-                                                      </Label>
-                                                  </Td>
+                                                        </Label>
+                                                    </Td>
                                                     <Td dataLabel={_('Image')}>
                                                         <code>{job.image}</code>
-                                                  </Td>
+                                                    </Td>
                                                     <Td dataLabel={_('Schedule')}>
                                                         {job.schedule || '—'}
-                                                  </Td>
+                                                    </Td>
                                                     <Td dataLabel={_('Manual')}>
                                                         {job.manual ? _('Yes') : _('No')}
-                                                  </Td>
+                                                    </Td>
                                                     <Td dataLabel={_('Actions')}>
                                                         {job.manual && (
                                                             <Button
@@ -409,23 +411,23 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                                     }
                                                                 }}
                                                                 isDisabled={actionLoading}
-                                                          >
+                                                            >
                                                                 {_('Run')}
-                                                          </Button>
+                                                            </Button>
                                                         )}
-                                                  </Td>
-                                              </Tr>
+                                                    </Td>
+                                                </Tr>
                                             ))}
-                                      </Tbody>
-                                  </Table>
+                                        </Tbody>
+                                    </Table>
                                 )
                                 : (
                                     <EmptyState>
                                         <EmptyStateBody>{_('No jobs found')}</EmptyStateBody>
-                                  </EmptyState>
+                                    </EmptyState>
                                 )}
-                      </div>
-                  </Tab>
+                        </div>
+                    </Tab>
                     <Tab eventKey={2} title={<TabTitleText>{_('Containers')}</TabTitleText>}>
                         <div style={{ marginTop: '1rem' }}>
                             {containers && containers.length > 0
@@ -438,8 +440,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                 <Th>{_('State')}</Th>
                                                 <Th>{_('Image')}</Th>
                                                 <Th>{_('Ports')}</Th>
-                                          </Tr>
-                                      </Thead>
+                                            </Tr>
+                                        </Thead>
                                         <Tbody>
                                             {containers.map((container) => (
                                                 <Tr key={container.name}>
@@ -448,11 +450,11 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                     <Td dataLabel={_('State')}>
                                                         <Label color={getStatusColor(container.state)}>
                                                             {container.state}
-                                                      </Label>
-                                                  </Td>
+                                                        </Label>
+                                                    </Td>
                                                     <Td dataLabel={_('Image')}>
                                                         <code>{container.image}</code>
-                                                  </Td>
+                                                    </Td>
                                                     <Td dataLabel={_('Ports')}>
                                                         {container.ports && container.ports.length > 0
                                                             ? container.ports.map((p, i) => {
@@ -466,10 +468,10 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                                             target='_blank'
                                                                             rel='noopener noreferrer'
                                                                             style={{ textDecoration: 'none' }}
-                                                                      >
+                                                                        >
                                                                             {p.host_port}:{p.container_port}
                                                                             <ExternalLinkAltIcon style={{ marginLeft: '0.25rem', fontSize: '0.75rem' }} />
-                                                                      </a>
+                                                                        </a>
                                                                         <Tooltip content={isHttps ? _('Switch to http') : _('Switch to https')}>
                                                                             <Button
                                                                                 variant='plain'
@@ -477,29 +479,29 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                                                 onClick={() => togglePortScheme(portKey)}
                                                                                 aria-label={isHttps ? _('Switch to http') : _('Switch to https')}
                                                                                 style={{ padding: '0 0.25rem', marginLeft: '0.125rem' }}
-                                                                          >
+                                                                            >
                                                                                 {isHttps
                                                                                     ? <LockIcon style={{ fontSize: '0.75rem' }} />
                                                                                     : <UnlockIcon style={{ fontSize: '0.75rem' }} />}
-                                                                          </Button>
-                                                                      </Tooltip>
-                                                                  </React.Fragment>
+                                                                            </Button>
+                                                                        </Tooltip>
+                                                                    </React.Fragment>
                                                                 );
                                                             })
                                                             : '—'}
-                                                  </Td>
-                                              </Tr>
+                                                    </Td>
+                                                </Tr>
                                             ))}
-                                      </Tbody>
-                                  </Table>
+                                        </Tbody>
+                                    </Table>
                                 )
                                 : (
                                     <EmptyState>
                                         <EmptyStateBody>{_('No containers found')}</EmptyStateBody>
-                                  </EmptyState>
+                                    </EmptyState>
                                 )}
-                      </div>
-                  </Tab>
+                        </div>
+                    </Tab>
                     <Tab eventKey={3} title={<TabTitleText>{_('Resources')}</TabTitleText>}>
                         <div style={{ marginTop: '1rem' }}>
                             {viewData && viewData.resources && viewData.resources.length > 0
@@ -510,8 +512,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                 <Th>{_('Name')}</Th>
                                                 <Th>{_('Type')}</Th>
                                                 <Th>{_('Info')}</Th>
-                                          </Tr>
-                                      </Thead>
+                                            </Tr>
+                                        </Thead>
                                         <Tbody>
                                             {viewData.resources.map((resource) => (
                                                 <Tr key={resource.name}>
@@ -521,41 +523,41 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                             isInline
                                                             onClick={() => handleResourceClick(resource.name)}
                                                             style={{ padding: 0 }}
-                                                      >
+                                                        >
                                                             {resource.name}
-                                                      </Button>
-                                                  </Td>
+                                                        </Button>
+                                                    </Td>
                                                     <Td dataLabel={_('Type')}>
                                                         <Label>{resource.type}</Label>
-                                                  </Td>
+                                                    </Td>
                                                     <Td dataLabel={_('Info')}>{resource.info || '—'}</Td>
-                                              </Tr>
+                                                </Tr>
                                             ))}
-                                      </Tbody>
-                                  </Table>
+                                        </Tbody>
+                                    </Table>
                                 )
                                 : (
                                     <EmptyState>
                                         <EmptyStateBody>{_('No resources found')}</EmptyStateBody>
-                                  </EmptyState>
+                                    </EmptyState>
                                 )}
-                      </div>
-                  </Tab>
-              </Tabs>
-          </PageSection>
+                        </div>
+                    </Tab>
+                </Tabs>
+            </PageSection>
 
             <Modal
                 variant={ModalVariant.large}
                 isOpen={confirmModal.open}
                 onClose={closeModal}
-          >
+            >
                 <ModalHeader title={confirmModal.title} />
                 <ModalBody>
                     <div style={{ fontSize: '1.1rem', padding: '0.5rem 0' }}>
                         {confirmModal.action === 'update' && _('Are you sure you want to update project ${name}?', { name: project.name })}
                         {confirmModal.action === 'stop' && _('Are you sure you want to stop project ${name}?', { name: project.name })}
                         {confirmModal.action === 'remove' && _('Are you sure you want to remove project ${name}?', { name: project.name })}
-                  </div>
+                    </div>
                     {confirmModal.action === 'remove' && (
                         <div style={{ marginTop: '0.5rem' }}>
                             <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
@@ -564,10 +566,10 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                     checked={deleteVolumes}
                                     onChange={(e) => setDeleteVolumes(e.target.checked)}
                                     style={{ marginRight: '0.5rem' }}
-                              />
+                                />
                                 {_('Delete volumes (-d flag)')}
-                          </label>
-                      </div>
+                            </label>
+                        </div>
                     )}
                     {confirmModal.action === 'update' && (
                         <div style={{ marginTop: '1rem' }}>
@@ -578,15 +580,15 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                     isInline
                                     isPlain
                                     style={{ marginBottom: '0.75rem' }}
-                              >
+                                >
                                     {dryRunError}
-                              </Alert>
+                                </Alert>
                             )}
                             {dryRunLoading && (
                                 <div style={{ textAlign: 'center', padding: '1rem' }}>
                                     <Spinner size='md' />
                                     <div style={{ marginTop: '0.5rem' }}>{_('Computing changes...')}</div>
-                              </div>
+                                </div>
                             )}
                             {dryRun && !dryRunLoading && (
                                 <div>
@@ -597,10 +599,10 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                 {dryRun.images.map(img => (
                                                     <li key={img.name}>
                                                         <code>{img.name}</code> — {img.ref} ({img.action})
-                                                  </li>
+                                                    </li>
                                                 ))}
-                                          </ul>
-                                      </div>
+                                            </ul>
+                                        </div>
                                     )}
                                     {dryRun.builds && dryRun.builds.length > 0 && (
                                         <div style={{ marginBottom: '0.75rem' }}>
@@ -609,15 +611,15 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                 {dryRun.builds.map(b => (
                                                     <li key={b.name}>
                                                         <code>{b.name}</code> — {b.image_tag}
-                                                  </li>
+                                                    </li>
                                                 ))}
-                                          </ul>
-                                      </div>
+                                            </ul>
+                                        </div>
                                     )}
                                     {!dryRun.has_changes && (
                                         <Alert variant='info' title={_('No changes')} isInline isPlain>
                                             {_('Quadlet files are up to date.')}
-                                      </Alert>
+                                        </Alert>
                                     )}
                                     {dryRun.files && dryRun.files.length > 0 && (
                                         <div>
@@ -630,7 +632,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                         isExpanded={expandedFiles.has(file.name)}
                                                         onToggle={() => toggleFile(file.name)}
                                                         style={{ marginBottom: '0.25rem' }}
-                                                  >
+                                                    >
                                                         <pre style={{
                                                             background: 'var(--pf-t--global--background--color--secondary--default)',
                                                             padding: '0.5rem',
@@ -642,54 +644,54 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                                             whiteSpace: 'pre-wrap',
                                                             wordBreak: 'break-all'
                                                         }}
-                                                      >
+                                                        >
                                                             {file.status === 'created' && file.new_content
                                                                 ? file.new_content
                                                                 : file.diff}
-                                                      </pre>
-                                                  </ExpandableSection>
+                                                        </pre>
+                                                    </ExpandableSection>
                                                 ))}
-                                          </div>
-                                      </div>
+                                            </div>
+                                        </div>
                                     )}
-                              </div>
+                                </div>
                             )}
-                      </div>
+                        </div>
                     )}
-              </ModalBody>
+                </ModalBody>
                 <ModalFooter>
                     <Button
                         key='cancel'
                         variant='link'
                         onClick={closeModal}
                         isDisabled={actionLoading}
-                  >
+                    >
                         {_('Cancel')}
-                  </Button>
+                    </Button>
                     <Button
                         key='confirm'
                         variant={confirmModal.action === 'remove' ? 'danger' : confirmModal.action === 'stop' ? 'warning' : 'primary'}
                         onClick={() => handleAction(confirmModal.action as 'update' | 'stop' | 'remove')}
                         isLoading={actionLoading}
                         isDisabled={actionLoading || (confirmModal.action === 'update' && dryRunLoading)}
-                  >
+                    >
                         {confirmModal.action === 'remove' ? _('Remove') : confirmModal.action === 'stop' ? _('Stop') : _('Update')}
-                  </Button>
-              </ModalFooter>
-          </Modal>
+                    </Button>
+                </ModalFooter>
+            </Modal>
 
             <Modal
                 variant={ModalVariant.large}
                 isOpen={resourceModal.open}
                 onClose={() => setResourceModal({ open: false, name: '', content: '', loading: false })}
-          >
+            >
                 <ModalHeader title={resourceModal.name} />
                 <ModalBody>
                     {resourceModal.loading
                         ? (
                             <div style={{ textAlign: 'center', padding: '2rem' }}>
                                 <Spinner size='lg' />
-                          </div>
+                            </div>
                         )
                         : (
                             <pre style={{
@@ -703,20 +705,20 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                                 whiteSpace: 'pre-wrap',
                                 wordBreak: 'break-all'
                             }}
-                          >
+                            >
                                 {resourceModal.content}
-                          </pre>
+                            </pre>
                         )}
-              </ModalBody>
+                </ModalBody>
                 <ModalFooter>
                     <Button
                         variant='primary'
                         onClick={() => setResourceModal({ open: false, name: '', content: '', loading: false })}
-                  >
+                    >
                         {_('Close')}
-                  </Button>
-              </ModalFooter>
-          </Modal>
-      </Page>
+                    </Button>
+                </ModalFooter>
+            </Modal>
+        </Page>
     );
 };

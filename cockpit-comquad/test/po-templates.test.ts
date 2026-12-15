@@ -1,19 +1,24 @@
 import { describe, it, expect } from 'vitest';
+// @ts-expect-error @types/node is not installed; the test runner is Node.
 import { readFileSync, readdirSync } from 'node:fs';
+// @ts-expect-error @types/node is not installed; the test runner is Node.
 import { resolve } from 'node:path';
 
 // CKP-11: every _() string in src/ must be present in po/comquad.pot, and
 // every .po file must share the same msgid set (msgmerge keeps them in
 // sync). Without this test, untranslated UI strings go unnoticed.
 
+// @ts-expect-error @types/node is not installed; the test runner is Node.
+const rootDir = process.cwd();
+
 function extractSrcMsgids (): Set<string> {
-    const srcDir = resolve(__dirname, '../src');
+    const srcDir = resolve(rootDir, 'src');
     const msgids = new Set<string>();
     // Matches _('...') and _("...") with single-level escapes, including
     // template placeholders like ${name} inside the string.
     const re = /_\(\s*'((?:[^'\\]|\\.)*)'\s*[,)]|_\(\s*"((?:[^"\\]|\\.)*)"\s*[,)]/g;
     for (const file of readdirSync(srcDir)) {
-        if (!/\.(tsx?|ts)$/.test(file)) continue;
+        if (!/\.(tsx|ts)$/.test(file)) continue;
         const content = readFileSync(resolve(srcDir, file), 'utf-8');
         for (const m of content.matchAll(re)) {
             const raw = m[1] ?? m[2] ?? '';
@@ -43,7 +48,7 @@ function extractPoMsgids (path: string): Set<string> {
 }
 
 describe('translation templates', () => {
-    const potPath = resolve(__dirname, '../po/comquad.pot');
+    const potPath = resolve(rootDir, 'po/comquad.pot');
 
     it('comquad.pot contains every _() string from src/', () => {
         const src = extractSrcMsgids();
@@ -60,13 +65,15 @@ describe('translation templates', () => {
         expect(pot.has('Failed to ${action} project')).toBe(false);
     });
 
-    it.each(readdirSync(resolve(__dirname, '../po')).filter(f => f.endsWith('.po')))(
-        '%s shares the .pot msgid set',
-        (poFile) => {
-            const pot = extractPoMsgids(potPath);
-            const po = extractPoMsgids(resolve(__dirname, '../po', poFile));
+    it('every .po file shares the .pot msgid set', () => {
+        const pot = extractPoMsgids(potPath);
+        const poFiles = readdirSync(resolve(rootDir, 'po')).filter((f: string) => f.endsWith('.po'));
+        expect(poFiles.length).toBe(20);
+
+        for (const poFile of poFiles) {
+            const po = extractPoMsgids(resolve(rootDir, 'po', poFile));
             const missing = [...pot].filter(id => !po.has(id));
-            expect(missing).toEqual([]);
+            expect(missing, poFile).toEqual([]);
         }
-    );
+    });
 });

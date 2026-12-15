@@ -17,14 +17,13 @@ import {
     TextInput,
     Alert,
     ExpandableSection,
-    Label,
     Spinner
 } from '@patternfly/react-core';
 import { ArrowLeftIcon, FolderOpenIcon, EyeIcon } from '@patternfly/react-icons';
 import * as client from './client';
 import { DirectoryPicker } from './DirectoryPicker';
 import { _ } from './i18n';
-import { getFileStatusColor, toggleSetItem } from './utils';
+import { toggleSetItem } from './utils';
 import type { DryRunData } from './types';
 
 interface StackDeployProps {
@@ -114,9 +113,9 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                 <PageSection>
                     <Alert variant='success' title={_('Stack deployed successfully')}>
                         {_('The stack has been deployed and is now running.')}
-                  </Alert>
-              </PageSection>
-          </Page>
+                    </Alert>
+                </PageSection>
+            </Page>
         );
     }
 
@@ -126,12 +125,12 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                     <Button variant='plain' onClick={onCancel} aria-label={_('Back')}>
                         <ArrowLeftIcon />
-                  </Button>
+                    </Button>
                     <Title headingLevel='h1' size='2xl'>
                         {_('Deploy Stack')}
-                  </Title>
-              </div>
-          </PageSection>
+                    </Title>
+                </div>
+            </PageSection>
 
             <PageSection>
                 <Card style={{ maxWidth: '800px' }}>
@@ -140,7 +139,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                             <FormGroup
                                 label={_('Project Directory')}
                                 fieldId='path-input'
-                          >
+                            >
                                 <FormHelperText>
                                     <HelperText>
                                         <HelperTextItem>{_('Select the directory containing your compose.yaml file')}</HelperTextItem>
@@ -154,25 +153,25 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                         placeholder='/home/user/myproject'
                                         isDisabled={deploying}
                                         style={{ flex: 1 }}
-                                  />
+                                    />
                                     <Button
                                         variant='secondary'
                                         onClick={() => setShowPicker(true)}
                                         isDisabled={deploying}
-                                  >
+                                    >
                                         <FolderOpenIcon /> {_('Browse')}
-                                  </Button>
-                              </div>
-                          </FormGroup>
+                                    </Button>
+                                </div>
+                            </FormGroup>
 
                             {error && (
                                 <Alert
                                     variant='danger'
                                     title={_('Deployment failed')}
                                     style={{ marginBottom: '1rem' }}
-                              >
+                                >
                                     {error}
-                              </Alert>
+                                </Alert>
                             )}
 
                             {previewError && (
@@ -181,9 +180,9 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                     title={_('Preview failed')}
                                     actionClose={<Button variant='plain' onClick={() => setPreviewError(null)}>×</Button>}
                                     style={{ marginBottom: '1rem' }}
-                              >
+                                >
                                     {previewError}
-                              </Alert>
+                                </Alert>
                             )}
 
                             <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -193,38 +192,38 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                     isDisabled={deploying || previewing || !path.trim()}
                                     isLoading={previewing}
                                     icon={<EyeIcon />}
-                              >
+                                >
                                     {previewing ? _('Previewing...') : _('Preview Changes')}
-                              </Button>
+                                </Button>
                                 <Button
                                     variant='primary'
                                     onClick={handleDeploy}
                                     isDisabled={deploying || !path.trim()}
                                     isLoading={deploying}
-                              >
+                                >
                                     {deploying ? _('Deploying...') : _('Deploy Stack')}
-                              </Button>
+                                </Button>
                                 <Button
                                     variant='link'
                                     onClick={onCancel}
                                     isDisabled={deploying}
-                              >
+                                >
                                     {_('Cancel')}
-                              </Button>
-                          </div>
-                      </Form>
-                  </CardBody>
-              </Card>
+                                </Button>
+                            </div>
+                        </Form>
+                    </CardBody>
+                </Card>
 
                 {previewing && (
                     <Card style={{ marginTop: '1rem', maxWidth: '800px' }}>
                         <CardBody>
-                        <div style={{ textAlign: 'center', padding: '2rem' }}>
-                              <Spinner size='lg' />
-                              <div style={{ marginTop: '0.5rem' }}>{_('Computing changes...')}</div>
+                            <div style={{ textAlign: 'center', padding: '2rem' }}>
+                                <Spinner size='lg' />
+                                <div style={{ marginTop: '0.5rem' }}>{_('Computing changes...')}</div>
                             </div>
-                      </CardBody>
-                  </Card>
+                        </CardBody>
+                    </Card>
                 )}
 
                 {dryRun && !previewing && (
@@ -232,10 +231,10 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                         <CardBody>
                             <Title headingLevel='h3' size='lg' style={{ marginBottom: '1rem' }}>
                                 {_('Preview')}: {dryRun.project}
-                          </Title>
+                            </Title>
                             <div style={{ marginBottom: '0.5rem', color: 'var(--pf-t--global--text--color--subtle)', fontSize: '0.875rem' }}>
                                 {_('Target')}: <code>{dryRun.target_dir}</code> | {_('Pull')}: {dryRun.pull_strategy}
-                          </div>
+                            </div>
 
                             {dryRun.images && dryRun.images.length > 0 && (
                                 <div style={{ marginBottom: '1rem' }}>
@@ -244,10 +243,10 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                         {dryRun.images.map(img => (
                                             <li key={img.name}>
                                                 <code>{img.name}</code> — {img.ref} ({img.action})
-                                          </li>
+                                            </li>
                                         ))}
-                                  </ul>
-                              </div>
+                                    </ul>
+                                </div>
                             )}
 
                             {dryRun.builds && dryRun.builds.length > 0 && (
@@ -257,16 +256,16 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                         {dryRun.builds.map(b => (
                                             <li key={b.name}>
                                                 <code>{b.name}</code> — {b.image_tag}
-                                          </li>
+                                            </li>
                                         ))}
-                                  </ul>
-                              </div>
+                                    </ul>
+                                </div>
                             )}
 
                             {!dryRun.has_changes && (
                                 <Alert variant='info' title={_('No changes')} isInline isPlain>
                                     {_('Quadlet files are up to date. Nothing to deploy.')}
-                              </Alert>
+                                </Alert>
                             )}
 
                             {dryRun.files && dryRun.files.length > 0 && (
@@ -280,7 +279,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                                 isExpanded={expandedFiles.has(file.name)}
                                                 onToggle={() => toggleFile(file.name)}
                                                 style={{ marginBottom: '0.25rem' }}
-                                          >
+                                            >
                                                 <pre style={{
                                                     background: 'var(--pf-t--global--background--color--secondary--default)',
                                                     padding: '0.75rem',
@@ -292,26 +291,26 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
                                                     whiteSpace: 'pre-wrap',
                                                     wordBreak: 'break-all'
                                                 }}
-                                              >
+                                                >
                                                     {file.status === 'created' && file.new_content
                                                         ? file.new_content
                                                         : file.diff}
-                                              </pre>
-                                          </ExpandableSection>
+                                                </pre>
+                                            </ExpandableSection>
                                         ))}
-                                  </div>
-                              </div>
+                                    </div>
+                                </div>
                             )}
-                      </CardBody>
-                  </Card>
+                        </CardBody>
+                    </Card>
                 )}
-          </PageSection>
+            </PageSection>
 
             <DirectoryPicker
                 isOpen={showPicker}
                 onClose={() => setShowPicker(false)}
                 onSelect={handleDirectorySelect}
-          />
-      </Page>
+            />
+        </Page>
     );
 };

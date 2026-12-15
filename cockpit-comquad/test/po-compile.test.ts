@@ -45,7 +45,7 @@ describe('po-compile', () => {
 
     it('parses entries with continuation lines', () => {
         const entries = parsePo(fixture);
-        const multi = entries.find(e => e.msgid === 'multiline');
+        const multi = entries.find((e: any) => e.msgid === 'multiline');
         expect(multi).toBeDefined();
         expect(multi?.msgstr[0]).toEqual('mehrzeilig');
     });
@@ -53,7 +53,7 @@ describe('po-compile', () => {
     it('compiles to a cockpit.locale call', () => {
         const out = compilePo(fixture, 'de');
         expect(out).toContain('cockpit.locale(');
-        // eslint-disable-next-line no-eval
+        // eslint-disable-next-line no-new-func -- the compiled locale file is our own output
         const fn = new Function('cockpit', out + '; return cockpit.__captured;');
         const captured: Record<string, unknown>[] = [];
         fn({ locale: (data: Record<string, unknown>) => captured.push(data) });
@@ -62,7 +62,7 @@ describe('po-compile', () => {
         expect(data['']).toEqual({
             language: 'de',
             'language-direction': 'ltr',
-            'plural-forms': '(n) => (n != 1)',
+            'plural-forms': '(n) => (n != 1)'
         });
     });
 
@@ -78,7 +78,7 @@ describe('po-compile', () => {
         const parsed = JSON.parse(out.replace(/^cockpit\.locale\(/, '').replace(/\);\n$/, ''));
         expect(parsed['with tab'][1]).toEqual('mit\ttab');
         expect(parsed['escaped "quoted" and \\ backslash'][1]).toEqual('mit "Anf"uerungszeichen"');
-        expect(parsed['multiline'][1]).toEqual('mehrzeilig');
+        expect(parsed.multiline[1]).toEqual('mehrzeilig');
         expect(parsed['menu\u0004open'][1]).toEqual('\xf6ffnen');
         expect(parsed['second part'][1]).toEqual('eins');
         expect(parsed['second part'][2]).toEqual('viele');
@@ -88,7 +88,7 @@ describe('po-compile', () => {
         const out = compilePo('msgid ""\nmsgstr ""\n"Language: ja\\n"\n\nmsgid "x"\nmsgstr "y"\n', 'ja');
         const parsed = JSON.parse(out.replace(/^cockpit\.locale\(/, '').replace(/\);\n$/, ''));
         expect(parsed['']['plural-forms']).toBeUndefined();
-        expect(parsed['']['language']).toEqual('ja');
+        expect(parsed[''].language).toEqual('ja');
     });
 
     it('marks RTL languages', () => {

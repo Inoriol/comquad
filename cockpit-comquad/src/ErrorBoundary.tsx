@@ -45,15 +45,15 @@ export class ErrorBoundary extends Component<Props, State> {
                                 <Button
                                     variant='link'
                                     onClick={() => this.setState({ hasError: false, error: null })}
-                              >
+                                >
                                     {_('Try again')}
-                              </Button>
+                                </Button>
                             }
-                      >
+                        >
                             {this.state.error?.message || _('An unexpected error occurred')}
-                      </Alert>
-                  </PageSection>
-              </Page>
+                        </Alert>
+                    </PageSection>
+                </Page>
             );
         }
 

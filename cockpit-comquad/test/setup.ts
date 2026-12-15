@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 // Mock cockpit global
 const mockCockpit = {
@@ -23,9 +23,9 @@ const mockCockpit = {
     location: {
         go: vi.fn(),
         path: [],
-        options: {},
+        options: {}
     },
-    dbus: vi.fn(),
+    dbus: vi.fn()
 };
 
 (globalThis as any).cockpit = mockCockpit;

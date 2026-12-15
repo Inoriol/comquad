@@ -29,5 +29,3 @@ declare const cockpit: {
     format: (fmt: string, ...args: any[]) => string;
     locale: (data: string) => void;
 };
-
-export default cockpit;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ProjectsList } from '../src/ProjectsList';
 import type { Project } from '../src/types';
 
@@ -8,16 +8,16 @@ describe('ProjectsList', () => {
     const mockProjects: Project[] = [
         {
             name: 'project-a',
-            status: 'running',
-            services: 3,
-            jobs: 2,
+            status: 'healthy',
+            services: '3/3',
+            jobs: '2',
             source_path: '/home/user/project-a',
             files: 5
         },
         {
             name: 'project-b',
             status: 'stopped',
-            services: 1,
+            services: '1/1',
             source_path: '/home/user/project-b',
             files: 2
         }
@@ -39,7 +39,7 @@ describe('ProjectsList', () => {
 
         expect(screen.getByText('project-a')).toBeInTheDocument();
         expect(screen.getByText('project-b')).toBeInTheDocument();
-        expect(screen.getByText('running')).toBeInTheDocument();
+        expect(screen.getByText('healthy')).toBeInTheDocument();
         expect(screen.getByText('stopped')).toBeInTheDocument();
         expect(screen.getByText('/home/user/project-a')).toBeInTheDocument();
         expect(screen.getByText('/home/user/project-b')).toBeInTheDocument();
@@ -94,8 +94,8 @@ describe('ProjectsList', () => {
             />
         );
 
-        expect(screen.getByText('3')).toBeInTheDocument();
-        expect(screen.getByText('1')).toBeInTheDocument();
+        expect(screen.getByText('3/3')).toBeInTheDocument();
+        expect(screen.getByText('1/1')).toBeInTheDocument();
     });
 
     it('should display file count', () => {

@@ -1,27 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // SPDX-FileCopyrightText: 2026 Inoriol
 
-declare global {
-    interface Window {
-        cockpit: {
-            spawn: (args: string[], options?: {
-                directory?: string;
-                err?: string;
-                environ?: string[];
-                superuser?: string | null;
-            }) => Promise<string>;
-        };
-    }
-    const cockpit: {
-        spawn: (args: string[], options?: {
-            directory?: string;
-            err?: string;
-            environ?: string[];
-            superuser?: string | null;
-        }) => Promise<string>;
-    };
-}
-
 import type {
     Project,
     Container,
@@ -34,19 +13,6 @@ import type {
     DryRunData,
     RunData
 } from './types';
-
-interface ComquadResponse<T> {
-    version: string;
-    data: T;
-}
-
-interface ComquadError {
-    version: string;
-    error: {
-        code: string;
-        message: string;
-    };
-}
 
 function parseResponse<T> (output: string): T {
     const parsed = JSON.parse(output);

@@ -1,4 +1,4 @@
-.PHONY: all install user-install user-uninstall devel-install devel-uninstall clean watch build po-pot po-update test
+.PHONY: all install user-install user-uninstall devel-install devel-uninstall clean watch build po-pot po-update codecheck eslint typecheck stylelint test
 
 all: build
 
@@ -38,7 +38,9 @@ eslint:
 stylelint:
 	npm run stylelint
 
-codecheck: eslint stylelint
+codecheck:
+	npm run typecheck
+	npm run eslint
 
 test:
 	npm test

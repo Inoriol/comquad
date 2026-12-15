@@ -82,7 +82,7 @@ describe('client', () => {
                                 version: '1.0',
                                 error: { code: 'COMMAND_FAILED', message: 'project comquad is not deployed' }
                             }));
-                        },
+                        }
                     };
                 }
                 return Promise.reject(new Error('no comquad found'));
@@ -105,7 +105,7 @@ describe('client', () => {
         it('should fall back to Unknown error for empty rejections', async () => {
             mockCockpit.spawn.mockImplementation((args: string[]) => {
                 if (args[0] === 'comquad') {
-                    return Promise.reject('');
+                    return Promise.reject(new Error(''));
                 }
                 return Promise.reject(new Error('no comquad found'));
             });
@@ -116,7 +116,9 @@ describe('client', () => {
         it('should not show "[object Object]" for object exceptions', async () => {
             mockCockpit.spawn.mockImplementation((args: string[]) => {
                 if (args[0] === 'comquad') {
-                    return Promise.reject({ problem: 'process-failed', message: '' });
+                    const fake = new Error('') as Error & { problem?: string };
+                    fake.problem = 'process-failed';
+                    return Promise.reject(fake);
                 }
                 return Promise.reject(new Error('no comquad found'));
             });
@@ -134,7 +136,7 @@ describe('client', () => {
                 }
                 return Promise.resolve(resolveWith);
             });
-        };        const lastArgs = (mock: any) => mock.mock.calls[mock.mock.calls.length - 1][0] as string[];
+        }; const lastArgs = (mock: any) => mock.mock.calls[mock.mock.calls.length - 1][0] as string[];
 
         it('ps passes -n <project> with cwd', async () => {
             findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: { containers: [] } }));

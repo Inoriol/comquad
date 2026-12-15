@@ -10,14 +10,16 @@ vi.mock('../src/client');
 describe('ProjectDetail', () => {
     const mockProject: Project = {
         name: 'test-project',
-        status: 'running',
-        services: 2,
+        status: 'healthy',
+        services: '2/2',
         source_path: '/home/user/test',
         files: 5
     };
 
     const mockViewData: ViewData = {
         project: 'test-project',
+        source_path: '/home/user/test',
+        status: 'healthy',
         services: [
             { name: 'web', status: 'running', image: 'nginx', networks: ['default'], volumes: ['/data'] },
             { name: 'db', status: 'running', image: 'postgres', networks: ['default'], volumes: [] }
@@ -29,8 +31,28 @@ describe('ProjectDetail', () => {
     };
 
     const mockContainers: Container[] = [
-        { name: 'web', service: 'web', state: 'running', image: 'nginx', ports: [{ host_ip: '0.0.0.0', host_port: 8080, container_port: 80 }] },
-        { name: 'db', service: 'db', state: 'running', image: 'postgres', ports: [] }
+        {
+            name: 'web',
+            service: 'web',
+            state: 'running',
+            image: 'nginx',
+            command: 'nginx',
+            type: 'service',
+            status: 'Up 5 minutes',
+            created_at: '2026-01-01T00:00:00Z',
+            ports: [{ protocol: 'tcp', host_ip: '0.0.0.0', host_port: 8080, container_port: 80 }]
+        },
+        {
+            name: 'db',
+            service: 'db',
+            state: 'running',
+            image: 'postgres',
+            command: 'postgres',
+            type: 'service',
+            status: 'Up 5 minutes',
+            created_at: '2026-01-01T00:00:00Z',
+            ports: []
+        }
     ];
 
     const mockOnBack = vi.fn();
@@ -328,10 +350,10 @@ describe('ProjectDetail', () => {
     // CKP-18: a refresh must not replace the page with a spinner while data
     // is reloading.
     it('should keep the page mounted during a refresh', async () => {
-        let resolveSecond: (v: ViewData) => void = () => {};
+        const pending: { resolve: ((v: ViewData) => void) | null } = { resolve: null };
         vi.mocked(client.viewProject)
             .mockResolvedValueOnce(mockViewData)
-            .mockImplementationOnce(() => new Promise<ViewData>((res) => { resolveSecond = res; }));
+            .mockImplementationOnce(() => new Promise<ViewData>((resolve) => { pending.resolve = resolve; }));
 
         render(
             <ProjectDetail
@@ -353,7 +375,7 @@ describe('ProjectDetail', () => {
         // The page content is still rendered while the refresh runs.
         expect(screen.getAllByText('web').length).toBeGreaterThan(0);
 
-        resolveSecond(mockViewData);
+        pending.resolve?.(mockViewData);
         await waitFor(() => {
             expect(screen.getByLabelText('Refresh')).toBeEnabled();
         });

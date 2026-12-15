@@ -18,7 +18,7 @@ describe('DirectoryPicker', () => {
     it('should render Select Project Directory title', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
             />
@@ -32,7 +32,7 @@ describe('DirectoryPicker', () => {
     it('should render Cancel and Select buttons', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
             />
@@ -47,7 +47,7 @@ describe('DirectoryPicker', () => {
     it('should call onClose when Cancel is clicked', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
             />
@@ -65,10 +65,10 @@ describe('DirectoryPicker', () => {
     it('should call onSelect with current path when Select is clicked', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
-                initialPath="/home/user"
+                initialPath='/home/user'
             />
         );
 
@@ -84,7 +84,7 @@ describe('DirectoryPicker', () => {
     it('should display directories from API', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
             />
@@ -102,7 +102,7 @@ describe('DirectoryPicker', () => {
 
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
             />
@@ -118,7 +118,7 @@ describe('DirectoryPicker', () => {
 
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
             />
@@ -133,10 +133,10 @@ describe('DirectoryPicker', () => {
     it('should display current path', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
-                initialPath="/home/user"
+                initialPath='/home/user'
             />
         );
 
@@ -149,10 +149,10 @@ describe('DirectoryPicker', () => {
     it('should navigate into directory when clicked', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
-                initialPath="/home"
+                initialPath='/home'
             />
         );
 
@@ -170,10 +170,10 @@ describe('DirectoryPicker', () => {
     it('should show Go Up button when not at root', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
-                initialPath="/home/user"
+                initialPath='/home/user'
             />
         );
 
@@ -185,10 +185,10 @@ describe('DirectoryPicker', () => {
     it('should navigate up when Go Up is clicked', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
-                initialPath="/home/user"
+                initialPath='/home/user'
             />
         );
 
@@ -208,10 +208,10 @@ describe('DirectoryPicker', () => {
     it('should navigate into a directory via keyboard', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
-                initialPath="/home"
+                initialPath='/home'
             />
         );
 
@@ -234,10 +234,10 @@ describe('DirectoryPicker', () => {
     it('should not double the current-path colon', async () => {
         render(
             <DirectoryPicker
-                isOpen={true}
+                isOpen
                 onClose={mockOnClose}
                 onSelect={mockOnSelect}
-                initialPath="/home/user"
+                initialPath='/home/user'
             />
         );
 

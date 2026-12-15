@@ -24,40 +24,40 @@ export const ProjectsList: React.FC<ProjectsListProps> = ({ projects, onSelect }
                     <Th>{_('Jobs')}</Th>
                     <Th>{_('Source Path')}</Th>
                     <Th>{_('Files')}</Th>
-              </Tr>
-          </Thead>
+                </Tr>
+            </Thead>
             <Tbody>
                 {projects.map((project) => (
                     <Tr
                         key={project.name}
                         isClickable
                         onRowClick={() => onSelect(project)}
-                  >
+                    >
                         <Td dataLabel={_('Name')}>
                             <strong>{project.name}</strong>
-                      </Td>
+                        </Td>
                         <Td dataLabel={_('Status')}>
                             <Label color={getStatusColor(project.status)}>
                                 {project.status}
-                          </Label>
-                      </Td>
+                            </Label>
+                        </Td>
                         <Td dataLabel={_('Services')}>
                             <Badge>{project.services}</Badge>
-                      </Td>
+                        </Td>
                         <Td dataLabel={_('Jobs')}>
                             {project.jobs
                                 ? <Badge isRead>{project.jobs}</Badge>
                                 : '—'}
-                      </Td>
+                        </Td>
                         <Td dataLabel={_('Source Path')}>
                             <code style={{ fontSize: '0.9em' }}>{project.source_path}</code>
-                      </Td>
+                        </Td>
                         <Td dataLabel={_('Files')}>
                             {project.files}
-                      </Td>
-                  </Tr>
+                        </Td>
+                    </Tr>
                 ))}
-          </Tbody>
-      </Table>
+            </Tbody>
+        </Table>
     );
 };

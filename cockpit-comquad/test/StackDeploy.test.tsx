@@ -1,9 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StackDeploy } from '../src/StackDeploy';
-import { App } from '../src/app';
 import * as client from '../src/client';
 
 vi.mock('../src/client');
@@ -124,7 +123,7 @@ describe('StackDeploy', () => {
         vi.doMock('../src/StackDeploy', () => ({
             StackDeploy: () => {
                 throw new Error('boom');
-            },
+            }
         }));
         await import('../src/app').then(m => {
             render(<m.App />);

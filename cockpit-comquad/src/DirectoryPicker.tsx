@@ -128,7 +128,7 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
             variant={ModalVariant.large}
             isOpen={isOpen}
             onClose={onClose}
-      >
+        >
             <ModalHeader title={_('Select Project Directory')} />
             <ModalBody>
                 <div style={{ marginBottom: '1rem', marginTop: '0.5rem' }}>
@@ -139,9 +139,9 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
                                 e.preventDefault();
                                 handleBreadcrumbClick(0);
                             }}
-                      >
-                          /
-                      </BreadcrumbItem>
+                        >
+                            /
+                        </BreadcrumbItem>
                         {pathParts.map((part, index) => (
                             <BreadcrumbItem
                                 key={index}
@@ -150,12 +150,12 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
                                     e.preventDefault();
                                     handleBreadcrumbClick(index + 1);
                                 }}
-                          >
+                            >
                                 {part}
-                          </BreadcrumbItem>
+                            </BreadcrumbItem>
                         ))}
-                  </Breadcrumb>
-              </div>
+                    </Breadcrumb>
+                </div>
 
                 {currentPath !== '/' && (
                     <div style={{ marginBottom: '1rem' }}>
@@ -163,23 +163,23 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
                             variant='secondary'
                             onClick={handleNavigateUp}
                             style={{ marginTop: '0.5rem' }}
-                      >
+                        >
                             <FolderOpenIcon style={{ marginRight: '0.5rem' }} /> {_('Go Up')}
-                      </Button>
-                  </div>
+                        </Button>
+                    </div>
                 )}
 
                 {error && (
                     <Alert variant='danger' title={_('Error')} style={{ marginBottom: '1rem' }}>
                         {error}
-                  </Alert>
+                    </Alert>
                 )}
 
                 {loading
                     ? (
                         <div style={{ textAlign: 'center', padding: '2rem' }}>
                             <Spinner size='lg' />
-                      </div>
+                        </div>
                     )
                     : (
                         <div style={{ maxHeight: '400px', overflow: 'auto', border: '1px solid #ddd', padding: '0.5rem', borderRadius: '4px' }}>
@@ -214,27 +214,27 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
                                             onMouseLeave={(e) => {
                                                 e.currentTarget.style.backgroundColor = 'transparent';
                                             }}
-                                      >
+                                        >
                                             <FolderIcon style={{ marginRight: '0.5rem' }} />
                                             {dir}
-                                      </div>
+                                        </div>
                                     ))
                                 )}
-                      </div>
+                        </div>
                     )}
 
                 <div style={{ marginTop: '1rem', fontSize: '0.9rem', color: '#666', padding: '0.5rem 0' }}>
                     {_('Current path')}: <strong>{currentPath}</strong>
-              </div>
-          </ModalBody>
+                </div>
+            </ModalBody>
             <ModalFooter>
                 <Button key='cancel' variant='link' onClick={onClose}>
                     {_('Cancel')}
-              </Button>
+                </Button>
                 <Button key='select' variant='primary' onClick={handleSelect}>
                     {_('Select This Directory')}
-              </Button>
-          </ModalFooter>
-      </Modal>
+                </Button>
+            </ModalFooter>
+        </Modal>
     );
 };
