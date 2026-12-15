@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // SPDX-FileCopyrightText: 2026 Inoriol
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
     Page,
     PageSection,
@@ -47,6 +47,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
     const [viewData, setViewData] = useState<ViewData | null>(null);
     const [containers, setContainers] = useState<Container[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [actionLoading, setActionLoading] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
@@ -68,7 +69,12 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
     const [httpsPorts, setHttpsPorts] = useState<Set<string>>(new Set());
 
     const loadData = useCallback(async () => {
-        setLoading(true);
+        // CKP-18: on a refresh, keep the current page mounted and only flag
+        // the refresh button; the initial load still shows the spinner.
+        setRefreshing(true);
+        if (!viewData && !error) {
+            setLoading(true);
+        }
         setError(null);
         try {
             const [view, ps] = await Promise.all([
@@ -81,27 +87,44 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
             setError(err instanceof Error ? err.message : _('Failed to load project details'));
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
-    }, [project.source_path]);
+    }, [project.source_path, project.name, viewData, error]);
 
     useEffect(() => {
         loadData();
     }, [loadData]);
 
+    // CKP-17: dry-run requests are counted so a stale response (from a
+    // closed or re-opened modal) never overwrites the current state, and
+    // errors are shown instead of being swallowed.
+    const dryRunRequest = useRef(0);
+    const [dryRunError, setDryRunError] = useState<string | null>(null);
+
     const fetchDryRun = useCallback(async () => {
+        const request = ++dryRunRequest.current;
         setDryRunLoading(true);
         setDryRun(null);
+        setDryRunError(null);
         try {
             const data = await client.dryRunProject(project.source_path, project.name);
+            if (dryRunRequest.current !== request) {
+                return;
+            }
             setDryRun(data);
             const allFiles = new Set(data.files?.map(f => f.name) || []);
             setExpandedFiles(allFiles);
-        } catch {
-            // silently fail - user can still proceed without preview
+        } catch (err) {
+            if (dryRunRequest.current !== request) {
+                return;
+            }
+            setDryRunError(err instanceof Error ? err.message : _('Failed to compute changes'));
         } finally {
-            setDryRunLoading(false);
+            if (dryRunRequest.current === request) {
+                setDryRunLoading(false);
+            }
         }
-    }, [project.source_path]);
+    }, [project.source_path, project.name]);
 
     const handleAction = async (action: 'update' | 'stop' | 'remove') => {
         setActionLoading(true);
@@ -147,6 +170,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
     const closeModal = () => {
         setConfirmModal({ open: false, action: '', title: '' });
         setDryRun(null);
+        setDryRunError(null);
         setExpandedFiles(new Set());
         setDeleteVolumes(false);
     };
@@ -222,10 +246,10 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                         <Title headingLevel='h1' size='2xl'>
                             {project.name}
                       </Title>
-                        <Label color={getStatusColor(project.status)}>{project.status}</Label>
+                        <Label color={getStatusColor(viewData?.status ?? project.status)}>{viewData?.status ?? project.status}</Label>
                   </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <Button variant='plain' onClick={loadData} isDisabled={loading} aria-label={_('Refresh')}>
+                        <Button variant='plain' onClick={loadData} isDisabled={refreshing} aria-label={_('Refresh')}>
                             <SyncIcon />
                       </Button>
                         <Button
@@ -276,7 +300,9 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                           </DescriptionListGroup>
                             <DescriptionListGroup>
                                 <DescriptionListTerm>{_('Services')}</DescriptionListTerm>
-                                <DescriptionListDescription>{project.services}</DescriptionListDescription>
+                                <DescriptionListDescription>
+                                    {viewData ? viewData.services.length : project.services}
+                              </DescriptionListDescription>
                           </DescriptionListGroup>
                             <DescriptionListGroup>
                                 <DescriptionListTerm>{_('Files')}</DescriptionListTerm>
@@ -545,6 +571,17 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                     )}
                     {confirmModal.action === 'update' && (
                         <div style={{ marginTop: '1rem' }}>
+                            {dryRunError && (
+                                <Alert
+                                    variant='warning'
+                                    title={_('Failed to compute changes')}
+                                    isInline
+                                    isPlain
+                                    style={{ marginBottom: '0.75rem' }}
+                              >
+                                    {dryRunError}
+                              </Alert>
+                            )}
                             {dryRunLoading && (
                                 <div style={{ textAlign: 'center', padding: '1rem' }}>
                                     <Spinner size='md' />
@@ -641,6 +678,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
                         variant={confirmModal.action === 'remove' ? 'danger' : confirmModal.action === 'stop' ? 'warning' : 'primary'}
                         onClick={() => handleAction(confirmModal.action as 'update' | 'stop' | 'remove')}
                         isLoading={actionLoading}
+                        isDisabled={actionLoading || (confirmModal.action === 'update' && dryRunLoading)}
                   >
                         {confirmModal.action === 'remove' ? _('Remove') : confirmModal.action === 'stop' ? _('Stop') : _('Update')}
                   </Button>

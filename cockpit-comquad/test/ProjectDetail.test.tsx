@@ -303,4 +303,110 @@ describe('ProjectDetail', () => {
             expect(screen.getByText('No resources found')).toBeInTheDocument();
         });
     });
+
+    // CKP-8: the header badge must reflect the fresh view data, not the
+    // stale status from the projects list prop.
+    it('should show the view-data status in the header badge', async () => {
+        vi.mocked(client.viewProject).mockResolvedValue({
+            ...mockViewData,
+            status: 'stopped'
+        });
+
+        render(
+            <ProjectDetail
+                project={mockProject}
+                onBack={mockOnBack}
+                onRefresh={mockOnRefresh}
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getAllByText('stopped').length).toBeGreaterThan(0);
+        });
+    });
+
+    // CKP-18: a refresh must not replace the page with a spinner while data
+    // is reloading.
+    it('should keep the page mounted during a refresh', async () => {
+        let resolveSecond: (v: ViewData) => void = () => {};
+        vi.mocked(client.viewProject)
+            .mockResolvedValueOnce(mockViewData)
+            .mockImplementationOnce(() => new Promise<ViewData>((res) => { resolveSecond = res; }));
+
+        render(
+            <ProjectDetail
+                project={mockProject}
+                onBack={mockOnBack}
+                onRefresh={mockOnRefresh}
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getAllByText('web').length).toBeGreaterThan(0);
+        });
+
+        fireEvent.click(screen.getByLabelText('Refresh'));
+
+        await waitFor(() => {
+            expect(screen.getByLabelText('Refresh')).toBeDisabled();
+        });
+        // The page content is still rendered while the refresh runs.
+        expect(screen.getAllByText('web').length).toBeGreaterThan(0);
+
+        resolveSecond(mockViewData);
+        await waitFor(() => {
+            expect(screen.getByLabelText('Refresh')).toBeEnabled();
+        });
+    });
+
+    // CKP-17: dry-run preview errors are shown instead of being swallowed.
+    it('should show a dry-run error in the update modal', async () => {
+        vi.mocked(client.dryRunProject).mockRejectedValue(new Error('preview failed'));
+
+        render(
+            <ProjectDetail
+                project={mockProject}
+                onBack={mockOnBack}
+                onRefresh={mockOnRefresh}
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('Update')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByText('Update'));
+
+        await waitFor(() => {
+            expect(screen.getByText('preview failed')).toBeInTheDocument();
+        });
+    });
+
+    // CKP-17: the confirm button is disabled while the preview computes.
+    it('should disable the update confirm button while the preview loads', async () => {
+        vi.mocked(client.dryRunProject).mockImplementation(() => new Promise(() => {}));
+
+        render(
+            <ProjectDetail
+                project={mockProject}
+                onBack={mockOnBack}
+                onRefresh={mockOnRefresh}
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('Update')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByText('Update'));
+
+        await waitFor(() => {
+            expect(screen.getByText('Computing changes...')).toBeInTheDocument();
+        });
+
+        const confirmButtons = screen.getAllByText('Update');
+        // The last one is the modal footer confirm button.
+        const confirmButton = confirmButtons[confirmButtons.length - 1].closest('button');
+        expect(confirmButton).toBeDisabled();
+    });
 });
