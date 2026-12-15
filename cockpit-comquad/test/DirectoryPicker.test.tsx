@@ -202,4 +202,48 @@ describe('DirectoryPicker', () => {
             expect(client.listDirectory).toHaveBeenCalledWith('/home');
         });
     });
+
+    // CKP-25: directory rows are keyboard-operable (role=button, tabIndex,
+    // Enter/Space activate them).
+    it('should navigate into a directory via keyboard', async () => {
+        render(
+            <DirectoryPicker
+                isOpen={true}
+                onClose={mockOnClose}
+                onSelect={mockOnSelect}
+                initialPath="/home"
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('dir1')).toBeInTheDocument();
+        });
+
+        const row = screen.getByText('dir1').closest('[role="button"]');
+        expect(row).not.toBeNull();
+        expect(row).toHaveAttribute('tabindex', '0');
+
+        fireEvent.keyDown(row!, { key: 'Enter' });
+
+        await waitFor(() => {
+            expect(client.listDirectory).toHaveBeenCalledWith('/home/dir1');
+        });
+    });
+
+    // CKP-24: the current-path label must not render a doubled colon.
+    it('should not double the current-path colon', async () => {
+        render(
+            <DirectoryPicker
+                isOpen={true}
+                onClose={mockOnClose}
+                onSelect={mockOnSelect}
+                initialPath="/home/user"
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText(/Current path:/)).toBeInTheDocument();
+        });
+        expect(screen.queryByText(/Current path::/)).not.toBeInTheDocument();
+    });
 });

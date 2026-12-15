@@ -207,9 +207,15 @@ export async function projectLogs (projectPath: string, service?: string, projec
     return parseResponse<LogsData>(output);
 }
 
+// listDirectory lists only directories (CKP-10): files would raise an
+// error alert when clicked. find(1) with -type d and a trailing sort keeps
+// the listing stable.
 export async function listDirectory (dirPath: string): Promise<string[]> {
-    const output = await cockpit.spawn(['ls', '-1', dirPath], { err: 'message' });
-    return output.trim().split('\n').filter(Boolean);
+    const output = await cockpit.spawn(
+        ['find', dirPath, '-maxdepth', '1', '-mindepth', '1', '-type', 'd', '-printf', '%f\n'],
+        { err: 'message' }
+    );
+    return output.trim().split('\n').filter(Boolean).sort();
 }
 
 export async function checkComposeFile (dirPath: string): Promise<boolean> {

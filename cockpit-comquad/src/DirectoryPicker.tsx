@@ -29,33 +29,69 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
     isOpen,
     onClose,
     onSelect,
-    initialPath = '/home'
+    initialPath
 }) => {
-    const [currentPath, setCurrentPath] = useState(initialPath);
+    const [currentPath, setCurrentPath] = useState<string>('');
     const [directories, setDirectories] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    // CKP-10: without an explicit initial path, start at the user's home
+    // directory instead of a hard-coded /home.
     useEffect(() => {
-        if (isOpen) {
-            loadDirectory(currentPath);
+        if (!isOpen || currentPath !== '') {
+            return;
         }
-    }, [isOpen]);
+        if (initialPath) {
+            setCurrentPath(initialPath);
+            return;
+        }
+        let cancelled = false;
+        cockpit.user().then((user: { home?: string }) => {
+            if (!cancelled) {
+                setCurrentPath(user?.home || '/');
+            }
+        }).catch(() => {
+            if (!cancelled) {
+                setCurrentPath('/');
+            }
+        });
+        return () => { cancelled = true; };
+    }, [isOpen, currentPath, initialPath]);
+
+    // CKP-10: a stale response for a directory the user already left must
+    // not overwrite the current listing.
+    const loadRequest = React.useRef(0);
 
     const loadDirectory = async (path: string) => {
+        const request = ++loadRequest.current;
         setLoading(true);
         setError(null);
         try {
             const dirs = await client.listDirectory(path);
+            if (loadRequest.current !== request) {
+                return;
+            }
             setDirectories(dirs);
             setCurrentPath(path);
         } catch (err) {
+            if (loadRequest.current !== request) {
+                return;
+            }
             setError(err instanceof Error ? err.message : _('Failed to load directory'));
             setDirectories([]);
         } finally {
-            setLoading(false);
+            if (loadRequest.current === request) {
+                setLoading(false);
+            }
         }
     };
+
+    useEffect(() => {
+        if (isOpen && currentPath) {
+            loadDirectory(currentPath);
+        }
+    }, [isOpen, currentPath]);
 
     const handleDirectoryClick = (dir: string) => {
         const newPath = currentPath === '/' ? `/${dir}` : `${currentPath}/${dir}`;
@@ -155,6 +191,9 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
                                     directories.map((dir) => (
                                         <div
                                             key={dir}
+                                            role='button'
+                                            tabIndex={0}
+                                            aria-label={dir}
                                             style={{
                                                 cursor: 'pointer',
                                                 padding: '0.5rem 0.75rem',
@@ -163,6 +202,12 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
                                                 borderRadius: '4px'
                                             }}
                                             onClick={() => handleDirectoryClick(dir)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    handleDirectoryClick(dir);
+                                                }
+                                            }}
                                             onMouseEnter={(e) => {
                                                 e.currentTarget.style.backgroundColor = '#f0f0f0';
                                             }}
@@ -179,7 +224,7 @@ export const DirectoryPicker: React.FC<DirectoryPickerProps> = ({
                     )}
 
                 <div style={{ marginTop: '1rem', fontSize: '0.9rem', color: '#666', padding: '0.5rem 0' }}>
-                    {_('Current path:')}: <strong>{currentPath}</strong>
+                    {_('Current path')}: <strong>{currentPath}</strong>
               </div>
           </ModalBody>
             <ModalFooter>

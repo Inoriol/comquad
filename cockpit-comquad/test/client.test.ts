@@ -18,6 +18,21 @@ describe('client', () => {
             expect(result).toEqual(['dir1', 'dir2', 'dir3']);
         });
 
+        // CKP-10: only directories are listed (no files) and the result is
+        // sorted, via find(1) instead of ls.
+        it('should list only directories with find', async () => {
+            mockCockpit.spawn.mockResolvedValueOnce('b-dir\na-dir\n');
+
+            const result = await client.listDirectory('/home/user');
+
+            const args = mockCockpit.spawn.mock.calls[0][0] as string[];
+            expect(args[0]).toBe('find');
+            expect(args).toContain('-type');
+            expect(args).toContain('d');
+            expect(args).toContain('-maxdepth');
+            expect(result).toEqual(['a-dir', 'b-dir']);
+        });
+
         it('should filter empty lines', async () => {
             mockCockpit.spawn.mockResolvedValueOnce('dir1\n\ndir2\n\n');
 
