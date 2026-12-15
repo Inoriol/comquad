@@ -98,7 +98,7 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
         }
     };
 
-    const toggleFile = (name: string) => toggleSetItem(expandedFiles, setExpandedFiles, name);
+    const toggleFile = (name: string) => toggleSetItem(setExpandedFiles, name);
 
     const handleDirectorySelect = (selectedPath: string) => {
         setPath(selectedPath);

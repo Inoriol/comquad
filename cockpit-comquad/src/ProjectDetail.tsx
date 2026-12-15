@@ -177,7 +177,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack, o
         setDeleteVolumes(false);
     };
 
-    const toggleFile = (name: string) => toggleSetItem(expandedFiles, setExpandedFiles, name);
+    const toggleFile = (name: string) => toggleSetItem(setExpandedFiles, name);
 
     const handleResourceClick = async (resourceName: string) => {
         setResourceModal({ open: true, name: resourceName, content: '', loading: true });

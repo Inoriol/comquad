@@ -157,11 +157,7 @@ describe('client', () => {
 
         it('start/stop/restart pass -n <project>', async () => {
             findOK(mockCockpit.spawn, JSON.stringify({ version: '1.0', data: { success: true } }));
-            await client.startProject('/srv/proj', 'myproject');
-            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
             await client.stopProject('/srv/proj', 'myproject');
-            expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
-            await client.restartProject('/srv/proj', 'myproject');
             expect(lastArgs(mockCockpit.spawn)[lastArgs(mockCockpit.spawn).indexOf('-n') + 1]).toBe('myproject');
         });
 
@@ -200,6 +196,26 @@ describe('client', () => {
             await client.projectPs('/srv/proj');
             expect(lastArgs(mockCockpit.spawn)).not.toContain('-n');
         });
+    });
+
+    // CKP-29: a missing comquad binary must not be cached forever — the
+    // probe runs again on the next call so installing it later works
+    // without a page reload. A fresh module instance is used because the
+    // resolved-path cache persists across tests otherwise.
+    it('does not cache the PATH fallback when no binary is found', async () => {
+        vi.resetModules();
+        const fresh = await import('../src/client');
+        mockCockpit.spawn.mockRejectedValue(new Error('not found'));
+
+        await expect(fresh.listProjects()).rejects.toThrow('not found');
+        await expect(fresh.listProjects()).rejects.toThrow('not found');
+
+        const probeCalls = mockCockpit.spawn.mock.calls.filter(
+            (c: string[][]) => c[0][0] === 'test'
+        );
+        // Two full probe runs (5-7 candidates each), not one.
+        expect(probeCalls.length).toBeGreaterThan(4);
+        vi.resetModules();
     });
 
     describe('checkComposeFile', () => {

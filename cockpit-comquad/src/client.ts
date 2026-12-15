@@ -9,7 +9,6 @@ import type {
     LifecycleData,
     DownData,
     UpData,
-    LogsData,
     DryRunData,
     RunData
 } from './types';
@@ -51,8 +50,9 @@ async function findComquad (): Promise<string> {
         }
     }
 
-    comquadPath = 'comquad';
-    return comquadPath;
+    // CKP-29: the PATH fallback is not cached, so installing comquad later
+    // works without a page reload.
+    return 'comquad';
 }
 
 // Build an Error from a cockpit.spawn rejection. Cockpit's spawn passes the
@@ -78,7 +78,7 @@ export function errorFromSpawn (ex: unknown, data?: string): Error {
 
 async function runComquad (args: string[], options?: { directory?: string }): Promise<string> {
     const comquad = await findComquad();
-    const fullArgs = [comquad, ...args.slice(1)];
+    const fullArgs = [comquad, ...args];
     return await new Promise<string>((resolve, reject) => {
         // cockpit.spawn rejects with (exception, stdoutData); a plain promise
         // rejects with one argument, in which case data is undefined.
@@ -104,49 +104,39 @@ function withProjectName (args: string[], projectName?: string): string[] {
 }
 
 export async function listProjects (): Promise<Project[]> {
-    const output = await runComquad(['comquad', 'list', '--json']);
+    const output = await runComquad(['list', '--json']);
     const data = parseResponse<{ projects: Project[] }>(output);
     return data.projects;
 }
 
 export async function projectPs (projectPath: string, projectName?: string): Promise<Container[]> {
-    const output = await runComquad(withProjectName(['comquad', 'ps', '--json'], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['ps', '--json'], projectName), { directory: projectPath });
     const data = parseResponse<{ containers: Container[] }>(output);
     return data.containers;
 }
 
 export async function viewProject (projectPath: string, projectName?: string): Promise<ViewData> {
-    const output = await runComquad(withProjectName(['comquad', 'view', '--json'], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['view', '--json'], projectName), { directory: projectPath });
     return parseResponse<ViewData>(output);
 }
 
 export async function viewUnit (projectPath: string, service: string, projectName?: string): Promise<UnitFile> {
-    const output = await runComquad(withProjectName(['comquad', 'view', '--json', service], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['view', '--json', service], projectName), { directory: projectPath });
     return parseResponse<UnitFile>(output);
 }
 
-export async function startProject (projectPath: string, projectName?: string): Promise<LifecycleData> {
-    const output = await runComquad(withProjectName(['comquad', 'start', '--json'], projectName), { directory: projectPath });
-    return parseResponse<LifecycleData>(output);
-}
-
 export async function updateProject (projectPath: string, projectName?: string): Promise<UpData> {
-    const output = await runComquad(withProjectName(['comquad', 'up', '--json', '--no-diff'], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['up', '--json', '--no-diff'], projectName), { directory: projectPath });
     return parseResponse<UpData>(output);
 }
 
 export async function stopProject (projectPath: string, projectName?: string): Promise<LifecycleData> {
-    const output = await runComquad(withProjectName(['comquad', 'stop', '--json'], projectName), { directory: projectPath });
-    return parseResponse<LifecycleData>(output);
-}
-
-export async function restartProject (projectPath: string, projectName?: string): Promise<LifecycleData> {
-    const output = await runComquad(withProjectName(['comquad', 'restart', '--json'], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['stop', '--json'], projectName), { directory: projectPath });
     return parseResponse<LifecycleData>(output);
 }
 
 export async function removeProject (projectPath: string, projectName?: string, deleteVolumes: boolean = false): Promise<DownData> {
-    const args = ['comquad', 'down', '--json', '-y'];
+    const args = ['down', '--json', '-y'];
     if (deleteVolumes) {
         args.push('-d');
     }
@@ -155,22 +145,13 @@ export async function removeProject (projectPath: string, projectName?: string, 
 }
 
 export async function deployProject (projectPath: string, projectName?: string): Promise<UpData> {
-    const output = await runComquad(withProjectName(['comquad', 'up', '--json', '--no-diff'], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['up', '--json', '--no-diff'], projectName), { directory: projectPath });
     return parseResponse<UpData>(output);
 }
 
 export async function dryRunProject (projectPath: string, projectName?: string): Promise<DryRunData> {
-    const output = await runComquad(withProjectName(['comquad', 'up', '--json', '--dry-run'], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['up', '--json', '--dry-run'], projectName), { directory: projectPath });
     return parseResponse<DryRunData>(output);
-}
-
-export async function projectLogs (projectPath: string, service?: string, projectName?: string): Promise<LogsData> {
-    const args = ['comquad', 'logs', '--json'];
-    if (service) {
-        args.push(service);
-    }
-    const output = await runComquad(withProjectName(args, projectName), { directory: projectPath });
-    return parseResponse<LogsData>(output);
 }
 
 // listDirectory lists only directories (CKP-10): files would raise an
@@ -195,6 +176,6 @@ export async function checkComposeFile (dirPath: string): Promise<boolean> {
 }
 
 export async function runJob (projectPath: string, jobName: string, projectName?: string): Promise<RunData> {
-    const output = await runComquad(withProjectName(['comquad', 'run', '--json', jobName], projectName), { directory: projectPath });
+    const output = await runComquad(withProjectName(['run', '--json', jobName], projectName), { directory: projectPath });
     return parseResponse<RunData>(output);
 }
