@@ -335,7 +335,10 @@ func analyzeSharedVolumes(services composetypes.Services) map[string]bool {
 					bindMountRefs[source]++
 					seenBind[source] = true
 				}
-			} else if v.Type != composetypes.VolumeTypeTmpfs {
+			} else if v.Type == composetypes.VolumeTypeVolume && v.Source != "" {
+				// Only real named volumes count; anonymous volumes and
+				// unsupported mount types (npipe, image, ...) are not
+				// shared named volumes (C2Q-18).
 				name := v.Source
 				if !seenNamed[name] {
 					namedVolRefs[name]++

@@ -16,11 +16,13 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 	} else {
 		prefix = cfg.FilePrefix
 	}
+	// dependsOnBuild (see below) handles native .build references in
+	// Image=; only unit references with generated quadlet suffixes are
+	// rewritten here.
 	refKeys := map[string][]string{
 		"Network": {".network"},
 		"Volume":  {".volume"},
 		"Image":   {".image", ".build", ".cq-image", ".cq-build"},
-		"Mount":   {".volume", ".image", ".cq-image"},
 		"Secret":  {".secretref"},
 	}
 	unitRefKeys := map[string]string{

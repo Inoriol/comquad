@@ -19,17 +19,14 @@ func ApplyAutoUpdate(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 		if isJobUnit(units[ui], cfg) {
 			continue
 		}
+		// C2Q-18: containers whose image comes from a build (native .build
+		// reference or a pseudo .cq-build service dependency) are updated
+		// by rebuilding, not by AutoUpdate.
+		if dependsOnBuild(units, units[ui]) {
+			continue
+		}
 		for si := range units[ui].Sections {
 			if units[ui].Sections[si].Name != c2qtypes.SectionContainer {
-				continue
-			}
-			hasBuild := false
-			for _, d := range units[ui].Sections[si].Directives {
-				if d.Key == "Image" && len(d.Values) > 0 && strings.HasSuffix(d.Values[0], ".build") {
-					hasBuild = true
-				}
-			}
-			if hasBuild {
 				continue
 			}
 			found := false
@@ -47,4 +44,39 @@ func ApplyAutoUpdate(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 	}
 
 	return units
+}
+
+// dependsOnBuild reports whether the container unit references a build
+// unit: a native .build reference in Image= or an After=/Requires= link to
+// a pseudo .cq-build service (applied by ApplyReferences).
+func dependsOnBuild(all []c2qtypes.QuadletUnit, u c2qtypes.QuadletUnit) bool {
+	for si := range u.Sections {
+		sec := &u.Sections[si]
+		if sec.Name == c2qtypes.SectionContainer {
+			for _, d := range sec.Directives {
+				if d.Key == "Image" && len(d.Values) > 0 && strings.HasSuffix(d.Values[0], ".build") {
+					return true
+				}
+			}
+		}
+		if sec.Name == c2qtypes.SectionUnit {
+			pseudoBuilds := make(map[string]bool)
+			for _, other := range all {
+				if other.Type == c2qtypes.UnitCQBuild {
+					pseudoBuilds[other.Name+"-build.service"] = true
+				}
+			}
+			for _, d := range sec.Directives {
+				if d.Key != "After" && d.Key != "Requires" && d.Key != "BindsTo" {
+					continue
+				}
+				for _, v := range d.Values {
+					if pseudoBuilds[v] {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
 }

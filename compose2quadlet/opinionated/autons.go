@@ -19,6 +19,25 @@ func ApplyAutoNS(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qtypes.
 	anchorServiceRef := anchorUnitName + ".service"
 	anchorContainerName := resolveContainerName(units, anchorUnitName, cfg.AutoNS.AnchorService, cfg)
 
+	// C2Q-19: a missing anchor means every other container would join a
+	// nonexistent container namespace. Fail loudly instead.
+	anchorFound := false
+	for _, u := range units {
+		if u.Type == c2qtypes.UnitContainer && u.Name == anchorUnitName {
+			anchorFound = true
+			break
+		}
+	}
+	if !anchorFound {
+		cfg.Warn(c2qtypes.Warning{
+			Level:   c2qtypes.WarningFatal,
+			Service: cfg.AutoNS.AnchorService,
+			Field:   "autons.anchor",
+			Message: fmt.Sprintf("AutoNS anchor service %q has no generated container unit", cfg.AutoNS.AnchorService),
+		})
+		return units
+	}
+
 	autoNSAnchorArg := fmt.Sprintf("--userns=auto:uidmapping=0:%d:%d", cfg.AutoNS.StackBaseUID, autoNSRangeSize)
 	autoNSJoinArg := fmt.Sprintf("--userns=container:%s", anchorContainerName)
 	idmapOpt := "idmap"
@@ -125,14 +144,26 @@ func appendVolumeOption(value string, opt string) string {
 	return value + "," + opt
 }
 
+// appendMountOption appends the idmap option to a Mount= value. Mount= is a
+// comma-separated field list; the option may appear as a bare field or
+// inside an options= list, both of which are checked as whole fields rather
+// than substrings (C2Q-19).
 func appendMountOption(value string, opt string) string {
-	if strings.Contains(value, "options="+opt) || strings.Contains(value, ","+opt) {
-		return value
+	fields := strings.Split(value, ",")
+	optionsIdx := -1
+	for i, f := range fields {
+		if f == opt {
+			return value
+		}
+		if strings.HasPrefix(f, "options=") {
+			optionsIdx = i
+		}
 	}
-	if idx := strings.Index(value, "options="); idx != -1 {
+	if optionsIdx == -1 {
 		return value + ",options=" + opt
 	}
-	return value + ",options=" + opt
+	fields[optionsIdx] = fields[optionsIdx] + "," + opt
+	return strings.Join(fields, ",")
 }
 
 // hasVolumeOption reports whether the options field contains the option.

@@ -111,9 +111,10 @@ func validateDirective(unitName, section, key string, values []string) error {
 func writeUnit(w io.Writer, unit c2q.QuadletUnit) error {
 	first := true
 	for _, sec := range unit.Sections {
-		if len(sec.Directives) == 0 {
-			continue
-		}
+		// C2Q-20: sections with zero directives still render their header.
+		// A .network unit with only [Network] is accepted by quadlet and
+		// produces a valid podman network create service (verified against
+		// podman 6.2.0), while a completely empty file is not meaningful.
 		if !first {
 			if _, err := io.WriteString(w, "\n"); err != nil {
 				return err

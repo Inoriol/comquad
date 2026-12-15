@@ -128,7 +128,10 @@ func TestMarshal_MultipleSections(t *testing.T) {
 	}
 }
 
-func TestMarshal_EmptySectionsOmitted(t *testing.T) {
+// C2Q-20: empty sections render their bare header. Quadlet accepts a
+// .network file with only a [Network] header (verified against podman
+// 6.2.0), which keeps generated default network units valid.
+func TestMarshal_EmptySectionsRenderHeader(t *testing.T) {
 	unit := c2q.QuadletUnit{
 		Type: c2q.UnitContainer,
 		Name: "web",
@@ -147,9 +150,28 @@ func TestMarshal_EmptySectionsOmitted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := "[Container]\nImage=nginx\n"
+	expected := "[Unit]\n\n[Container]\nImage=nginx\n\n[Install]\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
+	}
+}
+
+// C2Q-20: a default network unit with an empty [Network] section
+// serializes to a bare header, not to nothing.
+func TestMarshal_EmptyNetworkSectionKeepsHeader(t *testing.T) {
+	unit := c2q.QuadletUnit{
+		Type: c2q.UnitNetwork,
+		Name: "cq-proj-default",
+		Sections: []c2q.Section{
+			{Name: c2q.SectionNetwork},
+		},
+	}
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "[Network]\n" {
+		t.Fatalf("expected %q, got %q", "[Network]\n", out)
 	}
 }
 
@@ -297,8 +319,8 @@ func TestMarshal_VolumeUnit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out != "" {
-		t.Fatalf("expected empty output for empty section, got %q", out)
+	if out != "[Volume]\n" {
+		t.Fatalf("expected %q for empty section, got %q", "[Volume]\n", out)
 	}
 }
 
