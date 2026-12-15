@@ -1,10 +1,82 @@
 package pseudo
 
 import (
+	"strings"
 	"testing"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
+
+// sectionOf returns the named section of a unit, failing the test if absent.
+func sectionOf(t *testing.T, unit c2qtypes.QuadletUnit, name string) *c2qtypes.Section {
+	t.Helper()
+	for i := range unit.Sections {
+		if unit.Sections[i].Name == name {
+			return &unit.Sections[i]
+		}
+	}
+	t.Fatalf("unit %s has no [%s] section", unit.Name, name)
+	return nil
+}
+
+// C2Q-13: the plaintext staging file for an environment secret is removed
+// right after podman secret create consumed it.
+func TestConvertSecret_EnvironmentRemovesPlaintextFile(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQSecret,
+		Name: "db_password",
+		Sections: []c2qtypes.Section{
+			{
+				Name: c2qtypes.SectionSecret,
+				Directives: []c2qtypes.Directive{
+					{Key: "Source", Values: []string{"environment"}},
+					{Key: "Environment", Values: []string{"DB_PASSWORD"}},
+				},
+			},
+		},
+	}
+
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
+	serviceSection := sectionOf(t, result, c2qtypes.SectionService)
+
+	found := false
+	for _, d := range serviceSection.Directives {
+		if d.Key == "ExecStartPost" && len(d.Values) > 0 &&
+			strings.Contains(d.Values[0], "/usr/bin/rm -f") &&
+			strings.Contains(d.Values[0], "/run/comquad/secrets/db_password.env") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected ExecStartPost removing the plaintext staging file")
+	}
+}
+
+// C2Q-13: file and driver secrets have no staging file, so no cleanup line.
+func TestConvertSecret_FileHasNoPlaintextCleanup(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQSecret,
+		Name: "cert",
+		Sections: []c2qtypes.Section{
+			{
+				Name: c2qtypes.SectionSecret,
+				Directives: []c2qtypes.Directive{
+					{Key: "Source", Values: []string{"file"}},
+					{Key: "Path", Values: []string{"/etc/pki/cert.pem"}},
+				},
+			},
+		},
+	}
+
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
+	serviceSection := sectionOf(t, result, c2qtypes.SectionService)
+
+	for _, d := range serviceSection.Directives {
+		if d.Key == "ExecStartPost" {
+			t.Errorf("file secrets must not remove files: %v", d.Values)
+		}
+	}
+}
 
 func TestConvertSecret_Environment(t *testing.T) {
 	unit := c2qtypes.QuadletUnit{

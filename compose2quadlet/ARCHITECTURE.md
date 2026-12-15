@@ -478,14 +478,15 @@ Description=comquad secret: db_password
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'podman secret create --replace db_password <runtime-secrets-dir>/db_password.env'
+ExecStart=/usr/bin/podman secret create --replace db_password <runtime-secrets-dir>/db_password.env
+ExecStartPost=/usr/bin/rm -f <runtime-secrets-dir>/db_password.env
 ExecStop=-/usr/bin/podman secret rm db_password
 
 [Install]
 WantedBy=default.target
 ```
 
-For environment secrets, comquad writes the environment variable value to `<runtime-secrets-dir>/<name>.env` during deployment (the path is configured via `WithRuntimeSecretsDirectory()`). The secret service then loads this file into Podman's secret store.
+For environment secrets, comquad writes the environment variable value to `<runtime-secrets-dir>/<name>.env` during deployment (the path is configured via `WithRuntimeSecretsDirectory()`). The secret service then loads this file into Podman's secret store, and `ExecStartPost` removes the plaintext staging file right after (C2Q-13).
 
 #### `.cq-image` — Image Pull Fallback (Podman 4.4.0-4.7.x)
 
@@ -587,7 +588,8 @@ Description=comquad secret: db_password
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'podman secret create --replace db_password <runtime-secrets-dir>/db_password.env'
+ExecStart=/usr/bin/podman secret create --replace db_password <runtime-secrets-dir>/db_password.env
+ExecStartPost=/usr/bin/rm -f <runtime-secrets-dir>/db_password.env
 ExecStop=-/usr/bin/podman secret rm db_password
 
 [Install]

@@ -53,6 +53,16 @@ func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string, _ *warni
 			Key:    "ExecStart",
 			Values: []string{execStart},
 		})
+		if sourceType == "environment" {
+			// C2Q-13: the plaintext staging file is removed right after
+			// podman secret create consumed it; it lives on tmpfs but
+			// persisted until reboot otherwise.
+			secretFile := runtimeSecretsDir + "/" + unit.Name + ".env"
+			serviceDirs = append(serviceDirs, c2qtypes.Directive{
+				Key:    "ExecStartPost",
+				Values: []string{systemdQuoteArgs([]string{"/usr/bin/rm", "-f", secretFile})},
+			})
+		}
 		serviceDirs = append(serviceDirs, c2qtypes.Directive{
 			Key:    "ExecStop",
 			Values: []string{"-/usr/bin/podman secret rm " + unit.Name},

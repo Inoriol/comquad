@@ -141,8 +141,12 @@ The name of the host environment variable to read the secret value from. Only va
 During deployment, comquad reads the environment variable and writes its value to a temporary file at `<runtime-secrets-dir>/<name>.env` (mode 0600). The runtime secrets directory is `$XDG_RUNTIME_DIR/comquad/secrets/` for rootless mode (default: `/run/user/<uid>/comquad/secrets/`) or `/run/comquad/secrets/` for rootful mode. The generated service then loads this file into Podman's secret store:
 
 ```
-ExecStart=/bin/sh -c '/usr/bin/podman secret create --replace <name> <runtime-secrets-dir>/<name>.env'
+ExecStart=/usr/bin/podman secret create --replace <name> <runtime-secrets-dir>/<name>.env
+ExecStartPost=/usr/bin/rm -f <runtime-secrets-dir>/<name>.env
 ```
+
+The staging file is removed immediately after the secret is created (C2Q-13);
+the file is rewritten by comquad on every deployment before the service runs.
 
 If the environment variable is not set or is empty at deployment time, no secret file is created and the service will fail to start.
 
@@ -197,12 +201,17 @@ Description=comquad secret: db_password
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c '/usr/bin/podman secret create --replace db_password <runtime-secrets-dir>/db_password.env'
+ExecStart=/usr/bin/podman secret create --replace db_password <runtime-secrets-dir>/db_password.env
+ExecStartPost=/usr/bin/rm -f <runtime-secrets-dir>/db_password.env
 ExecStop=-/usr/bin/podman secret rm db_password
 
 [Install]
 WantedBy=default.target
 ```
+
+`ExecStartPost` removes the plaintext staging file immediately after
+`podman secret create` consumed it (paths with spaces or quotes are
+systemd-quoted in the actual output).
 
 ### File Secret
 
