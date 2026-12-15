@@ -529,10 +529,11 @@ This differs from native `.image` units where containers use `Image=web.image` a
 
 For Podman versions below 5.2.0 (when native `.build` quadlet was introduced), the library generates `.cq-build` units that are converted to `.service` units with `ExecStart=podman build`.
 
-**Input:** `.cq-build` unit with `[Build]` section:
+**Input:** `.cq-build` unit with `[Build]` section (compose-go resolves the
+build context to an absolute path, so `SetWorkingDirectory` is absolute):
 ```ini
 [Build]
-SetWorkingDirectory=./app
+SetWorkingDirectory=/home/user/myapp/app
 ImageTag=myapp_app:latest
 ```
 
@@ -544,8 +545,8 @@ Description=comquad image build: app
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=./app
-ExecStart=/usr/bin/podman build -t myapp_app:latest .
+WorkingDirectory=/home/user/myapp/app
+ExecStart=/usr/bin/podman build -t myapp_app:latest /home/user/myapp/app
 
 [Install]
 WantedBy=default.target
@@ -619,7 +620,8 @@ Use `WithoutPseudoQuadlet()` to disable the fallback. When disabled:
 
 ```go
 units, _ := c2q.Transpile(project, opts...)
-units = pseudo.ConvertPseudoUnits(units)  // Converts .cq-* → .service
+units, warnings := pseudo.ConvertPseudoUnitsDetailed(units, runtimeSecretsDir)
+// Or: units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir)  // discards warnings
 ```
 
 **Extensibility:** The generator is designed to support future pseudo types. Add new converters to `pseudo/` and update `ConvertPseudoUnits()`.

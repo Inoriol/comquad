@@ -757,12 +757,13 @@ Container units reference the service via `After=<name>.service` instead of `Ima
 
 For services with `build:` when Podman < 5.2.0:
 
-**Input:** Service with `build: ./app`
+**Input:** Service with `build:` (compose-go resolves the context to an
+absolute path, so the generated context is absolute):
 
 **Generated `.cq-build` unit:**
 ```ini
 [Build]
-SetWorkingDirectory=./app
+SetWorkingDirectory=/home/user/myapp/app
 ImageTag=myapp_app:latest
 ```
 
@@ -774,8 +775,8 @@ Description=comquad image build: app
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=/path/to/app
-ExecStart=/usr/bin/podman build -t myapp_app:latest .
+WorkingDirectory=/home/user/myapp/app
+ExecStart=/usr/bin/podman build -t myapp_app:latest /home/user/myapp/app
 
 [Install]
 WantedBy=default.target

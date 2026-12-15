@@ -7,7 +7,7 @@ import (
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
 
-func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string) c2qtypes.QuadletUnit {
+func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string, _ *warningRecorder) c2qtypes.QuadletUnit {
 	var secretSection *c2qtypes.Section
 	for i := range unit.Sections {
 		if unit.Sections[i].Name == c2qtypes.SectionSecret {

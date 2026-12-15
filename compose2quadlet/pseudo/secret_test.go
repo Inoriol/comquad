@@ -21,7 +21,7 @@ func TestConvertSecret_Environment(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
 
 	if result.Type != c2qtypes.UnitCQSecret {
 		t.Fatalf("expected cq-secret type, got %s", result.Type)
@@ -95,7 +95,7 @@ func TestConvertSecret_File(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
 
 	if result.Type != c2qtypes.UnitCQSecret {
 		t.Fatalf("expected cq-secret type, got %s", result.Type)
@@ -156,7 +156,7 @@ func TestConvertSecret_WithDriver(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -199,7 +199,7 @@ func TestConvertSecret_WithDriverOpts(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -241,7 +241,7 @@ func TestConvertSecret_EnvironmentWithDriver(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -283,7 +283,7 @@ func TestConvertSecret_DriverOnly(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil)
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {

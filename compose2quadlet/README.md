@@ -186,7 +186,7 @@ Pseudo-quadlet services follow the same naming convention as native quadlet serv
 units, _ := c2q.Transpile(project,
     c2q.WithPodmanVersion(c2q.Version{Major: 4, Minor: 6}),
 )
-units = pseudo.ConvertPseudoUnits(units)  // Converts .cq-* → .service (preserving type for state tracking)
+units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir)  // Converts .cq-* → .service (preserving type for state tracking)
 ```
 
 **Disable fallback:**

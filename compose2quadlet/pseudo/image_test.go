@@ -20,7 +20,7 @@ func TestConvertImage_Basic(t *testing.T) {
 		},
 	}
 
-	result := convertImage(unit)
+	result := convertImage(unit, nil)
 
 	if result.Type != c2qtypes.UnitCQImage {
 		t.Fatalf("expected cq-image type, got %s", result.Type)
@@ -77,7 +77,7 @@ func TestConvertImage_NoImage(t *testing.T) {
 		},
 	}
 
-	result := convertImage(unit)
+	result := convertImage(unit, nil)
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {

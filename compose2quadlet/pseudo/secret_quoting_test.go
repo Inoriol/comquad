@@ -22,7 +22,7 @@ func TestConvertSecret_Quoting(t *testing.T) {
 	}
 
 	// A runtime secrets dir with a space must stay one argument.
-	out := convertSecret(unit, "/run/user/1000/com quad/secrets")
+	out := convertSecret(unit, "/run/user/1000/com quad/secrets", nil)
 	var execStart string
 	for _, s := range out.Sections {
 		if s.Name == c2qtypes.SectionService {
