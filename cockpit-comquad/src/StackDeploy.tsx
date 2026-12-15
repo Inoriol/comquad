@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // SPDX-FileCopyrightText: 2026 Inoriol
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
     Page,
     PageSection,
@@ -39,6 +39,14 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
     const [dryRun, setDryRun] = useState<DryRunData | null>(null);
     const [previewError, setPreviewError] = useState<string | null>(null);
     const [expandedFiles, setExpandedFiles] = useState<Set<string>>(new Set());
+    // CKP-9: the completion timer is cleared on unmount so it never fires
+    // after the user left the deploy view.
+    const completeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(() => () => {
+        if (completeTimer.current) {
+            clearTimeout(completeTimer.current);
+        }
+    }, []);
 
     const handleDeploy = async () => {
         if (!path.trim()) {
@@ -49,9 +57,20 @@ export const StackDeploy: React.FC<StackDeployProps> = ({ onDeployComplete, onCa
         setDeploying(true);
         setError(null);
         try {
-            await client.deployProject(path.trim());
+            const hasCompose = await client.checkComposeFile(path.trim());
+            if (!hasCompose) {
+                setError(_('No compose file found in the selected directory'));
+                setDeploying(false);
+                return;
+            }
+            const result = await client.deployProject(path.trim());
+            if (!result.success) {
+                setError(_('The deployment failed. Check the comquad logs for details.'));
+                setDeploying(false);
+                return;
+            }
             setShowSuccess(true);
-            setTimeout(() => {
+            completeTimer.current = setTimeout(() => {
                 onDeployComplete();
             }, 2000);
         } catch (err) {

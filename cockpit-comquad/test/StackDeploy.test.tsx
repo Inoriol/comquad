@@ -136,4 +136,67 @@ describe('StackDeploy', () => {
         vi.doUnmock('../src/StackDeploy');
         vi.resetModules();
     });
+
+    // CKP-9: UpData.success is honoured — a failed deployment (success
+    // false) shows an error instead of the success screen.
+    it('should show an error when the deploy reports failure', async () => {
+        vi.mocked(client.checkComposeFile).mockResolvedValue(true);
+        vi.mocked(client.deployProject).mockResolvedValue({
+            project: 'p', source_path: '/p', files_written: [], units_started: [], success: false
+        });
+
+        const user = userEvent.setup();
+        render(
+            <StackDeploy
+                onDeployComplete={mockOnDeployComplete}
+                onCancel={mockOnCancel}
+            />
+        );
+
+        await user.type(screen.getByPlaceholderText('/home/user/myproject'), '/home/user/myproject');
+        await user.click(screen.getByRole('button', { name: /Deploy Stack/i }));
+
+        expect(await screen.findByText('Deployment failed')).toBeInTheDocument();
+        expect(mockOnDeployComplete).not.toHaveBeenCalled();
+    });
+
+    // CKP-9: checkComposeFile is called before deploying.
+    it('should refuse to deploy a directory without a compose file', async () => {
+        vi.mocked(client.checkComposeFile).mockResolvedValue(false);
+
+        const user = userEvent.setup();
+        render(
+            <StackDeploy
+                onDeployComplete={mockOnDeployComplete}
+                onCancel={mockOnCancel}
+            />
+        );
+
+        await user.type(screen.getByPlaceholderText('/home/user/myproject'), '/home/user/myproject');
+        await user.click(screen.getByRole('button', { name: /Deploy Stack/i }));
+
+        expect(await screen.findByText(/no compose file/i)).toBeInTheDocument();
+        expect(client.deployProject).not.toHaveBeenCalled();
+    });
+
+    // CKP-9: the success path reports the CLI result and still completes.
+    it('should show success and complete when the deploy reports success', async () => {
+        vi.mocked(client.checkComposeFile).mockResolvedValue(true);
+        vi.mocked(client.deployProject).mockResolvedValue({
+            project: 'p', source_path: '/p', files_written: [], units_started: [], success: true
+        });
+
+        const user = userEvent.setup();
+        render(
+            <StackDeploy
+                onDeployComplete={mockOnDeployComplete}
+                onCancel={mockOnCancel}
+            />
+        );
+
+        await user.type(screen.getByPlaceholderText('/home/user/myproject'), '/home/user/myproject');
+        await user.click(screen.getByRole('button', { name: /Deploy Stack/i }));
+
+        expect(await screen.findByText('Stack deployed successfully')).toBeInTheDocument();
+    });
 });
