@@ -5,8 +5,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cockpit-comquad\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"Report-Msgid-Bugs-To: https://github.com/Inoriol/comquad/issues\n"
+"POT-Creation-Date: 2026-12-15 23:19+0900\n"
 "PO-Revision-Date: 2026-01-01 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Turkish\n"
@@ -16,356 +16,423 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/app.tsx
-msgid "Comquad Stacks"
-msgstr "Comquad Yığınları"
-
-#: src/app.tsx
-msgid "Deploy Stack"
-msgstr "Yığın Dağıt"
-
-#: src/app.tsx
-msgid "Refresh"
-msgstr "Yenile"
-
-#: src/app.tsx
-msgid "Error loading projects"
-msgstr "Projeler yüklenirken hata oluştu"
-
-#: src/app.tsx
-msgid "Retry"
-msgstr "Yeniden Dene"
-
-#: src/app.tsx
-msgid "Loading projects..."
-msgstr "Projeler yükleniyor..."
-
-#: src/app.tsx
-msgid "No stacks deployed"
-msgstr "Dağıtılmış yığın yok"
-
-#: src/app.tsx
-msgid "Deploy your first compose.yaml to get started."
-msgstr "Başlamak için ilk compose.yaml dosyanızı dağıtın."
-
-#: src/app.tsx
+#: src/app.tsx:31
 msgid "Failed to load projects"
 msgstr "Projeler yüklenemedi"
 
-#: src/ProjectsList.tsx
+#: src/app.tsx:93
+msgid "Comquad Stacks"
+msgstr "Comquad Yığınları"
+
+#: src/app.tsx:100 src/ProjectDetail.tsx:252
+msgid "Refresh"
+msgstr "Yenile"
+
+#: src/app.tsx:105 src/app.tsx:135 src/StackDeploy.tsx:128
+#: src/StackDeploy.tsx:198
+msgid "Deploy Stack"
+msgstr "Yığın Dağıt"
+
+#: src/app.tsx:114
+msgid "Error loading projects"
+msgstr "Projeler yüklenirken hata oluştu"
+
+#: src/app.tsx:117
+msgid "Retry"
+msgstr "Yeniden Dene"
+
+#: src/app.tsx:124
+msgid "Loading projects..."
+msgstr "Projeler yükleniyor..."
+
+#: src/app.tsx:130
+msgid "No stacks deployed"
+msgstr "Dağıtılmış yığın yok"
+
+#: src/app.tsx:132
+msgid "Deploy your first compose.yaml to get started."
+msgstr "Başlamak için ilk compose.yaml dosyanızı dağıtın."
+
+#: src/ProjectsList.tsx:18
 msgid "Projects table"
 msgstr "Projeler tablosu"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:323
+#: src/ProjectDetail.tsx:333 src/ProjectDetail.tsx:371
+#: src/ProjectDetail.tsx:382 src/ProjectDetail.tsx:436
+#: src/ProjectDetail.tsx:446 src/ProjectDetail.tsx:510
+#: src/ProjectDetail.tsx:518
 msgid "Name"
 msgstr "Ad"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:324
+#: src/ProjectDetail.tsx:334 src/ProjectDetail.tsx:372
+#: src/ProjectDetail.tsx:383
 msgid "Status"
 msgstr "Durum"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:302
+#: src/ProjectDetail.tsx:316
 msgid "Services"
 msgstr "Servisler"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:364
+msgid "Jobs"
+msgstr ""
+
+#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:296
 msgid "Source Path"
 msgstr "Kaynak Yolu"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:308
 msgid "Files"
 msgstr "Dosyalar"
 
-#: src/ProjectDetail.tsx
-msgid "Loading project details..."
-msgstr "Proje ayrıntıları yükleniyor..."
-
-#: src/ProjectDetail.tsx
-msgid "Error loading project details"
-msgstr "Proje ayrıntıları yüklenirken hata oluştu"
-
-#: src/ProjectDetail.tsx
-msgid "Back to Projects"
-msgstr "Projelere Geri Dön"
-
-#: src/ProjectDetail.tsx
-msgid "Back"
-msgstr "Geri"
-
-#: src/ProjectDetail.tsx
-msgid "Update"
-msgstr "Güncelle"
-
-#: src/ProjectDetail.tsx
-msgid "Update Project"
-msgstr "Projeyi Güncelle"
-
-#: src/ProjectDetail.tsx
-msgid "Stop"
-msgstr "Durdur"
-
-#: src/ProjectDetail.tsx
-msgid "Stop Project"
-msgstr "Projeyi Durdur"
-
-#: src/ProjectDetail.tsx
-msgid "Remove"
-msgstr "Kaldır"
-
-#: src/ProjectDetail.tsx
-msgid "Remove Project"
-msgstr "Projeyi Kaldır"
-
-#: src/ProjectDetail.tsx
-msgid "Action failed"
-msgstr "İşlem başarısız oldu"
-
-#: src/ProjectDetail.tsx
-msgid "Services table"
-msgstr "Servisler tablosu"
-
-#: src/ProjectDetail.tsx
-msgid "Image"
-msgstr "İmaj"
-
-#: src/ProjectDetail.tsx
-msgid "Networks"
-msgstr "Ağlar"
-
-#: src/ProjectDetail.tsx
-msgid "Volumes"
-msgstr "Hacimler"
-
-#: src/ProjectDetail.tsx
-msgid "No services found"
-msgstr "Servis bulunamadı"
-
-#: src/ProjectDetail.tsx
-msgid "Containers"
-msgstr "Konteynerler"
-
-#: src/ProjectDetail.tsx
-msgid "Containers table"
-msgstr "Konteynerler tablosu"
-
-#: src/ProjectDetail.tsx
-msgid "Service"
-msgstr "Servis"
-
-#: src/ProjectDetail.tsx
-msgid "State"
-msgstr "Durum"
-
-#: src/ProjectDetail.tsx
-msgid "Ports"
-msgstr "Portlar"
-
-#: src/ProjectDetail.tsx
-msgid "No containers found"
-msgstr "Konteyner bulunamadı"
-
-#: src/ProjectDetail.tsx
-msgid "Resources"
-msgstr "Kaynaklar"
-
-#: src/ProjectDetail.tsx
-msgid "Resources table"
-msgstr "Kaynaklar tablosu"
-
-#: src/ProjectDetail.tsx
-msgid "Type"
-msgstr "Tür"
-
-#: src/ProjectDetail.tsx
-msgid "Info"
-msgstr "Bilgi"
-
-#: src/ProjectDetail.tsx
-msgid "No resources found"
-msgstr "Kaynak bulunamadı"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to http"
-msgstr "Http'ye geç"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to https"
-msgstr "Https'ye geç"
-
-
-#: src/ProjectDetail.tsx
-msgid "Delete volumes (-d flag)"
-msgstr "Hacimleri sil (-d bayrağı)"
-
-#: src/ProjectDetail.tsx
-msgid "Computing changes..."
-msgstr "Değişiklikler hesaplanıyor..."
-
-#: src/ProjectDetail.tsx
-msgid "Images"
-msgstr "İmajlar"
-
-#: src/ProjectDetail.tsx
-msgid "Builds"
-msgstr "Derlemeler"
-
-#: src/ProjectDetail.tsx
-msgid "No changes"
-msgstr "Değişiklik yok"
-
-#: src/ProjectDetail.tsx
-msgid "Quadlet files are up to date."
-msgstr "Quadlet dosyaları güncel."
-
-#: src/ProjectDetail.tsx src/StackDeploy.tsx
-msgid "File changes (${count})"
-msgstr "Dosya değişiklikleri (${count})"
-
-#: src/ProjectDetail.tsx
-msgid "Cancel"
-msgstr "İptal"
-
-#: src/ProjectDetail.tsx
-msgid "Close"
-msgstr "Kapat"
-
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:87
 msgid "Failed to load project details"
 msgstr "Proje ayrıntıları yüklenemedi"
 
-
-#: src/ProjectDetail.tsx
-msgid "Failed to load unit file."
-msgstr "Birim dosyası yüklenemedi."
-
-#: src/StackDeploy.tsx
-msgid "Please select a directory"
-msgstr "Lütfen bir dizin seçin"
-
-#: src/StackDeploy.tsx
-msgid "Failed to deploy stack"
-msgstr "Yığın dağıtımı başarısız oldu"
-
-#: src/StackDeploy.tsx
-msgid "Failed to preview changes"
+#: src/ProjectDetail.tsx:121 src/ProjectDetail.tsx:577
+#, fuzzy
+msgid "Failed to compute changes"
 msgstr "Değişiklikleri önizleme başarısız oldu"
 
-#: src/StackDeploy.tsx
-msgid "Stack deployed successfully"
-msgstr "Yığın başarıyla dağıtıldı"
-
-#: src/StackDeploy.tsx
-msgid "The stack has been deployed and is now running."
-msgstr "Yığın dağıtıldı ve şu anda çalışıyor."
-
-#: src/StackDeploy.tsx
-msgid "Project Directory"
-msgstr "Proje Dizini"
-
-#: src/StackDeploy.tsx
-msgid "Select the directory containing your compose.yaml file"
-msgstr "compose.yaml dosyanızı içeren dizini seçin"
-
-#: src/StackDeploy.tsx
-msgid "Browse"
-msgstr "Gözat"
-
-#: src/StackDeploy.tsx
-msgid "Deployment failed"
-msgstr "Dağıtım başarısız oldu"
-
-#: src/StackDeploy.tsx
-msgid "Preview failed"
-msgstr "Önizleme başarısız oldu"
-
-#: src/StackDeploy.tsx
-msgid "Previewing..."
-msgstr "Önizleniyor..."
-
-#: src/StackDeploy.tsx
-msgid "Preview Changes"
-msgstr "Değişiklikleri Önizle"
-
-#: src/StackDeploy.tsx
-msgid "Deploying..."
-msgstr "Dağıtılıyor..."
-
-#: src/StackDeploy.tsx
-msgid "Preview"
-msgstr "Önizle"
-
-#: src/StackDeploy.tsx
-msgid "Target"
-msgstr "Hedef"
-
-#: src/StackDeploy.tsx
-msgid "Pull"
-msgstr "Çek"
-
-#: src/StackDeploy.tsx
-msgid "Quadlet files are up to date. Nothing to deploy."
-msgstr "Quadlet dosyaları güncel. Dağıtılacak bir şey yok."
-
-#: src/DirectoryPicker.tsx
-msgid "Select Project Directory"
-msgstr "Proje Dizini Seç"
-
-#: src/DirectoryPicker.tsx
-msgid "Go Up"
-msgstr "Yukarı Git"
-
-#: src/DirectoryPicker.tsx
-msgid "Error"
-msgstr "Hata"
-
-#: src/DirectoryPicker.tsx
-msgid "No directories found"
-msgstr "Dizin bulunamadı"
-
-#: src/DirectoryPicker.tsx
-msgid "Current path:"
-msgstr "Geçerli yol:"
-
-#: src/DirectoryPicker.tsx
-msgid "Select This Directory"
-msgstr "Bu Dizini Seç"
-
-#: src/DirectoryPicker.tsx
-msgid "Failed to load directory"
-msgstr "Dizin yüklenemedi"
-
-#: src/ErrorBoundary.tsx
-msgid "Something went wrong"
-msgstr "Bir şeyler ters gitti"
-
-#: src/ErrorBoundary.tsx
-msgid "Try again"
-msgstr "Tekrar dene"
-
-#: src/ErrorBoundary.tsx
-msgid "An unexpected error occurred"
-msgstr "Beklenmeyen bir hata oluştu"
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to update project ${name}?"
-msgstr ""
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to stop project ${name}?"
-msgstr ""
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to remove project ${name}?"
-msgstr ""
-
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:149
 msgid "Failed to update project"
 msgstr ""
 
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:150
 msgid "Failed to stop project"
 msgstr ""
 
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:151
 msgid "Failed to remove project"
 msgstr ""
+
+#: src/ProjectDetail.tsx:152 src/ProjectDetail.tsx:284
+msgid "Action failed"
+msgstr "İşlem başarısız oldu"
+
+#: src/ProjectDetail.tsx:186
+msgid "Failed to load unit file."
+msgstr "Birim dosyası yüklenemedi."
+
+#: src/ProjectDetail.tsx:216
+msgid "Loading project details..."
+msgstr "Proje ayrıntıları yükleniyor..."
+
+#: src/ProjectDetail.tsx:227
+msgid "Error loading project details"
+msgstr "Proje ayrıntıları yüklenirken hata oluştu"
+
+#: src/ProjectDetail.tsx:231
+msgid "Back to Projects"
+msgstr "Projelere Geri Dön"
+
+#: src/ProjectDetail.tsx:243 src/StackDeploy.tsx:124
+msgid "Back"
+msgstr "Geri"
+
+#: src/ProjectDetail.tsx:257
+msgid "Update Project"
+msgstr "Projeyi Güncelle"
+
+#: src/ProjectDetail.tsx:260 src/ProjectDetail.tsx:683
+msgid "Update"
+msgstr "Güncelle"
+
+#: src/ProjectDetail.tsx:264
+msgid "Stop Project"
+msgstr "Projeyi Durdur"
+
+#: src/ProjectDetail.tsx:267 src/ProjectDetail.tsx:683
+msgid "Stop"
+msgstr "Durdur"
+
+#: src/ProjectDetail.tsx:271
+msgid "Remove Project"
+msgstr "Projeyi Kaldır"
+
+#: src/ProjectDetail.tsx:274 src/ProjectDetail.tsx:683
+msgid "Remove"
+msgstr "Kaldır"
+
+#: src/ProjectDetail.tsx:320
+msgid "Services table"
+msgstr "Servisler tablosu"
+
+#: src/ProjectDetail.tsx:325 src/ProjectDetail.tsx:339
+#: src/ProjectDetail.tsx:373 src/ProjectDetail.tsx:388
+#: src/ProjectDetail.tsx:439 src/ProjectDetail.tsx:453
+msgid "Image"
+msgstr "İmaj"
+
+#: src/ProjectDetail.tsx:326 src/ProjectDetail.tsx:342
+msgid "Networks"
+msgstr "Ağlar"
+
+#: src/ProjectDetail.tsx:327 src/ProjectDetail.tsx:347
+msgid "Volumes"
+msgstr "Hacimler"
+
+#: src/ProjectDetail.tsx:359
+msgid "No services found"
+msgstr "Servis bulunamadı"
+
+#: src/ProjectDetail.tsx:368
+#, fuzzy
+msgid "Jobs table"
+msgstr "Projeler tablosu"
+
+#: src/ProjectDetail.tsx:374 src/ProjectDetail.tsx:391
+msgid "Schedule"
+msgstr ""
+
+#: src/ProjectDetail.tsx:375 src/ProjectDetail.tsx:394
+msgid "Manual"
+msgstr ""
+
+#: src/ProjectDetail.tsx:376 src/ProjectDetail.tsx:397
+#, fuzzy
+msgid "Actions"
+msgstr "İşlem başarısız oldu"
+
+#: src/ProjectDetail.tsx:395
+msgid "Yes"
+msgstr ""
+
+#: src/ProjectDetail.tsx:395
+msgid "No"
+msgstr ""
+
+#: src/ProjectDetail.tsx:408
+#, fuzzy
+msgid "Failed to run job"
+msgstr "Birim dosyası yüklenemedi."
+
+#: src/ProjectDetail.tsx:413
+msgid "Run"
+msgstr ""
+
+#: src/ProjectDetail.tsx:424
+#, fuzzy
+msgid "No jobs found"
+msgstr "Kaynak bulunamadı"
+
+#: src/ProjectDetail.tsx:429
+msgid "Containers"
+msgstr "Konteynerler"
+
+#: src/ProjectDetail.tsx:433
+msgid "Containers table"
+msgstr "Konteynerler tablosu"
+
+#: src/ProjectDetail.tsx:437 src/ProjectDetail.tsx:447
+msgid "Service"
+msgstr "Servis"
+
+#: src/ProjectDetail.tsx:438 src/ProjectDetail.tsx:448
+msgid "State"
+msgstr "Durum"
+
+#: src/ProjectDetail.tsx:440 src/ProjectDetail.tsx:456
+msgid "Ports"
+msgstr "Portlar"
+
+#: src/ProjectDetail.tsx:473 src/ProjectDetail.tsx:478
+msgid "Switch to http"
+msgstr "Http'ye geç"
+
+#: src/ProjectDetail.tsx:473 src/ProjectDetail.tsx:478
+msgid "Switch to https"
+msgstr "Https'ye geç"
+
+#: src/ProjectDetail.tsx:498
+msgid "No containers found"
+msgstr "Konteyner bulunamadı"
+
+#: src/ProjectDetail.tsx:503
+msgid "Resources"
+msgstr "Kaynaklar"
+
+#: src/ProjectDetail.tsx:507
+msgid "Resources table"
+msgstr "Kaynaklar tablosu"
+
+#: src/ProjectDetail.tsx:511 src/ProjectDetail.tsx:528
+msgid "Type"
+msgstr "Tür"
+
+#: src/ProjectDetail.tsx:512 src/ProjectDetail.tsx:531
+msgid "Info"
+msgstr "Bilgi"
+
+#: src/ProjectDetail.tsx:539
+msgid "No resources found"
+msgstr "Kaynak bulunamadı"
+
+#: src/ProjectDetail.tsx:555
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:556
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:557
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:568
+msgid "Delete volumes (-d flag)"
+msgstr "Hacimleri sil (-d bayrağı)"
+
+#: src/ProjectDetail.tsx:588 src/StackDeploy.tsx:217
+msgid "Computing changes..."
+msgstr "Değişiklikler hesaplanıyor..."
+
+#: src/ProjectDetail.tsx:595 src/StackDeploy.tsx:235
+msgid "Images"
+msgstr "İmajlar"
+
+#: src/ProjectDetail.tsx:607 src/StackDeploy.tsx:248
+msgid "Builds"
+msgstr "Derlemeler"
+
+#: src/ProjectDetail.tsx:618 src/StackDeploy.tsx:260
+msgid "No changes"
+msgstr "Değişiklik yok"
+
+#: src/ProjectDetail.tsx:619
+msgid "Quadlet files are up to date."
+msgstr "Quadlet dosyaları güncel."
+
+#: src/ProjectDetail.tsx:624 src/StackDeploy.tsx:267
+msgid "File changes (${count})"
+msgstr "Dosya değişiklikleri (${count})"
+
+#: src/ProjectDetail.tsx:674 src/StackDeploy.tsx:205
+#: src/DirectoryPicker.tsx:232
+msgid "Cancel"
+msgstr "İptal"
+
+#: src/ProjectDetail.tsx:723
+msgid "Close"
+msgstr "Kapat"
+
+#: src/StackDeploy.tsx:53
+msgid "Please select a directory"
+msgstr "Lütfen bir dizin seçin"
+
+#: src/StackDeploy.tsx:62
+msgid "No compose file found in the selected directory"
+msgstr ""
+
+#: src/StackDeploy.tsx:68
+msgid "The deployment failed. Check the comquad logs for details."
+msgstr ""
+
+#: src/StackDeploy.tsx:77
+msgid "Failed to deploy stack"
+msgstr "Yığın dağıtımı başarısız oldu"
+
+#: src/StackDeploy.tsx:93
+msgid "Failed to preview changes"
+msgstr "Değişiklikleri önizleme başarısız oldu"
+
+#: src/StackDeploy.tsx:112
+msgid "Stack deployed successfully"
+msgstr "Yığın başarıyla dağıtıldı"
+
+#: src/StackDeploy.tsx:113
+msgid "The stack has been deployed and is now running."
+msgstr "Yığın dağıtıldı ve şu anda çalışıyor."
+
+#: src/StackDeploy.tsx:138
+msgid "Project Directory"
+msgstr "Proje Dizini"
+
+#: src/StackDeploy.tsx:140
+msgid "Select the directory containing your compose.yaml file"
+msgstr "compose.yaml dosyanızı içeren dizini seçin"
+
+#: src/StackDeploy.tsx:156
+msgid "Browse"
+msgstr "Gözat"
+
+#: src/StackDeploy.tsx:164
+msgid "Deployment failed"
+msgstr "Dağıtım başarısız oldu"
+
+#: src/StackDeploy.tsx:174
+msgid "Preview failed"
+msgstr "Önizleme başarısız oldu"
+
+#: src/StackDeploy.tsx:190
+msgid "Previewing..."
+msgstr "Önizleniyor..."
+
+#: src/StackDeploy.tsx:190
+msgid "Preview Changes"
+msgstr "Değişiklikleri Önizle"
+
+#: src/StackDeploy.tsx:198
+msgid "Deploying..."
+msgstr "Dağıtılıyor..."
+
+#: src/StackDeploy.tsx:227
+msgid "Preview"
+msgstr "Önizle"
+
+#: src/StackDeploy.tsx:230
+msgid "Target"
+msgstr "Hedef"
+
+#: src/StackDeploy.tsx:230
+msgid "Pull"
+msgstr "Çek"
+
+#: src/StackDeploy.tsx:261
+msgid "Quadlet files are up to date. Nothing to deploy."
+msgstr "Quadlet dosyaları güncel. Dağıtılacak bir şey yok."
+
+#: src/DirectoryPicker.tsx:81
+msgid "Failed to load directory"
+msgstr "Dizin yüklenemedi"
+
+#: src/DirectoryPicker.tsx:132
+msgid "Select Project Directory"
+msgstr "Proje Dizini Seç"
+
+#: src/DirectoryPicker.tsx:167
+msgid "Go Up"
+msgstr "Yukarı Git"
+
+#: src/DirectoryPicker.tsx:173
+msgid "Error"
+msgstr "Hata"
+
+#: src/DirectoryPicker.tsx:188
+msgid "No directories found"
+msgstr "Dizin bulunamadı"
+
+#: src/DirectoryPicker.tsx:227
+#, fuzzy
+msgid "Current path"
+msgstr "Geçerli yol:"
+
+#: src/DirectoryPicker.tsx:235
+msgid "Select This Directory"
+msgstr "Bu Dizini Seç"
+
+#: src/ErrorBoundary.tsx:43
+msgid "Something went wrong"
+msgstr "Bir şeyler ters gitti"
+
+#: src/ErrorBoundary.tsx:49
+msgid "Try again"
+msgstr "Tekrar dene"
+
+#: src/ErrorBoundary.tsx:53
+msgid "An unexpected error occurred"
+msgstr "Beklenmeyen bir hata oluştu"

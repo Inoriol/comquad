@@ -5,8 +5,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cockpit-comquad\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"Report-Msgid-Bugs-To: https://github.com/Inoriol/comquad/issues\n"
+"POT-Creation-Date: 2026-12-15 23:19+0900\n"
 "PO-Revision-Date: 2026-01-01 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Romanian\n"
@@ -14,358 +14,426 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
+"20)) ? 1 : 2);\n"
 
-#: src/app.tsx
-msgid "Comquad Stacks"
-msgstr "Stive Comquad"
-
-#: src/app.tsx
-msgid "Deploy Stack"
-msgstr "Implementare stivă"
-
-#: src/app.tsx
-msgid "Refresh"
-msgstr "Reîmprospătare"
-
-#: src/app.tsx
-msgid "Error loading projects"
-msgstr "Eroare la încărcarea proiectelor"
-
-#: src/app.tsx
-msgid "Retry"
-msgstr "Reîncercare"
-
-#: src/app.tsx
-msgid "Loading projects..."
-msgstr "Se încarcă proiectele..."
-
-#: src/app.tsx
-msgid "No stacks deployed"
-msgstr "Nicio stivă implementată"
-
-#: src/app.tsx
-msgid "Deploy your first compose.yaml to get started."
-msgstr "Implementați primul dumneavoastră compose.yaml pentru a începe."
-
-#: src/app.tsx
+#: src/app.tsx:31
 msgid "Failed to load projects"
 msgstr "Eșec la încărcarea proiectelor"
 
-#: src/ProjectsList.tsx
+#: src/app.tsx:93
+msgid "Comquad Stacks"
+msgstr "Stive Comquad"
+
+#: src/app.tsx:100 src/ProjectDetail.tsx:252
+msgid "Refresh"
+msgstr "Reîmprospătare"
+
+#: src/app.tsx:105 src/app.tsx:135 src/StackDeploy.tsx:128
+#: src/StackDeploy.tsx:198
+msgid "Deploy Stack"
+msgstr "Implementare stivă"
+
+#: src/app.tsx:114
+msgid "Error loading projects"
+msgstr "Eroare la încărcarea proiectelor"
+
+#: src/app.tsx:117
+msgid "Retry"
+msgstr "Reîncercare"
+
+#: src/app.tsx:124
+msgid "Loading projects..."
+msgstr "Se încarcă proiectele..."
+
+#: src/app.tsx:130
+msgid "No stacks deployed"
+msgstr "Nicio stivă implementată"
+
+#: src/app.tsx:132
+msgid "Deploy your first compose.yaml to get started."
+msgstr "Implementați primul dumneavoastră compose.yaml pentru a începe."
+
+#: src/ProjectsList.tsx:18
 msgid "Projects table"
 msgstr "Tabel proiecte"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:323
+#: src/ProjectDetail.tsx:333 src/ProjectDetail.tsx:371
+#: src/ProjectDetail.tsx:382 src/ProjectDetail.tsx:436
+#: src/ProjectDetail.tsx:446 src/ProjectDetail.tsx:510
+#: src/ProjectDetail.tsx:518
 msgid "Name"
 msgstr "Nume"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:324
+#: src/ProjectDetail.tsx:334 src/ProjectDetail.tsx:372
+#: src/ProjectDetail.tsx:383
 msgid "Status"
 msgstr "Stare"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:302
+#: src/ProjectDetail.tsx:316
 msgid "Services"
 msgstr "Servicii"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:364
+msgid "Jobs"
+msgstr ""
+
+#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:296
 msgid "Source Path"
 msgstr "Cale sursă"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:308
 msgid "Files"
 msgstr "Fișiere"
 
-#: src/ProjectDetail.tsx
-msgid "Loading project details..."
-msgstr "Se încarcă detaliile proiectului..."
-
-#: src/ProjectDetail.tsx
-msgid "Error loading project details"
-msgstr "Eroare la încărcarea detaliilor proiectului"
-
-#: src/ProjectDetail.tsx
-msgid "Back to Projects"
-msgstr "Înapoi la proiecte"
-
-#: src/ProjectDetail.tsx
-msgid "Back"
-msgstr "Înapoi"
-
-#: src/ProjectDetail.tsx
-msgid "Update"
-msgstr "Actualizare"
-
-#: src/ProjectDetail.tsx
-msgid "Update Project"
-msgstr "Actualizare proiect"
-
-#: src/ProjectDetail.tsx
-msgid "Stop"
-msgstr "Oprire"
-
-#: src/ProjectDetail.tsx
-msgid "Stop Project"
-msgstr "Oprire proiect"
-
-#: src/ProjectDetail.tsx
-msgid "Remove"
-msgstr "Eliminare"
-
-#: src/ProjectDetail.tsx
-msgid "Remove Project"
-msgstr "Eliminare proiect"
-
-#: src/ProjectDetail.tsx
-msgid "Action failed"
-msgstr "Acțiunea a eșuat"
-
-#: src/ProjectDetail.tsx
-msgid "Services table"
-msgstr "Tabel servicii"
-
-#: src/ProjectDetail.tsx
-msgid "Image"
-msgstr "Imagine"
-
-#: src/ProjectDetail.tsx
-msgid "Networks"
-msgstr "Rețele"
-
-#: src/ProjectDetail.tsx
-msgid "Volumes"
-msgstr "Volume"
-
-#: src/ProjectDetail.tsx
-msgid "No services found"
-msgstr "Niciun serviciu găsit"
-
-#: src/ProjectDetail.tsx
-msgid "Containers"
-msgstr "Containere"
-
-#: src/ProjectDetail.tsx
-msgid "Containers table"
-msgstr "Tabel containere"
-
-#: src/ProjectDetail.tsx
-msgid "Service"
-msgstr "Serviciu"
-
-#: src/ProjectDetail.tsx
-msgid "State"
-msgstr "Stare"
-
-#: src/ProjectDetail.tsx
-msgid "Ports"
-msgstr "Porturi"
-
-#: src/ProjectDetail.tsx
-msgid "No containers found"
-msgstr "Niciun container găsit"
-
-#: src/ProjectDetail.tsx
-msgid "Resources"
-msgstr "Resurse"
-
-#: src/ProjectDetail.tsx
-msgid "Resources table"
-msgstr "Tabel resurse"
-
-#: src/ProjectDetail.tsx
-msgid "Type"
-msgstr "Tip"
-
-#: src/ProjectDetail.tsx
-msgid "Info"
-msgstr "Informații"
-
-#: src/ProjectDetail.tsx
-msgid "No resources found"
-msgstr "Nicio resursă găsită"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to http"
-msgstr "Comutare la http"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to https"
-msgstr "Comutare la https"
-
-
-#: src/ProjectDetail.tsx
-msgid "Delete volumes (-d flag)"
-msgstr "Ștergere volume (fanion -d)"
-
-#: src/ProjectDetail.tsx
-msgid "Computing changes..."
-msgstr "Se calculează modificările..."
-
-#: src/ProjectDetail.tsx
-msgid "Images"
-msgstr "Imagini"
-
-#: src/ProjectDetail.tsx
-msgid "Builds"
-msgstr "Compilări"
-
-#: src/ProjectDetail.tsx
-msgid "No changes"
-msgstr "Nicio modificare"
-
-#: src/ProjectDetail.tsx
-msgid "Quadlet files are up to date."
-msgstr "Fișierele Quadlet sunt actualizate."
-
-#: src/ProjectDetail.tsx src/StackDeploy.tsx
-msgid "File changes (${count})"
-msgstr "Modificări fișiere (${count})"
-
-#: src/ProjectDetail.tsx
-msgid "Cancel"
-msgstr "Anulare"
-
-#: src/ProjectDetail.tsx
-msgid "Close"
-msgstr "Închidere"
-
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:87
 msgid "Failed to load project details"
 msgstr "Eșec la încărcarea detaliilor proiectului"
 
-
-#: src/ProjectDetail.tsx
-msgid "Failed to load unit file."
-msgstr "Eșec la încărcarea fișierului unitate."
-
-#: src/StackDeploy.tsx
-msgid "Please select a directory"
-msgstr "Vă rugăm selectați un director"
-
-#: src/StackDeploy.tsx
-msgid "Failed to deploy stack"
-msgstr "Eșec la implementarea stivei"
-
-#: src/StackDeploy.tsx
-msgid "Failed to preview changes"
+#: src/ProjectDetail.tsx:121 src/ProjectDetail.tsx:577
+#, fuzzy
+msgid "Failed to compute changes"
 msgstr "Eșec la previzualizarea modificărilor"
 
-#: src/StackDeploy.tsx
-msgid "Stack deployed successfully"
-msgstr "Stiva a fost implementată cu succes"
-
-#: src/StackDeploy.tsx
-msgid "The stack has been deployed and is now running."
-msgstr "Stiva a fost implementată și rulează acum."
-
-#: src/StackDeploy.tsx
-msgid "Project Directory"
-msgstr "Director proiect"
-
-#: src/StackDeploy.tsx
-msgid "Select the directory containing your compose.yaml file"
-msgstr "Selectați directorul care conține fișierul compose.yaml"
-
-#: src/StackDeploy.tsx
-msgid "Browse"
-msgstr "Răsfoire"
-
-#: src/StackDeploy.tsx
-msgid "Deployment failed"
-msgstr "Implementarea a eșuat"
-
-#: src/StackDeploy.tsx
-msgid "Preview failed"
-msgstr "Previzualizarea a eșuat"
-
-#: src/StackDeploy.tsx
-msgid "Previewing..."
-msgstr "Se previzualizează..."
-
-#: src/StackDeploy.tsx
-msgid "Preview Changes"
-msgstr "Previzualizare modificări"
-
-#: src/StackDeploy.tsx
-msgid "Deploying..."
-msgstr "Se implementează..."
-
-#: src/StackDeploy.tsx
-msgid "Preview"
-msgstr "Previzualizare"
-
-#: src/StackDeploy.tsx
-msgid "Target"
-msgstr "Țintă"
-
-#: src/StackDeploy.tsx
-msgid "Pull"
-msgstr "Descărcare"
-
-#: src/StackDeploy.tsx
-msgid "Quadlet files are up to date. Nothing to deploy."
-msgstr "Fișierele Quadlet sunt actualizate. Nimic de implementat."
-
-#: src/DirectoryPicker.tsx
-msgid "Select Project Directory"
-msgstr "Selectare director proiect"
-
-#: src/DirectoryPicker.tsx
-msgid "Go Up"
-msgstr "Sus"
-
-#: src/DirectoryPicker.tsx
-msgid "Error"
-msgstr "Eroare"
-
-#: src/DirectoryPicker.tsx
-msgid "No directories found"
-msgstr "Niciun director găsit"
-
-#: src/DirectoryPicker.tsx
-msgid "Current path:"
-msgstr "Calea curentă:"
-
-#: src/DirectoryPicker.tsx
-msgid "Select This Directory"
-msgstr "Selectare acest director"
-
-#: src/DirectoryPicker.tsx
-msgid "Failed to load directory"
-msgstr "Eșec la încărcarea directorului"
-
-#: src/ErrorBoundary.tsx
-msgid "Something went wrong"
-msgstr "Ceva nu a mers bine"
-
-#: src/ErrorBoundary.tsx
-msgid "Try again"
-msgstr "Încercați din nou"
-
-#: src/ErrorBoundary.tsx
-msgid "An unexpected error occurred"
-msgstr "A apărut o eroare neașteptată"
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to update project ${name}?"
-msgstr ""
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to stop project ${name}?"
-msgstr ""
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to remove project ${name}?"
-msgstr ""
-
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:149
 msgid "Failed to update project"
 msgstr ""
 
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:150
 msgid "Failed to stop project"
 msgstr ""
 
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:151
 msgid "Failed to remove project"
 msgstr ""
+
+#: src/ProjectDetail.tsx:152 src/ProjectDetail.tsx:284
+msgid "Action failed"
+msgstr "Acțiunea a eșuat"
+
+#: src/ProjectDetail.tsx:186
+msgid "Failed to load unit file."
+msgstr "Eșec la încărcarea fișierului unitate."
+
+#: src/ProjectDetail.tsx:216
+msgid "Loading project details..."
+msgstr "Se încarcă detaliile proiectului..."
+
+#: src/ProjectDetail.tsx:227
+msgid "Error loading project details"
+msgstr "Eroare la încărcarea detaliilor proiectului"
+
+#: src/ProjectDetail.tsx:231
+msgid "Back to Projects"
+msgstr "Înapoi la proiecte"
+
+#: src/ProjectDetail.tsx:243 src/StackDeploy.tsx:124
+msgid "Back"
+msgstr "Înapoi"
+
+#: src/ProjectDetail.tsx:257
+msgid "Update Project"
+msgstr "Actualizare proiect"
+
+#: src/ProjectDetail.tsx:260 src/ProjectDetail.tsx:683
+msgid "Update"
+msgstr "Actualizare"
+
+#: src/ProjectDetail.tsx:264
+msgid "Stop Project"
+msgstr "Oprire proiect"
+
+#: src/ProjectDetail.tsx:267 src/ProjectDetail.tsx:683
+msgid "Stop"
+msgstr "Oprire"
+
+#: src/ProjectDetail.tsx:271
+msgid "Remove Project"
+msgstr "Eliminare proiect"
+
+#: src/ProjectDetail.tsx:274 src/ProjectDetail.tsx:683
+msgid "Remove"
+msgstr "Eliminare"
+
+#: src/ProjectDetail.tsx:320
+msgid "Services table"
+msgstr "Tabel servicii"
+
+#: src/ProjectDetail.tsx:325 src/ProjectDetail.tsx:339
+#: src/ProjectDetail.tsx:373 src/ProjectDetail.tsx:388
+#: src/ProjectDetail.tsx:439 src/ProjectDetail.tsx:453
+msgid "Image"
+msgstr "Imagine"
+
+#: src/ProjectDetail.tsx:326 src/ProjectDetail.tsx:342
+msgid "Networks"
+msgstr "Rețele"
+
+#: src/ProjectDetail.tsx:327 src/ProjectDetail.tsx:347
+msgid "Volumes"
+msgstr "Volume"
+
+#: src/ProjectDetail.tsx:359
+msgid "No services found"
+msgstr "Niciun serviciu găsit"
+
+#: src/ProjectDetail.tsx:368
+#, fuzzy
+msgid "Jobs table"
+msgstr "Tabel proiecte"
+
+#: src/ProjectDetail.tsx:374 src/ProjectDetail.tsx:391
+msgid "Schedule"
+msgstr ""
+
+#: src/ProjectDetail.tsx:375 src/ProjectDetail.tsx:394
+msgid "Manual"
+msgstr ""
+
+#: src/ProjectDetail.tsx:376 src/ProjectDetail.tsx:397
+#, fuzzy
+msgid "Actions"
+msgstr "Acțiunea a eșuat"
+
+#: src/ProjectDetail.tsx:395
+msgid "Yes"
+msgstr ""
+
+#: src/ProjectDetail.tsx:395
+msgid "No"
+msgstr ""
+
+#: src/ProjectDetail.tsx:408
+#, fuzzy
+msgid "Failed to run job"
+msgstr "Eșec la încărcarea fișierului unitate."
+
+#: src/ProjectDetail.tsx:413
+msgid "Run"
+msgstr ""
+
+#: src/ProjectDetail.tsx:424
+#, fuzzy
+msgid "No jobs found"
+msgstr "Nicio resursă găsită"
+
+#: src/ProjectDetail.tsx:429
+msgid "Containers"
+msgstr "Containere"
+
+#: src/ProjectDetail.tsx:433
+msgid "Containers table"
+msgstr "Tabel containere"
+
+#: src/ProjectDetail.tsx:437 src/ProjectDetail.tsx:447
+msgid "Service"
+msgstr "Serviciu"
+
+#: src/ProjectDetail.tsx:438 src/ProjectDetail.tsx:448
+msgid "State"
+msgstr "Stare"
+
+#: src/ProjectDetail.tsx:440 src/ProjectDetail.tsx:456
+msgid "Ports"
+msgstr "Porturi"
+
+#: src/ProjectDetail.tsx:473 src/ProjectDetail.tsx:478
+msgid "Switch to http"
+msgstr "Comutare la http"
+
+#: src/ProjectDetail.tsx:473 src/ProjectDetail.tsx:478
+msgid "Switch to https"
+msgstr "Comutare la https"
+
+#: src/ProjectDetail.tsx:498
+msgid "No containers found"
+msgstr "Niciun container găsit"
+
+#: src/ProjectDetail.tsx:503
+msgid "Resources"
+msgstr "Resurse"
+
+#: src/ProjectDetail.tsx:507
+msgid "Resources table"
+msgstr "Tabel resurse"
+
+#: src/ProjectDetail.tsx:511 src/ProjectDetail.tsx:528
+msgid "Type"
+msgstr "Tip"
+
+#: src/ProjectDetail.tsx:512 src/ProjectDetail.tsx:531
+msgid "Info"
+msgstr "Informații"
+
+#: src/ProjectDetail.tsx:539
+msgid "No resources found"
+msgstr "Nicio resursă găsită"
+
+#: src/ProjectDetail.tsx:555
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:556
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:557
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:568
+msgid "Delete volumes (-d flag)"
+msgstr "Ștergere volume (fanion -d)"
+
+#: src/ProjectDetail.tsx:588 src/StackDeploy.tsx:217
+msgid "Computing changes..."
+msgstr "Se calculează modificările..."
+
+#: src/ProjectDetail.tsx:595 src/StackDeploy.tsx:235
+msgid "Images"
+msgstr "Imagini"
+
+#: src/ProjectDetail.tsx:607 src/StackDeploy.tsx:248
+msgid "Builds"
+msgstr "Compilări"
+
+#: src/ProjectDetail.tsx:618 src/StackDeploy.tsx:260
+msgid "No changes"
+msgstr "Nicio modificare"
+
+#: src/ProjectDetail.tsx:619
+msgid "Quadlet files are up to date."
+msgstr "Fișierele Quadlet sunt actualizate."
+
+#: src/ProjectDetail.tsx:624 src/StackDeploy.tsx:267
+msgid "File changes (${count})"
+msgstr "Modificări fișiere (${count})"
+
+#: src/ProjectDetail.tsx:674 src/StackDeploy.tsx:205
+#: src/DirectoryPicker.tsx:232
+msgid "Cancel"
+msgstr "Anulare"
+
+#: src/ProjectDetail.tsx:723
+msgid "Close"
+msgstr "Închidere"
+
+#: src/StackDeploy.tsx:53
+msgid "Please select a directory"
+msgstr "Vă rugăm selectați un director"
+
+#: src/StackDeploy.tsx:62
+msgid "No compose file found in the selected directory"
+msgstr ""
+
+#: src/StackDeploy.tsx:68
+msgid "The deployment failed. Check the comquad logs for details."
+msgstr ""
+
+#: src/StackDeploy.tsx:77
+msgid "Failed to deploy stack"
+msgstr "Eșec la implementarea stivei"
+
+#: src/StackDeploy.tsx:93
+msgid "Failed to preview changes"
+msgstr "Eșec la previzualizarea modificărilor"
+
+#: src/StackDeploy.tsx:112
+msgid "Stack deployed successfully"
+msgstr "Stiva a fost implementată cu succes"
+
+#: src/StackDeploy.tsx:113
+msgid "The stack has been deployed and is now running."
+msgstr "Stiva a fost implementată și rulează acum."
+
+#: src/StackDeploy.tsx:138
+msgid "Project Directory"
+msgstr "Director proiect"
+
+#: src/StackDeploy.tsx:140
+msgid "Select the directory containing your compose.yaml file"
+msgstr "Selectați directorul care conține fișierul compose.yaml"
+
+#: src/StackDeploy.tsx:156
+msgid "Browse"
+msgstr "Răsfoire"
+
+#: src/StackDeploy.tsx:164
+msgid "Deployment failed"
+msgstr "Implementarea a eșuat"
+
+#: src/StackDeploy.tsx:174
+msgid "Preview failed"
+msgstr "Previzualizarea a eșuat"
+
+#: src/StackDeploy.tsx:190
+msgid "Previewing..."
+msgstr "Se previzualizează..."
+
+#: src/StackDeploy.tsx:190
+msgid "Preview Changes"
+msgstr "Previzualizare modificări"
+
+#: src/StackDeploy.tsx:198
+msgid "Deploying..."
+msgstr "Se implementează..."
+
+#: src/StackDeploy.tsx:227
+msgid "Preview"
+msgstr "Previzualizare"
+
+#: src/StackDeploy.tsx:230
+msgid "Target"
+msgstr "Țintă"
+
+#: src/StackDeploy.tsx:230
+msgid "Pull"
+msgstr "Descărcare"
+
+#: src/StackDeploy.tsx:261
+msgid "Quadlet files are up to date. Nothing to deploy."
+msgstr "Fișierele Quadlet sunt actualizate. Nimic de implementat."
+
+#: src/DirectoryPicker.tsx:81
+msgid "Failed to load directory"
+msgstr "Eșec la încărcarea directorului"
+
+#: src/DirectoryPicker.tsx:132
+msgid "Select Project Directory"
+msgstr "Selectare director proiect"
+
+#: src/DirectoryPicker.tsx:167
+msgid "Go Up"
+msgstr "Sus"
+
+#: src/DirectoryPicker.tsx:173
+msgid "Error"
+msgstr "Eroare"
+
+#: src/DirectoryPicker.tsx:188
+msgid "No directories found"
+msgstr "Niciun director găsit"
+
+#: src/DirectoryPicker.tsx:227
+#, fuzzy
+msgid "Current path"
+msgstr "Calea curentă:"
+
+#: src/DirectoryPicker.tsx:235
+msgid "Select This Directory"
+msgstr "Selectare acest director"
+
+#: src/ErrorBoundary.tsx:43
+msgid "Something went wrong"
+msgstr "Ceva nu a mers bine"
+
+#: src/ErrorBoundary.tsx:49
+msgid "Try again"
+msgstr "Încercați din nou"
+
+#: src/ErrorBoundary.tsx:53
+msgid "An unexpected error occurred"
+msgstr "A apărut o eroare neașteptată"

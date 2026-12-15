@@ -46,36 +46,18 @@ test:
 po-pot:
 	@echo "Extracting strings to po/comquad.pot..."
 	@mkdir -p po
-	@# Extract strings from source files using grep-based extraction
-	@# This is a simplified extraction; for production use xgettext or babel-xgettext
-	@grep -rohP '_\("([^"]+)"\)' src/ | sed 's/_(\|"//g' | sort -u | \
-		awk 'BEGIN { print "# SOME DESCRIPTIVE TITLE." ; \
-		           print "# Copyright (C) YEAR THE PACKAGE'\''S COPYRIGHT HOLDER" ; \
-		           print "# This file is distributed under the same license as the cockpit-comquad package." ; \
-		           print "#" ; \
-		           print "#, fuzzy" ; \
-		           print "msgid \"\"" ; \
-		           print "msgstr \"\"" ; \
-		           print "\"Project-Id-Version: cockpit-comquad\\n\"" ; \
-		           print "\"Report-Msgid-Bugs-To: \\n\"" ; \
-		           print "\"POT-Creation-Date: " $$(date -u +"%Y-%m-%d %H:%M+0000") "\\n\"" ; \
-		           print "\"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\\n\"" ; \
-		           print "\"Last-Translator: FULL NAME <EMAIL@ADDRESS>\\n\"" ; \
-		           print "\"Language-Team: LANGUAGE <LL@li.org>\\n\"" ; \
-		           print "\"Language: \\n\"" ; \
-		           print "\"MIME-Version: 1.0\\n\"" ; \
-		           print "\"Content-Type: text/plain; charset=UTF-8\\n\"" ; \
-		           print "\"Content-Transfer-Encoding: 8bit\\n\"" ; \
-		           print "" } \
-		     { print "#: src/" ; print "msgid \"" $$0 "\"" ; print "msgstr \"\"" ; print "" }' \
-		> po/comquad.pot
+	xgettext --language=JavaScript --keyword=_ --from-code=UTF-8 \
+		--package-name=cockpit-comquad \
+		--msgid-bugs-address=https://github.com/Inoriol/comquad/issues \
+		-o po/comquad.pot \
+		$$(cat po/POTFILES.in)
 	@echo "Generated po/comquad.pot"
 
 po-update: po-pot
 	@for lang in $$(cat po/LINGUAS 2>/dev/null | grep -v '^#'); do \
 		if [ -f "po/$$lang.po" ]; then \
 			echo "Updating po/$$lang.po..."; \
-			msgmerge -U "po/$$lang.po" po/comquad.pot 2>/dev/null || true; \
+			msgmerge --update --backup=none "po/$$lang.po" po/comquad.pot; \
 		else \
 			echo "Creating po/$$lang.po..."; \
 			msginit -i po/comquad.pot -o "po/$$lang.po" -l $$lang --no-translator 2>/dev/null || \
