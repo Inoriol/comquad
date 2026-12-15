@@ -116,9 +116,9 @@ func TestFormatPS(t *testing.T) {
 		},
 	}
 
-	err := FormatPS(containers)
+	err := PrintJSON(&PSData{Containers: containers})
 	if err != nil {
-		t.Fatalf("FormatPS failed: %v", err)
+		t.Fatalf("PrintJSON failed: %v", err)
 	}
 
 	w.Close()
@@ -143,8 +143,8 @@ func TestFormatPS_NotJSONMode(t *testing.T) {
 	defer func() { JSONMode = orig }()
 	SetJSONMode(false)
 
-	err := FormatPS([]ContainerJSON{})
+	err := PrintJSON(&PSData{Containers: []ContainerJSON{}})
 	if err != nil {
-		t.Errorf("FormatPS should return nil when not in JSON mode, got: %v", err)
+		t.Errorf("PrintJSON should succeed regardless of mode, got: %v", err)
 	}
 }

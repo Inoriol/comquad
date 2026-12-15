@@ -71,9 +71,10 @@ func parseContainer(raw map[string]interface{}, projectNames ...string) *Contain
 	state, _ := raw["State"].(string)
 	status, _ := raw["Status"].(string)
 
-	exitCode := 0
+	var exitCode *int
 	if ec, ok := raw["ExitCode"].(float64); ok {
-		exitCode = int(ec)
+		v := int(ec)
+		exitCode = &v
 	}
 
 	created := time.Time{}
@@ -81,9 +82,10 @@ func parseContainer(raw map[string]interface{}, projectNames ...string) *Contain
 		created = time.Unix(int64(ca), 0)
 	}
 
-	exitedAt := time.Time{}
+	var exitedAt *time.Time
 	if ea, ok := raw["ExitedAt"].(float64); ok && ea > 0 {
-		exitedAt = time.Unix(int64(ea), 0)
+		t := time.Unix(int64(ea), 0)
+		exitedAt = &t
 	}
 
 	ports := parsePorts(raw["Ports"])

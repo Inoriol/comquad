@@ -403,6 +403,29 @@ When adding JSON support to a new command:
 
 In JSON mode, operational messages (logger output) are suppressed to keep stdout clean for JSON parsing. Only the final JSON result is emitted.
 
+### JSON Envelope and Error Codes
+
+Success responses use `{"version": "1.0", "data": {...}}`; failures use
+`{"version": "1.0", "error": {"code": "...", "message": "..."}}` on stdout
+with a non-zero exit code. The error-code vocabulary is defined in
+`internal/output/codes.go`:
+
+| Code | Meaning |
+|---|---|
+| `COMMAND_FAILED` | The command ran but failed (systemd, podman, deployment error) |
+| `INVALID_ARGUMENT` | Bad flags, unknown service/job names, invalid values |
+| `NOT_FOUND` | A requested project or resource does not exist |
+| `NOT_SUPPORTED` | The flag or operation is not implemented (e.g. compose-only flags) |
+| `UNKNOWN` | Unclassified error |
+
+Schema conventions (INT-10):
+
+- List fields never serialize as `null`: nil slices serialize as `[]`
+  (named slice types in `schemas.go` marshal nil as `[]`).
+- `exit_code` and `exited_at` appear only when known; `exit_code: 0` is a
+  real value and is emitted.
+- Boolean result fields (`success`) are always emitted.
+
 ## Packaging
 
 comquad uses GoReleaser with nFPM to generate RPM and DEB packages for distribution. GoReleaser also publishes a Homebrew cask for Linux users. The release workflow builds packages and a cask:

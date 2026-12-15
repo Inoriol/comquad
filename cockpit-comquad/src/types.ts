@@ -59,8 +59,8 @@ export interface Container {
     networks?: string[];
     mounts?: string[];
     created_at: string;
-    exited_at?: string;
-    exit_code?: number;
+    exited_at?: string | null;
+    exit_code?: number | null;
     dbus_active?: string;
     dbus_sub?: string;
 }

@@ -162,13 +162,13 @@ func printPsTable(containers []ContainerInfo, projectName string, jobNames map[s
 
 	for _, c := range containers {
 		status := c.Status
-		if c.State == "exited" && c.ExitCode != 0 {
-			status = fmt.Sprintf("Exited (%d) %s", c.ExitCode, c.Status)
+		if c.State == "exited" && c.ExitCode != nil && *c.ExitCode != 0 {
+			status = fmt.Sprintf("Exited (%d) %s", *c.ExitCode, c.Status)
 		} else if c.State == "dead" {
 			status = "Dead"
 		}
 
-		created := formatCreated(c.CreatedAt, c.ExitedAt, c.State)
+		created := formatCreated(c.CreatedAt, c.ExitTime(), c.State)
 		portStr := formatPorts(c.Ports, c.ExposedPorts)
 
 		command := c.Command
