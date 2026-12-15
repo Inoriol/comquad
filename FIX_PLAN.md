@@ -379,7 +379,7 @@ Executor: update this table as you go.
 | 5 Transpiler core | fix/phase-5-transpiler-core | done | 5.1–5.9 complete; gate + race green |
 | 6 Mapper semantics | fix/phase-6-mapper | done | 6.1–6.22 complete; gate + race green |
 | 7 Opinionated and pseudo | fix/phase-7-opinionated | done | 7.1–7.11 complete; gate + race green |
-| 8 Output and logger | fix/phase-8-output | not started | |
+| 8 Output and logger | fix/phase-8-output | done | 8.1–8.5 complete; gate + race green |
 | 9 Cockpit remaining | fix/phase-9-cockpit | not started | |
 | 10 Release, CI, integration | fix/phase-10-release | not started | |
 | 11 Docs | fix/phase-11-docs | not started | |
