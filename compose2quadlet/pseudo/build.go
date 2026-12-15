@@ -6,7 +6,7 @@ import (
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
 
-func convertBuild(unit c2qtypes.QuadletUnit, rec *warningRecorder) c2qtypes.QuadletUnit {
+func convertBuild(unit c2qtypes.QuadletUnit, rec *warningRecorder, cfg *config) c2qtypes.QuadletUnit {
 	var buildSection *c2qtypes.Section
 	for i := range unit.Sections {
 		if unit.Sections[i].Name == c2qtypes.SectionBuild {
@@ -73,7 +73,7 @@ func convertBuild(unit c2qtypes.QuadletUnit, rec *warningRecorder) c2qtypes.Quad
 	}
 
 	var execArgs []string
-	execArgs = append(execArgs, "/usr/bin/podman", "build")
+	execArgs = append(execArgs, cfg.podmanPath, "build")
 
 	if dockerfile != "" {
 		execArgs = append(execArgs, "-f", dockerfile)

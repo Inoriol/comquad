@@ -6,7 +6,7 @@ import (
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
 
-func convertImage(unit c2qtypes.QuadletUnit, rec *warningRecorder) c2qtypes.QuadletUnit {
+func convertImage(unit c2qtypes.QuadletUnit, rec *warningRecorder, cfg *config) c2qtypes.QuadletUnit {
 	var imageSection *c2qtypes.Section
 	for i := range unit.Sections {
 		if unit.Sections[i].Name == c2qtypes.SectionImage {
@@ -61,7 +61,7 @@ func convertImage(unit c2qtypes.QuadletUnit, rec *warningRecorder) c2qtypes.Quad
 	}
 
 	if imageName != "" {
-		args := []string{"/usr/bin/podman", "pull"}
+		args := []string{cfg.podmanPath, "pull"}
 		args = append(args, pullFlags...)
 		args = append(args, imageName)
 		serviceDirs = append(serviceDirs, c2qtypes.Directive{

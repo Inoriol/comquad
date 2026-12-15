@@ -29,18 +29,22 @@ func ConvertPseudoUnits(units []c2qtypes.QuadletUnit, runtimeSecretsDir string) 
 // ConvertPseudoUnitsDetailed converts .cq-* units to .service units and also
 // returns warnings for every directive that could not be mapped, so nothing
 // is silently dropped (C2Q-11).
-func ConvertPseudoUnitsDetailed(units []c2qtypes.QuadletUnit, runtimeSecretsDir string) ([]c2qtypes.QuadletUnit, []c2qtypes.Warning) {
+func ConvertPseudoUnitsDetailed(units []c2qtypes.QuadletUnit, runtimeSecretsDir string, opts ...Option) ([]c2qtypes.QuadletUnit, []c2qtypes.Warning) {
 	var result []c2qtypes.QuadletUnit
 	rec := &warningRecorder{}
+	cfg := defaultConfig()
+	for _, opt := range opts {
+		opt(cfg)
+	}
 
 	for _, u := range units {
 		switch u.Type {
 		case c2qtypes.UnitCQSecret:
-			result = append(result, convertSecret(u, runtimeSecretsDir, rec))
+			result = append(result, convertSecret(u, runtimeSecretsDir, rec, cfg))
 		case c2qtypes.UnitCQImage:
-			result = append(result, convertImage(u, rec))
+			result = append(result, convertImage(u, rec, cfg))
 		case c2qtypes.UnitCQBuild:
-			result = append(result, convertBuild(u, rec))
+			result = append(result, convertBuild(u, rec, cfg))
 		default:
 			result = append(result, u)
 		}

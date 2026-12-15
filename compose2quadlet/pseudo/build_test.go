@@ -22,7 +22,7 @@ func TestConvertBuild_Basic(t *testing.T) {
 		},
 	}
 
-	result := convertBuild(unit, nil)
+	result := convertBuild(unit, nil, defaultConfig())
 
 	if result.Type != c2qtypes.UnitCQBuild {
 		t.Fatalf("expected cq-build type, got %s", result.Type)
@@ -92,7 +92,7 @@ func TestConvertBuild_WithDockerfile(t *testing.T) {
 		},
 	}
 
-	result := convertBuild(unit, nil)
+	result := convertBuild(unit, nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -127,7 +127,7 @@ func TestConvertBuild_WithNoCache(t *testing.T) {
 		},
 	}
 
-	result := convertBuild(unit, nil)
+	result := convertBuild(unit, nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -160,7 +160,7 @@ func TestConvertBuild_NoWorkDir(t *testing.T) {
 		},
 	}
 
-	result := convertBuild(unit, nil)
+	result := convertBuild(unit, nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -199,7 +199,7 @@ func TestConvertBuild_HandlesMapperDirectives(t *testing.T) {
 		},
 	}
 
-	result := convertBuild(unit, nil)
+	result := convertBuild(unit, nil, defaultConfig())
 	exec := execStartOf(t, result)
 
 	for _, want := range []string{

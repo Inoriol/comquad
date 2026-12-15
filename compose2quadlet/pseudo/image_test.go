@@ -21,7 +21,7 @@ func TestConvertImage_Basic(t *testing.T) {
 		},
 	}
 
-	result := convertImage(unit, nil)
+	result := convertImage(unit, nil, defaultConfig())
 
 	if result.Type != c2qtypes.UnitCQImage {
 		t.Fatalf("expected cq-image type, got %s", result.Type)
@@ -78,7 +78,7 @@ func TestConvertImage_NoImage(t *testing.T) {
 		},
 	}
 
-	result := convertImage(unit, nil)
+	result := convertImage(unit, nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -109,7 +109,7 @@ func TestConvertImage_NetworkOnline(t *testing.T) {
 		},
 	}
 
-	result := convertImage(unit, nil)
+	result := convertImage(unit, nil, defaultConfig())
 	assertNetworkOnline(t, result)
 }
 
@@ -125,7 +125,7 @@ func TestConvertBuild_NetworkOnline(t *testing.T) {
 		},
 	}
 
-	result := convertBuild(unit, nil)
+	result := convertBuild(unit, nil, defaultConfig())
 	assertNetworkOnline(t, result)
 }
 
@@ -149,7 +149,7 @@ func TestConvertImage_PullFlags(t *testing.T) {
 		},
 	}
 
-	result := convertImage(unit, nil)
+	result := convertImage(unit, nil, defaultConfig())
 	exec := execStartOf(t, result)
 
 	for _, want := range []string{

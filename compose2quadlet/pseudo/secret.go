@@ -7,7 +7,7 @@ import (
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
 
-func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string, _ *warningRecorder) c2qtypes.QuadletUnit {
+func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string, rec *warningRecorder, cfg *config) c2qtypes.QuadletUnit {
 	var secretSection *c2qtypes.Section
 	for i := range unit.Sections {
 		if unit.Sections[i].Name == c2qtypes.SectionSecret {
@@ -48,7 +48,7 @@ func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string, _ *warni
 			}
 		}
 
-		execStart := buildSecretExecStart(unit.Name, sourceType, sourceValue, driver, driverOpts, runtimeSecretsDir)
+		execStart := buildSecretExecStart(unit.Name, sourceType, sourceValue, driver, driverOpts, runtimeSecretsDir, cfg)
 		serviceDirs = append(serviceDirs, c2qtypes.Directive{
 			Key:    "ExecStart",
 			Values: []string{execStart},
@@ -65,7 +65,7 @@ func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string, _ *warni
 		}
 		serviceDirs = append(serviceDirs, c2qtypes.Directive{
 			Key:    "ExecStop",
-			Values: []string{"-/usr/bin/podman secret rm " + unit.Name},
+			Values: []string{"-" + systemdQuoteArgs([]string{cfg.podmanPath, "secret", "rm", unit.Name})},
 		})
 		if sourceType == "environment" {
 			serviceDirs = append(serviceDirs, c2qtypes.Directive{
@@ -94,9 +94,9 @@ func convertSecret(unit c2qtypes.QuadletUnit, runtimeSecretsDir string, _ *warni
 	}
 }
 
-func buildSecretExecStart(name, sourceType, sourceValue, driver, driverOpts, runtimeSecretsDir string) string {
+func buildSecretExecStart(name, sourceType, sourceValue, driver, driverOpts, runtimeSecretsDir string, cfg *config) string {
 	var parts []string
-	parts = append(parts, "/usr/bin/podman", "secret", "create")
+	parts = append(parts, cfg.podmanPath, "secret", "create")
 	if driver != "" {
 		parts = append(parts, "--driver="+driver)
 	}
@@ -120,7 +120,7 @@ func buildSecretExecStart(name, sourceType, sourceValue, driver, driverOpts, run
 		// so the driver source reads from the staging file like other
 		// sources; when no file exists, read from the process environment
 		// via a helper shell.
-		return "/bin/sh -c " + systemdQuoteArg("printf '%s' \"$COMQUAD_SECRET_VALUE\" | "+strings.Join(parts, " ")+" -")
+		return cfg.shellPath + " -c " + systemdQuoteArg("printf '%s' \"$COMQUAD_SECRET_VALUE\" | "+strings.Join(parts, " ")+" -")
 	default:
 		return systemdQuoteArgs(parts)
 	}

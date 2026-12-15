@@ -189,6 +189,14 @@ units, _ := c2q.Transpile(project,
 units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir)  // Converts .cq-* → .service (preserving type for state tracking)
 ```
 
+**Custom binary paths:** generated services hard-code `/usr/bin/podman` and
+`/bin/sh` by default. On layouts where they live elsewhere (NixOS, Homebrew),
+pass `pseudo.WithPodmanPath(...)` / `pseudo.WithShellPath(...)`:
+```go
+units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir,
+    pseudo.WithPodmanPath("/run/current-system/sw/bin/podman"))
+```
+
 **Disable fallback:**
 ```go
 units, _ := c2q.Transpile(project,
