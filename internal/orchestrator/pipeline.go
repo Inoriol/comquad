@@ -46,9 +46,11 @@ func (o *Orchestrator) collectProjectFiles(quadletDir, systemdUnitDir string) ([
 		}
 	}
 
-	// Collect timer files from systemd unit directory
+	// Collect timer files from the systemd unit directory. A fresh user
+	// account may not have the directory yet (nothing to collect, and the
+	// deploy itself creates it when needed).
 	entries, err = os.ReadDir(systemdUnitDir)
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
 		return nil, fmt.Errorf("failed to read systemd unit directory: %w", err)
 	}
 	for _, f := range entries {
