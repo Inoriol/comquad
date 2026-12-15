@@ -150,6 +150,29 @@ the file is rewritten by comquad on every deployment before the service runs.
 
 If the environment variable is not set or is empty at deployment time, no secret file is created and the service will fail to start.
 
+### THE COMQUAD_SECRET_ENV PROTOCOL
+
+The pseudo-quadlet generator and the comquad orchestrator exchange secret
+values through two environment-variable conventions:
+
+`COMQUAD_SECRET_ENV=<VAR>`
+: Emitted by the generator as an `Environment=` directive on the converted
+  `.service` for `Source=environment` secrets. The orchestrator reads the
+  marker while copying the pseudo-quadlet to the systemd unit directory,
+  looks up `<VAR>` in its own process environment, and writes the value to
+  `<runtime-secrets-dir>/<name>.env` (mode 0600) before the secret service
+  starts. The service then loads that file via `podman secret create` and
+  removes it via `ExecStartPost`. If the variable is unset or empty,
+  deployment fails with a clear error.
+
+`COMQUAD_SECRET_VALUE`
+: Used by `Source=driver` secrets (no `file` or `environment` field). The
+  generated `ExecStart` reads the secret from this variable through a shell:
+  `printf '%s' "$COMQUAD_SECRET_VALUE" | podman secret create ... -`. The
+  value is NOT injected by comquad itself; it must be present in the
+  service's environment, for example via `x-systemd` `Environment=` on the
+  service or a systemd drop-in.
+
 #### `Path=`
 
 The absolute path to the secret file on the host. Only valid when `Source=file`.

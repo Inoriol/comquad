@@ -385,6 +385,13 @@ Secrets are handled via a pre-mapping interceptor (`PremapSecrets()`) that runs 
 
 The `.cq-secret` units are converted to `.service` units by the pseudo-quadlet generator (`pseudo.ConvertPseudoUnits()`), which runs after transpilation. The generated service uses `Type=oneshot` and `RemainAfterExit=yes` to create the secret in Podman's secret store via `podman secret create`. An `ExecStop=-/usr/bin/podman secret rm <name>` directive ensures cleanup on project teardown.
 
+Secret values reach the generated services through an env-var protocol (see
+[doc/comquad-secret.md](./doc/comquad-secret.md)): `Environment=COMQUAD_SECRET_ENV=<VAR>`
+marks environment secrets for the orchestrator, which stages the value into
+`<runtime-secrets-dir>/<name>.env` before the service runs (removed again by
+`ExecStartPost`); driver-source secrets read `COMQUAD_SECRET_VALUE` from the
+service's own environment, which comquad does not inject.
+
 ### Secret Extensions
 
 Secrets support x-extensions on the service reference for advanced configuration:
