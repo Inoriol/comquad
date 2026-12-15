@@ -40,21 +40,89 @@ func ApplyPortOffset(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 	return units
 }
 
+// offsetPort shifts the host port of a PublishPort= value when it is
+// privileged (< 1024, C2Q-17). Ranges shift both ends; a bare container-only
+// port is left unchanged because its host port is auto-assigned and thus
+// unprivileged.
 func offsetPort(port string, offset int) string {
 	proto := ""
 	if idx := strings.LastIndexByte(port, '/'); idx >= 0 {
 		proto = port[idx:]
 		port = port[:idx]
 	}
-	parts := strings.Split(port, ":")
-	if len(parts) == 1 {
-		port = parts[0]
-	} else {
-		hostIdx := len(parts) - 2
-		if n, err := strconv.Atoi(parts[hostIdx]); err == nil && n <= 1024 {
-			parts[hostIdx] = strconv.Itoa(n + offset)
-		}
-		port = strings.Join(parts, ":")
+
+	last := lastColonOutsideBrackets(port)
+	if last < 0 {
+		// Bare container port: no host port to shift.
+		return port + proto
 	}
-	return port + proto
+	container := port[last+1:]
+	prefix := port[:last]
+
+	hostIdx := lastColonOutsideBrackets(prefix)
+	var ip, hostPart string
+	if hostIdx < 0 {
+		hostPart = prefix
+	} else {
+		ip = prefix[:hostIdx]
+		hostPart = prefix[hostIdx+1:]
+	}
+
+	if shifted := offsetPortValue(hostPart, offset); shifted != hostPart {
+		hostPart = shifted
+	} else {
+		return port + proto
+	}
+
+	if hostIdx < 0 {
+		return hostPart + ":" + container + proto
+	}
+	return ip + ":" + hostPart + ":" + container + proto
+}
+
+// lastColonOutsideBrackets returns the index of the last ':' that is not
+// inside an [..] bracket group, or -1.
+func lastColonOutsideBrackets(s string) int {
+	depth := 0
+	last := -1
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '[':
+			depth++
+		case ']':
+			depth--
+		case ':':
+			if depth == 0 {
+				last = i
+			}
+		}
+	}
+	return last
+}
+
+// offsetPortValue shifts a host port or "a-b" range when the value is
+// privileged (< 1024). Returns the input unchanged when nothing qualifies.
+func offsetPortValue(value string, offset int) string {
+	if idx := strings.IndexByte(value, '-'); idx >= 0 {
+		lo, loErr := strconv.Atoi(value[:idx])
+		hi, hiErr := strconv.Atoi(value[idx+1:])
+		if loErr != nil || hiErr != nil {
+			return value
+		}
+		if lo >= 1024 && hi >= 1024 {
+			return value
+		}
+		if lo < 1024 {
+			lo += offset
+		}
+		if hi < 1024 {
+			hi += offset
+		}
+		return strconv.Itoa(lo) + "-" + strconv.Itoa(hi)
+	}
+	n, err := strconv.Atoi(value)
+	if err != nil || n >= 1024 {
+		return value
+	}
+	return strconv.Itoa(n + offset)
 }

@@ -196,7 +196,7 @@ Some behavior is handled automatically:
 - Relative bind-mount paths are converted to absolute paths.
 - A default network is added when a service has no explicit network.
 - Service and project labels are added to managed resources.
-- Rootless privileged ports are shifted by `ROOTLESS_PORT_OFFSET`.
+- Rootless privileged host ports (below 1024) are shifted by `ROOTLESS_PORT_OFFSET`; bare container-only ports are untouched.
 - Image and build units are generated for systemd to manage.
 - SELinux labels added to volumes: `:Z` (private) for single-service volumes, `:z` (shared) for volumes used by multiple services.
 - Secrets are managed via Podman's native secret store. Environment secrets are written to temporary files at deployment time and loaded via `podman secret create`. File secrets are loaded directly. Secrets are mounted at `/run/secrets/<name>` in containers. Secrets support custom `target`, `uid`, `gid`, and `mode` options (Podman 4.5.0+). Secrets can be exposed as environment variables using `x-type: env` extension. Secrets support Podman's secret driver mechanism via `driver` and `driver_opts` fields (e.g., `pass` for GPG-encrypted secrets, `shell` for script-managed secrets).
@@ -324,7 +324,7 @@ Services without a `profiles` attribute are always enabled. Profile filtering ap
 |---|---|---|
 | `EDITOR` | Auto-detected | Editor used by `comquad edit`. |
 | `NO_COLOR` | Unset | Set to any value to disable ANSI colors. |
-| `ROOTLESS_PORT_OFFSET` | `2000` | Offset applied to privileged ports in rootless mode. |
+| `ROOTLESS_PORT_OFFSET` | `2000` | Offset applied to privileged host ports (below 1024) in rootless mode. Ranges are shifted per end; bare container-only ports are left unchanged because their host port is auto-assigned. |
 | `XDG_DATA_HOME` | `~/.local/share` | Base directory for `comquad` secret files (podman < 4.5.0 fallback). |
 | `XDG_STATE_HOME` | `~/.local/state` | Base directory for `comquad` project state and baseline. |
 | `XDG_CACHE_HOME` | `~/.cache` | Base directory for `comquad` build cache. |
