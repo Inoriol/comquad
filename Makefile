@@ -63,6 +63,16 @@ define run_integration
 		-e CQ_REQUIRE_SYSTEMD=1 \
 		comquad-test:latest /sbin/init >/dev/null
 	$(MAKE) --no-print-directory systemd-ready CONTAINER=$(1)
+	# Best-effort pre-pull of the fixture images so each test's .image unit
+	# hits the local podman store instead of the registry. The rootless
+	# variant runs the tests as testuser, whose store is separate.
+	podman exec $(1) /bin/bash -ec ' \
+		images="docker.io/library/alpine:latest docker.io/library/nginx:alpine docker.io/library/busybox:latest docker.io/library/postgres:16-alpine"; \
+		for img in $$images; do podman pull "$$img" >/dev/null 2>&1 || true; done; \
+		chown testuser /run/user/1000 2>/dev/null || true; \
+		for img in $$images; do \
+			su - testuser -c "podman pull $$img" >/dev/null 2>&1 || true; \
+		done'
 	podman exec $(1) /bin/bash -ec $(2); \
 	status=$$?; \
 	podman rm -f $(1) >/dev/null; \
