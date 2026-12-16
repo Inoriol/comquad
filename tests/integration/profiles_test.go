@@ -92,10 +92,10 @@ func TestProfiles_ComposeCompatibility(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.ProfilesCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "compose", "down", "--name", project)
+		helpers.Comquad(t, dir, "compose", "-p", project, "down")
 	})
 
-	helpers.MustSucceed(t, dir, "compose", "--profile", "debug", "up", "-d")
+	helpers.MustSucceed(t, dir, "compose", "-p", project, "--profile", "debug", "up", "-d")
 
 	helpers.AssertUnitActive(t, fmt.Sprintf("cq-%s-web.service", project), false)
 	helpers.AssertUnitActive(t, fmt.Sprintf("cq-%s-debug.service", project), false)

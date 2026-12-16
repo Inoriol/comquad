@@ -65,9 +65,16 @@ func SystemdAvailable(t *testing.T) bool {
 }
 
 // SkipIfSystemdUnavailable skips the test when systemd is not reachable.
+// When CQ_REQUIRE_SYSTEMD=1 (set by the Makefile integration targets), a
+// missing systemd is a hard failure instead: a suite that skips itself
+// silently reports green (BLD-4).
 func SkipIfSystemdUnavailable(t *testing.T) {
 	t.Helper()
 	if !SystemdAvailable(t) {
+		if os.Getenv("CQ_REQUIRE_SYSTEMD") == "1" {
+			t.Fatal("systemd is not available and CQ_REQUIRE_SYSTEMD=1 — " +
+				"the test container is not running systemd as PID 1")
+		}
 		t.Skip("systemd is not available — skipping test that requires systemd")
 	}
 }

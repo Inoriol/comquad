@@ -167,12 +167,12 @@ func TestJobs_ComposeRun(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.JobCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "compose", "down", "--name", project, "-y")
+		helpers.Comquad(t, dir, "compose", "-p", project, "down")
 	})
 
-	helpers.MustSucceed(t, dir, "compose", "up", "-d", "--name", project, "--no-diff")
+	helpers.MustSucceed(t, dir, "compose", "-p", project, "up", "-d")
 
-	result := helpers.MustSucceed(t, dir, "compose", "run", "--name", project, "migrate")
+	result := helpers.MustSucceed(t, dir, "compose", "-p", project, "run", "migrate")
 	if result.ExitCode != 0 {
 		t.Fatalf("compose run job failed: %s", result.Stderr)
 	}

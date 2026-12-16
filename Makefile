@@ -24,46 +24,69 @@ test-short:
 
 # ── Integration tests ─────────────────────────────────────────────────────────
 
+TEST_GOARCH ?= $(shell uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
+
+# Linux binary for the test container (BLD-7: a plain `go build` on the host
+# produces a binary for the host OS/libc, which fails inside the container).
+.PHONY: build-linux
+build-linux:
+	CGO_ENABLED=0 GOOS=linux GOARCH=$(TEST_GOARCH) \
+		go build -ldflags "-X main.version=$(shell git describe --tags --always 2>/dev/null || echo dev)" \
+		-o comquad ./cmd/comquad/
+
 .PHONY: test-image
 test-image:
 	podman build -t comquad-test:latest -f tests/integration/Containerfile .
 
-.PHONY: integration-root
-integration-root: build
-	podman run --rm --privileged \
+# BLD-4: the container must boot systemd as PID 1, so it is started
+# detached and the test run is executed via podman exec.
+# CQ_REQUIRE_SYSTEMD=1 turns systemd-unavailable skips into hard failures.
+.PHONY: systemd-ready
+systemd-ready:
+	@echo "Waiting for systemd in container $(CONTAINER)..."
+	@podman exec $(CONTAINER) /bin/bash -c " \
+		for i in $$(seq 1 120); do \
+			state=$$(systemctl is-system-running 2>/dev/null || true); \
+			case \"$$state\" in running|degraded) exit 0;; esac; \
+			sleep 1; \
+		done; \
+		echo 'systemd did not become ready within 120s'; exit 1"
+
+define run_integration
+	podman rm -f $(1) >/dev/null 2>&1 || true
+	podman run -d --name $(1) --privileged \
 		--cgroupns=host \
 		-v /sys/fs/cgroup:/sys/fs/cgroup:rw \
-		-v $(shell pwd):/workspace:z \
-		-w /workspace \
+		-v $(CURDIR):/workspace:z \
 		-e CQ_BINARY=/workspace/comquad \
-		comquad-test:latest \
-		/bin/bash -c " \
-			set -e; \
-			go test -tags integration -count=1 -timeout 5m ./tests/integration/... \
-		"
+		-e CQ_REQUIRE_SYSTEMD=1 \
+		comquad-test:latest /sbin/init >/dev/null
+	$(MAKE) --no-print-directory systemd-ready CONTAINER=$(1)
+	podman exec $(1) /bin/bash -c $(2); \
+	status=$$?; \
+	podman rm -f $(1) >/dev/null; \
+	exit $$status
+endef
+
+.PHONY: integration-root
+integration-root: build-linux test-image
+	$(call run_integration,comquad-integration-root, \
+		"go test -tags integration -count=1 -timeout 5m ./tests/integration/...")
 
 .PHONY: integration-rootless
-integration-rootless: build
-	podman run --rm --privileged \
-		--cgroupns=host \
-		-v /sys/fs/cgroup:/sys/fs/cgroup:rw \
-		-v $(shell pwd):/workspace:z \
-		-w /workspace \
-		-e CQ_BINARY=/workspace/comquad \
-		comquad-test:latest \
-		/bin/bash -c " \
-			set -e; \
-			mkdir -p /run/user/1000 && chown testuser /run/user/1000; \
-			su - testuser -c ' \
-				export CQ_BINARY=/workspace/comquad; \
-				export XDG_RUNTIME_DIR=/run/user/\$$(id -u); \
-				cd /workspace; \
-				go test -tags integration -count=1 -timeout 5m ./tests/integration/... \
-			' \
-		"
+integration-rootless: build-linux test-image
+	$(call run_integration,comquad-integration-rootless, \
+		"mkdir -p /run/user/1000 && chown testuser /run/user/1000 && \
+		 su - testuser -c ' \
+			 export CQ_BINARY=/workspace/comquad; \
+			 export CQ_REQUIRE_SYSTEMD=1; \
+			 export XDG_RUNTIME_DIR=/run/user/\$$(id -u); \
+			 cd /workspace; \
+			 go test -tags integration -count=1 -timeout 5m ./tests/integration/... \
+		 '")
 
 .PHONY: integration
-integration: build test-image integration-root integration-rootless
+integration: integration-root integration-rootless
 
 # ── Cockpit plugin tests ──────────────────────────────────────────────────────
 
