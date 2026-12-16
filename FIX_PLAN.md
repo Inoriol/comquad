@@ -381,7 +381,7 @@ Executor: update this table as you go.
 | 7 Opinionated and pseudo | fix/phase-7-opinionated | done | 7.1–7.11 complete; gate + race green |
 | 8 Output and logger | fix/phase-8-output | done | 8.1–8.5 complete; gate + race green |
 | 9 Cockpit remaining | fix/phase-9-cockpit | done | 9.1–9.14 complete (CKP-1–44); browser suite 11/11 green (3 consecutive runs on the test machine) |
-| 10 Release, CI, integration | fix/phase-10-release | not started | test images build on the VM (BLD-4 container boots systemd; setuid newuidmap fix applied; host subuid added for rootless builds) |
+| 10 Release, CI, integration | fix/phase-10-release | in progress | 10.1–10.8 code done; root integration variant passes 80/81 on the test machine; see Phase 10 notes below for the remaining work |
 | 11 Docs | fix/phase-11-docs | not started | |
 | 12 Final verification | n/a | not started | |
 
@@ -489,6 +489,78 @@ Finding coverage (finding → task). Anything not listed here is a Low/Docs item
   (`collectProjectFiles` treats a missing dir as empty; regression test).
 - Gotcha: the prebuilt `comquad` binary mounted into the container was stale
   (built before the unit-dir fix); always `make build` + re-sync before runs.
+
+### Phase 10 verification notes (test machine, day 2; session ended mid-investigation)
+
+State: `make integration` root variant = **80/81 pass** in a fresh container.
+Remaining problems, in priority order:
+
+1. **TestProfiles_ProfileChange fails and appears to hang the run.**
+   - Failure (reproduced, deterministic): the second `up` (profile removed)
+     detects changes and correctly refuses on non-interactive stdin
+     ("re-run with --no-diff") per the CLI-17 contract — the test needs
+     `--no-diff` on both `up` calls in `tests/integration/profiles_test.go`
+     (line ~77 and ~82). NOT YET COMMITTED.
+   - Hang (unconfirmed): in full fresh-container runs the package hits its
+     30m ceiling right after this failure with no further test output. Working
+     theory: the failing test's `down -y` cleanup hangs on D-Bus unit stops
+     (5-min StartUnit/RestartUnit timeouts × several units). Reproduction
+     (run inside the integration container as root):
+     ```bash
+     mkdir -p /tmp/pc && cd /tmp/pc && cat > compose.yaml <<'EOF'
+     name: pc
+     services:
+       web:
+         image: docker.io/library/nginx:alpine
+         ports: ["8084:80"]
+       debug:
+         image: docker.io/library/alpine:latest
+         command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
+         profiles: [debug]
+     EOF
+     comquad up --no-diff -n pc            # OK
+     comquad up -n pc                      # refuses (non-TTY), exit 1
+     time comquad down -y -n pc            # suspect: does this hang?
+     ```
+2. **Rootless variant never ran** — `make integration` aborts when the root
+   variant fails, so `integration-rootless` is unverified. After fixing (1),
+   check the rootless store pre-pull and subuid behaviour.
+3. **Suite duration** — ~20 min warm, >30 min in a fresh container before the
+   hang. If (1) fixes the hang, re-measure; consider a `-run` split or a
+   faster fixture image if it stays above 30 min.
+
+Real code bugs found and fixed by running the suite (all committed on
+`fix/phase-10-release`):
+
+- `exec web -- cmd` passed the `--` separator to podman.
+- Compose-spec `secrets.<name>.environment:` secrets were dropped as "inline
+  content" (compose-go resolves them into `Content` while keeping
+  `Environment`); only literal `content:` stays unsupported.
+- An empty selinuxfs mount (containerized view) was treated as SELinux
+  enabled, injecting `:Z`/`:z` podman could not honor.
+- `ps -a` could never show exited containers (quadlet `--rm` removes them);
+  stopped units are now synthesized from systemd state, and `created_at`
+  became optional in the ps JSON (cockpit `types.ts` updated).
+
+Test-only fixes: `sleep infinity` fixtures stop cleanly (PID 1 SIGTERM
+semantics), `-y` on test cleanups, provider-mode assertions follow the
+INT-19 stream split, secret mount paths use the compose name (C2Q-D2
+behaviour), `podman secret inspect` driver is nested under `Spec.Driver`,
+volume/network name expectations use compose-go naming, stale provider
+flags (`--no-diff`) removed, help-text assertion updated, edit fixture no
+longer corrupts its `Image=` reference.
+
+Environment notes for future sessions:
+- Sync with `rsync -a --delete … ./ inoriol@…:~/comquad/` (a bare
+  `rsync -a tests/integration …:~/comquad/` lands in `~/comquad/integration`
+  and silently no-ops the real target).
+- The comquad binary inside a debug container must be re-`podman cp`ed after
+  every code change; `go test` recompiles from /workspace automatically.
+- If a debug session pruned podman networks, systemd-side `.network` units
+  stay active (oneshot+RemainAfterExit) and later `up`s fail with
+  "network not found" — stop the units (`clean2.sh`) before pruning.
+- Sudo over non-tty ssh needs `echo pass | sudo -S` per call; merge the
+  prompt line carefully (it eats the first output line when grepping).
 | CKP-39, CKP-40 | 9.13 |
 | CKP-41 to CKP-44 | 9.14, 10.4 |
 | BLD-1 to BLD-3 | 1.x (duplicates of CLI-1/2/3) |
