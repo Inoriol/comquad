@@ -5,7 +5,6 @@ package integration
 import (
 	"fmt"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/Inoriol/comquad/tests/integration/helpers"
@@ -33,8 +32,8 @@ func TestSecret_EnvironmentTmpfs(t *testing.T) {
 	containerName := fmt.Sprintf("%s-web", project)
 	helpers.AssertContainerRunning(t, containerName)
 
-	// Verify secret is accessible inside container (Podman secrets use full prefixed name)
-	secretPath := fmt.Sprintf("/run/secrets/cq-%s-db_password", project)
+	// Verify secret is accessible inside container (mounted under the compose name)
+	secretPath := "/run/secrets/db_password"
 	helpers.AssertSecretExists(t, containerName, secretPath)
 	helpers.AssertSecretContent(t, containerName, secretPath, "super-secret-password")
 
@@ -99,8 +98,8 @@ func TestSecret_FileTmpfs(t *testing.T) {
 	containerName := fmt.Sprintf("%s-web", project)
 	helpers.AssertContainerRunning(t, containerName)
 
-	// Verify secret is accessible inside container (Podman secrets use full prefixed name)
-	secretPath = fmt.Sprintf("/run/secrets/cq-%s-api_key", project)
+	// Verify secret is accessible inside container (mounted under the compose name)
+	secretPath = "/run/secrets/api_key"
 	helpers.AssertSecretExists(t, containerName, secretPath)
 	helpers.AssertSecretContent(t, containerName, secretPath, secretContent)
 
@@ -158,21 +157,17 @@ func TestSecret_CustomPermissions(t *testing.T) {
 	// Verify Podman secret exists
 	helpers.AssertPodmanSecretExists(t, fmt.Sprintf("cq-%s-custom_secret", project))
 
-	// Verify the secret is mounted via Podman secret (not direct bind mount)
-	mounts := helpers.GetContainerMounts(t, containerName)
-	found := false
-	for _, m := range mounts {
-		if m.Destination == "/run/secrets/custom_secret" {
-			found = true
-			// Should be from Podman secret store, not a direct bind mount
-			if !strings.Contains(m.Source, "secrets") {
-				t.Fatalf("expected Podman secret mount, but got: %s", m.Source)
-			}
-			break
-		}
+	// Verify the secret is mounted via Podman secret (not direct bind mount).
+	// Podman secret mounts are not visible in `podman inspect` .Mounts, so
+	// verify inside the container: the file must exist, have the requested
+	// uid and the requested mode.
+	uidOut := helpers.ExecInContainer(t, containerName, "stat -c %u /run/secrets/custom_secret")
+	if uidOut != "1000" {
+		t.Fatalf("expected secret uid 1000, got %q", uidOut)
 	}
-	if !found {
-		t.Fatal("expected mount at /run/secrets/custom_secret")
+	modeOut := helpers.ExecInContainer(t, containerName, "stat -c %a /run/secrets/custom_secret")
+	if modeOut != "400" {
+		t.Fatalf("expected secret mode 400, got %q", modeOut)
 	}
 
 	// Tear down
@@ -257,8 +252,8 @@ func TestSecret_Deduplication(t *testing.T) {
 	helpers.AssertContainerRunning(t, webContainer)
 	helpers.AssertContainerRunning(t, apiContainer)
 
-	// Verify both containers can access the secret (Podman secrets use full prefixed name)
-	secretPath := fmt.Sprintf("/run/secrets/cq-%s-shared_secret", project)
+	// Verify both containers can access the secret (mounted under the compose name)
+	secretPath := "/run/secrets/shared_secret"
 	helpers.AssertSecretContent(t, webContainer, secretPath, "shared-value-123")
 	helpers.AssertSecretContent(t, apiContainer, secretPath, "shared-value-123")
 
@@ -324,9 +319,9 @@ secrets:
 	containerName := fmt.Sprintf("%s-web", project)
 	helpers.AssertContainerRunning(t, containerName)
 
-	// Verify both secrets are accessible (Podman secrets use full prefixed name)
-	secretOnePath := fmt.Sprintf("/run/secrets/cq-%s-secret_one", project)
-	secretTwoPath = fmt.Sprintf("/run/secrets/cq-%s-secret_two", project)
+	// Verify both secrets are accessible (mounted under the compose name)
+	secretOnePath := "/run/secrets/secret_one"
+	secretTwoPath = "/run/secrets/secret_two"
 	helpers.AssertSecretContent(t, containerName, secretOnePath, "value-one")
 	helpers.AssertSecretContent(t, containerName, secretTwoPath, "value-two")
 
@@ -427,7 +422,7 @@ secrets:
 	helpers.AssertContainerRunning(t, containerName)
 
 	// Verify secret is accessible inside container
-	secretPath = fmt.Sprintf("/run/secrets/cq-%s-file_secret", project)
+	secretPath = "/run/secrets/file_secret"
 	helpers.AssertSecretExists(t, containerName, secretPath)
 	helpers.AssertSecretContent(t, containerName, secretPath, secretContent)
 

@@ -22,12 +22,12 @@ func TestPull_SimpleService(t *testing.T) {
 	// Pull images without starting containers
 	output := helpers.MustSucceed(t, dir, "pull", "--name", project)
 
-	if !strings.Contains(output.Stdout, "Successfully pulled images") {
-		t.Errorf("expected success message, got: %s", output.Stdout)
+	if !strings.Contains(output.Output(), "Successfully pulled images") {
+		t.Errorf("expected success message, got: %s", output.Output())
 	}
 
-	// Verify images were pulled but containers are not running
-	imageName := fmt.Sprintf("%s-web:latest", project)
+	// The compose file pins the image; pull fetches exactly that image.
+	imageName := "docker.io/library/nginx:alpine"
 	if !helpers.ImageExists(t, imageName) {
 		t.Errorf("expected image %q to exist after pull", imageName)
 	}

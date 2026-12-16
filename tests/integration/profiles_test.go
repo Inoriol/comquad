@@ -147,10 +147,12 @@ func TestProfiles_DryRun(t *testing.T) {
 	result := helpers.MustSucceed(t, dir, "up", "--name", project, "--profile", "debug", "--dry-run")
 	out := result.Stdout
 
-	if !strings.Contains(out, "debug") {
+	// The generated project name embeds the test name, so plain "test"
+	// would match the project name too. Match the service unit names.
+	if !strings.Contains(out, "-debug.container") {
 		t.Fatal("expected dry-run output to mention debug service")
 	}
-	if strings.Contains(out, "test") {
+	if strings.Contains(out, "-test.container") {
 		t.Fatal("expected dry-run output to NOT mention test service")
 	}
 }

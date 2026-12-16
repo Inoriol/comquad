@@ -27,6 +27,24 @@ func (o *Orchestrator) Ps(all bool) error {
 		return err
 	}
 
+	jobNames := o.jobNamesForState(o.jobState())
+
+	// Quadlet runs containers with --rm, so a stopped or failed unit
+	// leaves no `podman ps -a` entry. With -a, synthesize entries for
+	// the project's units that systemd still knows about but that have
+	// no podman container.
+	if all {
+		dbusMgr0, err := o.newSystemd()
+		if err != nil {
+			return fmt.Errorf("failed to connect to systemd: %w", err)
+		}
+		stopped, err := o.stoppedProjectContainers(dbusMgr0, state, containers)
+		if err != nil {
+			return fmt.Errorf("failed to resolve stopped units: %w", err)
+		}
+		containers = append(containers, stopped...)
+	}
+
 	if len(containers) == 0 {
 		if output.IsJSONMode() {
 			return output.PrintJSON(&output.PSData{Containers: []output.ContainerJSON{}})
@@ -40,8 +58,6 @@ func (o *Orchestrator) Ps(all bool) error {
 		return fmt.Errorf("failed to connect to systemd: %w", err)
 	}
 	defer dbusMgr.Close()
-
-	jobNames := o.jobNamesForState(o.jobState())
 
 	// Map container names to their generated unit names via the quadlet
 	// files, so containers with a custom container_name still match their
@@ -96,7 +112,7 @@ func (o *Orchestrator) Ps(all bool) error {
 		// leaves no `podman ps -a` entry. With -a, synthesize entries for
 		// the project's units that systemd still knows about but that have
 		// no podman container.
-		stopped, err := o.stoppedProjectContainers(dbusMgr, state, unitByContainer, containers)
+		stopped, err := o.stoppedProjectContainers(dbusMgr, state, containers)
 		if err != nil {
 			return fmt.Errorf("failed to resolve stopped units: %w", err)
 		}
@@ -246,7 +262,7 @@ func createdAtValue(t *time.Time) time.Time {
 // whose containers no longer exist in podman. Quadlet runs containers with
 // --rm, so a stopped or failed unit leaves no `podman ps -a` entry; the
 // systemd unit state is the only remaining record.
-func (o *Orchestrator) stoppedProjectContainers(dbusMgr deploy.SystemdClient, state deploy.ProjectState, unitByContainer map[string]string, running []ContainerInfo) ([]ContainerInfo, error) {
+func (o *Orchestrator) stoppedProjectContainers(dbusMgr deploy.SystemdClient, state deploy.ProjectState, running []ContainerInfo) ([]ContainerInfo, error) {
 	present := make(map[string]bool, len(running))
 	for _, c := range running {
 		present[c.Name] = true

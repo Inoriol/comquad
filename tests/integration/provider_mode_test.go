@@ -55,7 +55,8 @@ func TestProviderMode_DockerCompose_Ps(t *testing.T) {
 	if !strings.Contains(result.Stdout, fmt.Sprintf("%s-web", project)) {
 		t.Fatalf("expected container name in ps output, got:\n%s", result.Stdout)
 	}
-	if !strings.Contains(result.Stdout, "running") || !strings.Contains(result.Stdout, "Up") {
+	// The table STATUS column shows "Up …" for a running container.
+	if !strings.Contains(result.Stdout, "Up") {
 		t.Fatalf("expected running status in ps output, got:\n%s", result.Stdout)
 	}
 }
