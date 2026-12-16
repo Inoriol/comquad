@@ -380,8 +380,8 @@ Executor: update this table as you go.
 | 6 Mapper semantics | fix/phase-6-mapper | done | 6.1–6.22 complete; gate + race green |
 | 7 Opinionated and pseudo | fix/phase-7-opinionated | done | 7.1–7.11 complete; gate + race green |
 | 8 Output and logger | fix/phase-8-output | done | 8.1–8.5 complete; gate + race green |
-| 9 Cockpit remaining | fix/phase-9-cockpit | mostly done | 9.1–9.11, 9.13, 9.14 done (CKP-1–34, 39–44); 9.12 code fixed and live-verified up to login + plugin page load; per-test wait tuning pending |
-| 10 Release, CI, integration | fix/phase-10-release | not started | test images build on the VM (BLD-4 container boots systemd; setuid newuidmap fix applied) |
+| 9 Cockpit remaining | fix/phase-9-cockpit | done | 9.1–9.14 complete (CKP-1–44); browser suite 11/11 green (3 consecutive runs on the test machine) |
+| 10 Release, CI, integration | fix/phase-10-release | not started | test images build on the VM (BLD-4 container boots systemd; setuid newuidmap fix applied; host subuid added for rootless builds) |
 | 11 Docs | fix/phase-11-docs | not started | |
 | 12 Final verification | n/a | not started | |
 
@@ -467,24 +467,28 @@ Finding coverage (finding → task). Anything not listed here is a Low/Docs item
 | CKP-12 | 2.3 |
 | CKP-13 | 10.8 |
 | CKP-14 to CKP-34 | 9.6 to 9.11 |
-| CKP-35 to CKP-37 | 9.12 — code fixed and live-verified on the test machine: systemd boots as PID 1 (detached container + exec), a real `cqtest` login user works, chromedriver + Fedora headless chromium are shipped/symlinked in the image, the compose fixture no longer publishes ports (the two test classes collided on 8080), status badges are asserted element-level. Remaining: the per-test waits still time out on first navigation although the plugin page loads with title "Comquad Stacks" (verified via a Selenium debug session); needs wait/selector tuning and a green full run. |
+| CKP-35 to CKP-37 | 9.12 — done. Root cause of the green-suite blocker: cockpit embeds plugin pages in an iframe, so the tests were searching the shell document only. Fixed by switching into the plugin frame before lookups, retrying + verifying login (title contains `user@host`), matching tab buttons on string value, and auto-detecting XPath/CSS in `wait_for_element`. 11/11 pass, three consecutive runs verified on the test machine (rootful `cockpit-comquad-test` container, systemd PID 1, rootless podman deploy as `cqtest`). |
 
 ### Phase 9 verification notes (test machine, Bazzite, podman 6.2.0)
 
-- `cockpit-comquad-test:latest` and `comquad-test:latest` build from the repo.
-- Browser run sequence verified: systemd reaches `running`, `/vm.install`
-  provisions comquad + plugin + `cqtest`, a compose project deploys
-  successfully through rootless podman inside the container (required the
-  setuid `newuidmap` fix), Cockpit login as `cqtest` works, and
-  `http://localhost:9090/comquad` renders the plugin page (title
-  "Comquad Stacks - cqtest@<host>").
+- `comquad-test:latest` and `cockpit-comquad-test:latest` build from the repo.
+  The host user needed a `/etc/subuid`/`/etc/subgid` entry (`inoriol:524288:65536`)
+  plus `podman system migrate` for rootless image builds to unpack layers.
+- The test container is run **rootful** (`sudo podman run … /sbin/init`,
+  privileged + `--cgroupns=host`): rootless-in-container podman (`newuidmap`)
+  failed with EPERM when the outer container ran rootless.
+- Browser suite root causes fixed in 9.12: (1) plugin pages render inside a
+  cockpit iframe (`iframe[name='cockpit1:localhost/comquad']`) — all lookups
+  must switch frames; (2) login under headless chromium is flaky (~50% in
+  debug runs) — now verified by title and retried; (3) PatternFly tab text
+  sits in a nested span, so `//button[contains(text(), …)]` never matched.
 - Unit-test suite in the container: 124 vitest tests pass locally; browser
-  suite pending its first fully green run (per-test TimeoutException on the
-  first `wait_for_text` after navigation; likely needs a longer shell
-  settle wait before navigation).
+  suite: 11/11 pass, 3 consecutive green runs (~50 s each).
 - Orphan fix picked up on the way: a fresh user account without
   `~/.config/systemd/user` no longer fails the deploy
   (`collectProjectFiles` treats a missing dir as empty; regression test).
+- Gotcha: the prebuilt `comquad` binary mounted into the container was stale
+  (built before the unit-dir fix); always `make build` + re-sync before runs.
 | CKP-39, CKP-40 | 9.13 |
 | CKP-41 to CKP-44 | 9.14, 10.4 |
 | BLD-1 to BLD-3 | 1.x (duplicates of CLI-1/2/3) |
