@@ -38,7 +38,7 @@ Use `comquad up --no-diff` to apply changes without displaying the diff or askin
 
 - Podman 4.4 or newer (4.8+ recommended for native `.image` quadlet support)
 - systemd with Quadlet support
-- Go 1.25 or newer when building from source
+- Go 1.26 or newer when building from source
 
 ## Installation
 
