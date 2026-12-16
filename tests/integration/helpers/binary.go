@@ -20,6 +20,13 @@ type CQResult struct {
 	ExitCode int
 }
 
+// Output returns stdout and stderr combined. Progress and success messages
+// go to stderr (INT-19) while data goes to stdout; tests asserting on
+// human-readable CLI messages should use this.
+func (r CQResult) Output() string {
+	return r.Stdout + "\n" + r.Stderr
+}
+
 // Comquad invokes the comquad binary with the given arguments.
 // It resolves the binary from the CQ_BINARY env var, falling back to
 // "comquad" on PATH. The working directory is set to workDir when non-empty.

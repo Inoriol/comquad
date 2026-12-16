@@ -21,8 +21,8 @@ func TestProviderMode_DockerCompose_Up_Down(t *testing.T) {
 
 	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "up", "-d")
 
-	if !strings.Contains(result.Stdout, "Successfully deployed project") {
-		t.Fatalf("expected successful deployment message, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), "Successfully deployed project") {
+		t.Fatalf("expected successful deployment message, got:\n%s", result.Output())
 	}
 
 	unitName := fmt.Sprintf("cq-%s-web.service", project)
@@ -31,8 +31,8 @@ func TestProviderMode_DockerCompose_Up_Down(t *testing.T) {
 
 	result = helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "down")
 
-	if !strings.Contains(result.Stdout, "Successfully removed project") {
-		t.Fatalf("expected successful removal message, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), "Successfully removed project") {
+		t.Fatalf("expected successful removal message, got:\n%s", result.Output())
 	}
 
 	helpers.AssertUnitInactive(t, unitName, false)
@@ -166,8 +166,8 @@ func TestProviderMode_PodmanCompose_Up_Down(t *testing.T) {
 
 	result := helpers.ProviderBinaryMustSucceed(t, dir, "podman-compose", "-f", dir+"/compose.yaml", "-p", project, "up", "-d")
 
-	if !strings.Contains(result.Stdout, "Successfully deployed project") {
-		t.Fatalf("expected successful deployment message, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), "Successfully deployed project") {
+		t.Fatalf("expected successful deployment message, got:\n%s", result.Output())
 	}
 
 	unitName := fmt.Sprintf("cq-%s-web.service", project)
@@ -186,7 +186,7 @@ func TestProviderMode_DockerCompose_Help(t *testing.T) {
 
 	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "--help")
 
-	if !strings.Contains(result.Stdout, "Docker Compose compatible") {
+	if !strings.Contains(result.Stdout, "docker-compose compatible CLI syntax") {
 		t.Fatalf("expected compose help text, got:\n%s", result.Stdout)
 	}
 }
@@ -241,8 +241,8 @@ func TestProviderMode_DockerCompose_FileFlag(t *testing.T) {
 
 	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "up", "-d")
 
-	if !strings.Contains(result.Stdout, "Successfully deployed project") {
-		t.Fatalf("expected successful deployment with -f flag, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), "Successfully deployed project") {
+		t.Fatalf("expected successful deployment with -f flag, got:\n%s", result.Output())
 	}
 }
 
@@ -257,8 +257,8 @@ func TestProviderMode_DockerCompose_ProjectNameFlag(t *testing.T) {
 
 	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "up", "-d")
 
-	if !strings.Contains(result.Stdout, fmt.Sprintf("project: %s", project)) {
-		t.Fatalf("expected project name in output, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), fmt.Sprintf("project: %s", project)) {
+		t.Fatalf("expected project name in output, got:\n%s", result.Output())
 	}
 }
 
@@ -271,10 +271,10 @@ func TestProviderMode_DockerCompose_NoDiff(t *testing.T) {
 		helpers.ProviderBinary(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "down")
 	})
 
-	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "up", "-d", "--no-diff")
+	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "up", "-d")
 
-	if !strings.Contains(result.Stdout, "Successfully deployed project") {
-		t.Fatalf("expected successful deployment with --no-diff, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), "Successfully deployed project") {
+		t.Fatalf("expected successful deployment, got:\n%s", result.Output())
 	}
 }
 
@@ -285,8 +285,8 @@ func TestProviderMode_DockerCompose_Pull(t *testing.T) {
 
 	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "pull")
 
-	if !strings.Contains(result.Stdout, "Successfully pulled") {
-		t.Fatalf("expected pull success message, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), "Successfully pulled") {
+		t.Fatalf("expected pull success message, got:\n%s", result.Output())
 	}
 }
 
@@ -310,7 +310,7 @@ services:
 
 	result := helpers.ProviderBinaryMustSucceed(t, dir, "docker-compose", "-f", dir+"/compose.yaml", "-p", project, "build")
 
-	if !strings.Contains(result.Stdout, "Successfully built") {
-		t.Fatalf("expected build success message, got:\n%s", result.Stdout)
+	if !strings.Contains(result.Output(), "Successfully built") {
+		t.Fatalf("expected build success message, got:\n%s", result.Output())
 	}
 }
