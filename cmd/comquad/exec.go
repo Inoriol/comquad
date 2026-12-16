@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/Inoriol/comquad/internal/orchestrator"
@@ -25,6 +27,15 @@ var execCmd = &cobra.Command{
 
 		service := args[0]
 		command := args[1:]
+
+		// An optional `--` separator after the service name is convention
+		// in docker compose; podman exec must not see it.
+		if len(command) > 0 && command[0] == "--" {
+			command = command[1:]
+		}
+		if len(command) == 0 {
+			return fmt.Errorf("no command given for service %q", service)
+		}
 
 		// TTY is only allocated when stdin is a terminal or --tty was
 		// given explicitly; a piped stdin with the implicit default must
