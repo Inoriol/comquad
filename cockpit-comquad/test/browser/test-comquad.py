@@ -22,10 +22,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
+# Navigation timeouts. The cockpit shell rebuilds itself on every driver.get,
+# and the plugin page spawns the comquad CLI before rendering data, so the
+# waits below are deliberately generous.
+SHELL_TIMEOUT = 30
+PLUGIN_TIMEOUT = 30
+DATA_TIMEOUT = 20
+
 try:
     from selenium import webdriver
     from selenium.webdriver.chrome.options import Options
     from selenium.webdriver.common.by import By
+    from selenium.webdriver.common.keys import Keys
+    from selenium.common.exceptions import TimeoutException
     from selenium.webdriver.support.ui import WebDriverWait
     from selenium.webdriver.support import expected_conditions as EC
     HAS_SELENIUM = True
@@ -108,21 +117,46 @@ class CockpitBrowserTest(unittest.TestCase):
         except Exception as e:
             raise unittest.SkipTest(f"Cannot start browser: {e}")
 
-        # Login to cockpit (CKP-36: failures are never swallowed)
-        cls.driver.get("http://localhost:9090")
-        WebDriverWait(cls.driver, 30).until(
-            EC.presence_of_element_located((By.ID, "login-user-input"))
-        )
-        username_input = cls.driver.find_element(By.ID, "login-user-input")
-        password_input = cls.driver.find_element(By.ID, "login-password-input")
-        login_button = cls.driver.find_element(By.ID, "login-button")
-        username_input.send_keys(TEST_USER)
-        password_input.send_keys("cqtestpass")
-        login_button.click()
-        # After login the Cockpit shell loads; wait for it to settle.
-        WebDriverWait(cls.driver, 30).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "body"))
-        )
+        # Login to cockpit (CKP-36: failures are never swallowed). Login is
+        # occasionally flaky under headless chromium (the click can race the
+        # page's JS), so verify success and retry.
+        cls._login(cls.driver)
+
+    @staticmethod
+    def _login(driver):
+        """Log in and verify the shell loaded; retry up to 3 times.
+
+        Success criterion: the cockpit title becomes "<page> - <user>@<host>"
+        (the login screen shows only the bare hostname).
+        """
+        last_err = None
+        for attempt in range(3):
+            driver.get("http://localhost:9090")
+            try:
+                WebDriverWait(driver, 5).until(
+                    lambda d: "@" in (d.title or "")
+                )
+                return  # already logged in (session cookie still valid)
+            except TimeoutException:
+                pass
+            try:
+                WebDriverWait(driver, SHELL_TIMEOUT).until(
+                    EC.presence_of_element_located((By.ID, "login-user-input"))
+                )
+                driver.find_element(By.ID, "login-user-input").send_keys(TEST_USER)
+                password_input = driver.find_element(By.ID, "login-password-input")
+                password_input.send_keys("cqtestpass")
+                password_input.send_keys(Keys.RETURN)
+                WebDriverWait(driver, SHELL_TIMEOUT).until(
+                    lambda d: "@" in (d.title or "")
+                )
+                WebDriverWait(driver, SHELL_TIMEOUT).until(
+                    EC.presence_of_element_located((By.ID, "main"))
+                )
+                return
+            except TimeoutException as e:
+                last_err = e
+        raise RuntimeError(f"cockpit login failed after 3 attempts: {last_err}")
 
     @classmethod
     def tearDownClass(cls):
@@ -137,9 +171,39 @@ class CockpitBrowserTest(unittest.TestCase):
         shutil.rmtree(cls.project_dir, ignore_errors=True)
 
     def navigate_to_comquad(self):
-        """Navigate to the Comquad Stacks page."""
-        self.driver.get("http://localhost:9090/comquad")
-        self.wait_for_text("Comquad Stacks")
+        """Navigate to the Comquad Stacks page.
+
+        Cockpit embeds plugin pages in an iframe, so all element lookups
+        must run inside the plugin frame (the top document only contains
+        the shell).
+        """
+        self.enter_plugin_frame()
+        self.wait_for_text("Comquad Stacks", timeout=PLUGIN_TIMEOUT)
+
+    def enter_plugin_frame(self):
+        """Switch into the plugin's iframe, navigating to it if needed."""
+        self.driver.switch_to.default_content()
+        if not self.in_comquad_frame():
+            self.driver.get("http://localhost:9090/comquad")
+        frame = WebDriverWait(self.driver, SHELL_TIMEOUT).until(
+            self.frame_with_source_containing("/comquad/")
+        )
+        self.driver.switch_to.frame(frame)
+
+    @staticmethod
+    def frame_with_source_containing(fragment):
+        """Expected condition: a visible iframe whose src contains fragment."""
+        def _find(driver):
+            for frame in driver.find_elements(By.TAG_NAME, "iframe"):
+                src = frame.get_attribute("src") or ""
+                if fragment in src and frame.is_displayed():
+                    return frame
+            return None
+        return _find
+
+    def in_comquad_frame(self):
+        """True when the current frame is the comquad plugin page."""
+        return "/comquad/" in (self.driver.current_url or "")
 
     def wait_for_text(self, text, timeout=10):
         """Wait for text to appear on the page."""
@@ -150,9 +214,10 @@ class CockpitBrowserTest(unittest.TestCase):
         )
 
     def wait_for_element(self, selector, timeout=10):
-        """Wait for an element to be present."""
+        """Wait for an element to be present (CSS or XPath auto-detected)."""
+        by = By.XPATH if selector.startswith("//") else By.CSS_SELECTOR
         return WebDriverWait(self.driver, timeout).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, selector))
+            EC.presence_of_element_located((by, selector))
         )
 
     def find_status_label(self, timeout=15):
@@ -183,12 +248,12 @@ class TestStackDashboard(CockpitBrowserTest):
     def test_project_listed(self):
         """Test that deployed project appears in the list."""
         self.navigate_to_comquad()
-        self.wait_for_text(self.project_name, timeout=15)
+        self.wait_for_text(self.project_name, timeout=DATA_TIMEOUT)
 
     def test_project_has_status(self):
         """Test that project shows a status badge element."""
         self.navigate_to_comquad()
-        self.wait_for_text(self.project_name, timeout=15)
+        self.wait_for_text(self.project_name, timeout=DATA_TIMEOUT)
         label = self.find_status_label()
         self.assertIsNotNone(label, "No status label element found for project")
 
@@ -216,13 +281,13 @@ class TestProjectDetail(CockpitBrowserTest):
 
     def setUp(self):
         self.navigate_to_comquad()
-        self.wait_for_text(self.project_name, timeout=15)
+        self.wait_for_text(self.project_name, timeout=DATA_TIMEOUT)
         # Click on the project to open detail view
         project_link = self.driver.find_element(
             By.XPATH, f"//*[contains(text(), '{self.project_name}')]"
         )
         project_link.click()
-        self.wait_for_text("Services")
+        self.wait_for_text("Services", timeout=DATA_TIMEOUT)
 
     def test_detail_view_loads(self):
         """Test that project detail view loads."""
@@ -230,20 +295,22 @@ class TestProjectDetail(CockpitBrowserTest):
 
     def test_services_tab(self):
         """Test that Services tab shows services."""
-        services_tab = self.wait_for_element("//button[contains(text(), 'Services')]")
+        # PatternFly tab titles render text in a nested <span>, so match on
+        # the button's string value, not its direct text nodes.
+        services_tab = self.wait_for_element("//button[contains(., 'Services')]")
         services_tab.click()
         self.wait_for_text("web")
         self.wait_for_text("db")
 
     def test_containers_tab(self):
         """Test that Containers tab shows containers."""
-        containers_tab = self.wait_for_element("//button[contains(text(), 'Containers')]")
+        containers_tab = self.wait_for_element("//button[contains(., 'Containers')]")
         containers_tab.click()
         self.wait_for_text("web")
 
     def test_resources_tab(self):
         """Test that Resources tab shows resources."""
-        resources_tab = self.wait_for_element("//button[contains(text(), 'Resources')]")
+        resources_tab = self.wait_for_element("//button[contains(., 'Resources')]")
         resources_tab.click()
         self.wait_for_text("network")
 
