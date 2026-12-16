@@ -25,10 +25,13 @@ func TestEdit_WithFileModifications(t *testing.T) {
 	unitName := fmt.Sprintf("cq-%s-web.service", project)
 	helpers.AssertUnitActive(t, unitName, false)
 
-	// Use sed as the editor to change "Image=" to "Image=changed-" in the quadlet file.
-	// This causes a detectable modification, triggering daemon-reload + restart.
+	// Use sed as the editor to change "AutoUpdate=registry" to
+	// "AutoUpdate=disabled" in the quadlet file. This is a detectable but
+	// harmless modification that triggers daemon-reload + restart; changing
+	// Image= would break the companion .image reference and make the
+	// quadlet generator fail to produce the unit.
 	oldEditor := os.Getenv("EDITOR")
-	os.Setenv("EDITOR", "sed -i s/Image=/Image=changed-/")
+	os.Setenv("EDITOR", "sed -i s/^AutoUpdate=registry$/AutoUpdate=disabled/")
 	defer func() { os.Setenv("EDITOR", oldEditor) }()
 
 	result := helpers.Comquad(t, dir, "edit", "--name", project, "web")
@@ -42,8 +45,8 @@ func TestEdit_WithFileModifications(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read quadlet file: %v", err)
 	}
-	if !strings.Contains(string(content), "Image=changed-") {
-		t.Errorf("expected 'Image=changed-' in quadlet file, got:\n%s", string(content))
+	if !strings.Contains(string(content), "AutoUpdate=disabled") {
+		t.Errorf("expected 'AutoUpdate=disabled' in quadlet file, got:\n%s", string(content))
 	}
 
 	// Unit should still be active after edit+reload+restart
