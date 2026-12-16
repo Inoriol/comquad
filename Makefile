@@ -44,13 +44,13 @@ test-image:
 .PHONY: systemd-ready
 systemd-ready:
 	@echo "Waiting for systemd in container $(CONTAINER)..."
-	@podman exec $(CONTAINER) /bin/bash -c " \
+	@podman exec $(CONTAINER) /bin/bash -ec ' \
 		for i in $$(seq 1 120); do \
 			state=$$(systemctl is-system-running 2>/dev/null || true); \
-			case \"$$state\" in running|degraded) exit 0;; esac; \
+			case "$$state" in running|degraded) exit 0;; esac; \
 			sleep 1; \
 		done; \
-		echo 'systemd did not become ready within 120s'; exit 1"
+		echo "systemd did not become ready within 120s"; exit 1'
 
 define run_integration
 	podman rm -f $(1) >/dev/null 2>&1 || true
@@ -62,7 +62,7 @@ define run_integration
 		-e CQ_REQUIRE_SYSTEMD=1 \
 		comquad-test:latest /sbin/init >/dev/null
 	$(MAKE) --no-print-directory systemd-ready CONTAINER=$(1)
-	podman exec $(1) /bin/bash -c $(2); \
+	podman exec $(1) /bin/bash -ec $(2); \
 	status=$$?; \
 	podman rm -f $(1) >/dev/null; \
 	exit $$status
@@ -71,19 +71,20 @@ endef
 .PHONY: integration-root
 integration-root: build-linux test-image
 	$(call run_integration,comquad-integration-root, \
-		"go test -tags integration -count=1 -timeout 5m ./tests/integration/...")
+		'go test -tags integration -count=1 -timeout 5m ./tests/integration/...')
 
+# testuser is uid 1000 in the image (first non-system user).
 .PHONY: integration-rootless
 integration-rootless: build-linux test-image
 	$(call run_integration,comquad-integration-rootless, \
-		"mkdir -p /run/user/1000 && chown testuser /run/user/1000 && \
-		 su - testuser -c ' \
+		'mkdir -p /run/user/1000 && chown testuser /run/user/1000 && \
+		 su - testuser -c " \
 			 export CQ_BINARY=/workspace/comquad; \
 			 export CQ_REQUIRE_SYSTEMD=1; \
-			 export XDG_RUNTIME_DIR=/run/user/\$$(id -u); \
+			 export XDG_RUNTIME_DIR=/run/user/1000; \
 			 cd /workspace; \
 			 go test -tags integration -count=1 -timeout 5m ./tests/integration/... \
-		 '")
+		 "')
 
 .PHONY: integration
 integration: integration-root integration-rootless
