@@ -16,7 +16,7 @@ func TestPull_SimpleService(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Pull images without starting containers
@@ -45,7 +45,7 @@ func TestPull_DryRun(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Dry run should not pull anything

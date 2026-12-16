@@ -16,7 +16,7 @@ func TestExec_RunsCommandInContainer(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -43,7 +43,7 @@ func TestExec_WithUser(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -71,7 +71,7 @@ func TestExec_NonexistentService_Errors(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -90,7 +90,7 @@ func TestExec_RequiresRunningContainer(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)

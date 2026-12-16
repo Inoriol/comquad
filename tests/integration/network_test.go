@@ -15,7 +15,7 @@ func TestNetworkIsolation_DifferentNetworks(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.MultiNetworkCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -47,7 +47,7 @@ func TestNetworkIsolation_DifferentNetworks(t *testing.T) {
 	}
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 
 	// Networks should be removed after down
 	helpers.AssertNetworkGone(t, alphaNetwork)

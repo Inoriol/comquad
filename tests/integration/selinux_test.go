@@ -79,7 +79,7 @@ func TestSELinux_QuadletFile_ZNotInjected_WhenSELinuxAbsent(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, composeWithBindMount(project, hostPath))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	result := helpers.MustSucceed(t, dir, "up", "--name", project, "--dry-run")
@@ -153,7 +153,7 @@ func TestSELinux_Runtime_MountHasZLabel(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, composeWithBindMount(project, hostPath))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -175,7 +175,7 @@ func TestSELinux_Runtime_ReadOnlyMountHasZLabel(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, composeWithBindMount(project, hostPath))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -200,7 +200,7 @@ func TestSELinux_Runtime_NoZLabel_WhenSELinuxAbsent(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, composeWithBindMount(project, hostPath))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)

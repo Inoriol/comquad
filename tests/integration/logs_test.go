@@ -16,7 +16,7 @@ func TestLogs_RunningUnit(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -37,7 +37,7 @@ func TestLogs_TailFlag(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -59,7 +59,7 @@ func TestLogs_StoppedUnit(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -82,7 +82,7 @@ func TestLogs_SpecificService(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.MultiServiceCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -104,7 +104,7 @@ func TestLogs_MultiService_LinesPrefixed(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.MultiServiceCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -136,7 +136,7 @@ func TestLogs_NoEmptyLines(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)

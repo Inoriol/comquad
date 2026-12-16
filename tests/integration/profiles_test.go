@@ -16,7 +16,7 @@ func TestProfiles_NoProfile(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.ProfilesCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -34,7 +34,7 @@ func TestProfiles_SingleProfile(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.ProfilesCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project, "--profile", "debug")
@@ -54,7 +54,7 @@ func TestProfiles_MultipleProfiles(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.ProfilesCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project, "--profile", "debug", "--profile", "test")
@@ -71,7 +71,7 @@ func TestProfiles_ProfileChange(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.ProfilesCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project, "--profile", "debug")
@@ -107,7 +107,7 @@ func TestProfiles_ComposeProfilesEnv(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.ProfilesCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	result := helpers.ComquadWithEnv(t, dir, map[string]string{"COMPOSE_PROFILES": "debug"}, "up", "--name", project)
@@ -132,7 +132,7 @@ func TestProfiles_DownRemovesAll(t *testing.T) {
 		helpers.AssertUnitActive(t, fmt.Sprintf("cq-%s-%s.service", project, svc), false)
 	}
 
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 
 	for _, svc := range []string{"web", "debug", "test"} {
 		helpers.AssertUnitInactive(t, fmt.Sprintf("cq-%s-%s.service", project, svc), false)

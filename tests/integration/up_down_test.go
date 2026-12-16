@@ -17,7 +17,7 @@ func TestUpDown_SimpleService(t *testing.T) {
 
 	// Always tear down, even if the test fails mid-way
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// --- UP ---
@@ -33,7 +33,7 @@ func TestUpDown_SimpleService(t *testing.T) {
 	}
 
 	// --- DOWN ---
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 
 	helpers.AssertUnitInactive(t, unitName, false)
 	helpers.AssertContainerGone(t, fmt.Sprintf("%s-web", project))
@@ -49,7 +49,7 @@ func TestUpDown_MultiService(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.MultiServiceCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -60,7 +60,7 @@ func TestUpDown_MultiService(t *testing.T) {
 		helpers.AssertContainerRunning(t, fmt.Sprintf("%s-%s", project, svc))
 	}
 
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 
 	for _, svc := range []string{"web", "api"} {
 		unit := fmt.Sprintf("cq-%s-%s.service", project, svc)
@@ -74,7 +74,7 @@ func TestDown_WithVolumes(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.WithVolumeCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -85,14 +85,14 @@ func TestDown_WithVolumes(t *testing.T) {
 	}
 
 	// down WITHOUT -d should leave volume intact
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 	if !helpers.VolumeExists(t, volumeName) {
 		t.Fatal("volume should survive down without -d flag")
 	}
 
 	// now bring up again and down WITH -d
 	helpers.MustSucceed(t, dir, "up", "--name", project)
-	helpers.MustSucceed(t, dir, "down", "--name", project, "-d")
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project, "-d")
 	if helpers.VolumeExists(t, volumeName) {
 		t.Fatal("volume should be removed after down -d")
 	}
@@ -104,7 +104,7 @@ func TestUp_Idempotent(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// First up
@@ -128,7 +128,7 @@ func TestUp_DryRun_NoSideEffects(t *testing.T) {
 
 	// dry-run should never need cleanup — but add it defensively
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	result := helpers.MustSucceed(t, dir, "up", "--name", project, "--dry-run")
@@ -157,7 +157,7 @@ func TestLifecycle_StartStopRestart(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -185,14 +185,14 @@ func TestDown_WhenUnitsAreFailed(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.FailingCompose(project, "docker.io/library/alpine:latest"))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// UP: service exits immediately with non-zero code, systemd may mark it as failed
 	_ = helpers.Comquad(t, dir, "up", "--name", project)
 
 	// DOWN should still succeed and clean up everything, even if units are failed
-	result := helpers.Comquad(t, dir, "down", "--name", project)
+	result := helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	if result.ExitCode != 0 {
 		t.Fatalf("down failed on failed units (exit=%d): stderr=%s", result.ExitCode, result.Stderr)
 	}

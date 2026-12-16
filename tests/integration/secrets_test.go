@@ -17,7 +17,7 @@ func TestSecret_EnvironmentTmpfs(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SecretEnvCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Set the environment variable before deploying
@@ -61,7 +61,7 @@ func TestSecret_EnvironmentTmpfs(t *testing.T) {
 	helpers.AssertPodmanSecretExists(t, fmt.Sprintf("cq-%s-db_password", project))
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 
 	// Verify secret service is gone
 	helpers.AssertSecretServiceGone(t, project, "db_password", false)
@@ -86,7 +86,7 @@ func TestSecret_FileTmpfs(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SecretFileCompose(project, secretPath))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Deploy
@@ -111,7 +111,7 @@ func TestSecret_FileTmpfs(t *testing.T) {
 	helpers.AssertPodmanSecretExists(t, fmt.Sprintf("cq-%s-api_key", project))
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 
 	// Verify cleanup
 	helpers.AssertSecretServiceGone(t, project, "api_key", false)
@@ -135,7 +135,7 @@ func TestSecret_CustomPermissions(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SecretCustomPermsCompose(project, secretPath))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Deploy
@@ -176,7 +176,7 @@ func TestSecret_CustomPermissions(t *testing.T) {
 	}
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 	helpers.AssertSecretServiceGone(t, project, "custom_secret", false)
 	helpers.AssertSecretQuadletFileGone(t, project, "custom_secret")
 	helpers.AssertPodmanSecretGone(t, fmt.Sprintf("cq-%s-custom_secret", project))
@@ -203,7 +203,7 @@ secrets:
 	dir, _ := helpers.WriteCompose(t, compose)
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	t.Setenv("DB_PASSWORD_ENV", "secret-env-value")
@@ -228,7 +228,7 @@ secrets:
 	helpers.AssertPodmanSecretExists(t, fmt.Sprintf("cq-%s-db_password", project))
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 	helpers.AssertSecretServiceGone(t, project, "db_password", false)
 	helpers.AssertPodmanSecretGone(t, fmt.Sprintf("cq-%s-db_password", project))
 }
@@ -239,7 +239,7 @@ func TestSecret_Deduplication(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SecretMultiCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Set the environment variable
@@ -273,7 +273,7 @@ func TestSecret_Deduplication(t *testing.T) {
 	helpers.AssertPodmanSecretExists(t, fmt.Sprintf("cq-%s-shared_secret", project))
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 	helpers.AssertSecretServiceGone(t, project, "shared_secret", false)
 
 	// Verify Podman secret is removed
@@ -307,7 +307,7 @@ secrets:
 	dir, _ := helpers.WriteCompose(t, compose)
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Set up secrets
@@ -342,7 +342,7 @@ secrets:
 	helpers.AssertPodmanSecretExists(t, fmt.Sprintf("cq-%s-secret_two", project))
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 	helpers.AssertSecretServiceGone(t, project, "secret_one", false)
 	helpers.AssertSecretServiceGone(t, project, "secret_two", false)
 
@@ -370,7 +370,7 @@ secrets:
 	dir, _ := helpers.WriteCompose(t, compose)
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	t.Setenv("MY_SECRET", "custom-target-value")
@@ -384,7 +384,7 @@ secrets:
 	helpers.AssertSecretContent(t, containerName, "/app/config/secret.txt", "custom-target-value")
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 }
 
 func TestSecret_DriverWithFile(t *testing.T) {
@@ -413,7 +413,7 @@ secrets:
 	dir, _ := helpers.WriteCompose(t, compose)
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	// Deploy
@@ -441,7 +441,7 @@ secrets:
 	}
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 	helpers.AssertSecretServiceGone(t, project, "file_secret", false)
 	helpers.AssertPodmanSecretGone(t, fmt.Sprintf("cq-%s-file_secret", project))
 }
