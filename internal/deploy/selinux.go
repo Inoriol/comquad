@@ -32,8 +32,12 @@ func IsSELinuxEnabled() bool {
 		}
 		data, err := os.ReadFile("/sys/fs/selinux/enforce")
 		if err != nil {
-			// SELinux mounted but the enforce file unreadable: treat a
-			// readable mount as enabled.
+			if os.IsNotExist(err) {
+				// selinuxfs is mounted but exposes no enforce file (e.g. a
+				// containerized view): SELinux is not usable in this context.
+				return
+			}
+			// Present but unreadable: assume enabled.
 			selinuxRead = true
 			selinuxEnabled = true
 			return
