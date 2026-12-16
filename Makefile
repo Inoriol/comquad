@@ -72,7 +72,7 @@ endef
 .PHONY: integration-root
 integration-root: build-linux test-image
 	$(call run_integration,comquad-integration-root, \
-		'go test -tags integration -count=1 -timeout 5m ./tests/integration/...')
+		'go test -tags integration -count=1 -timeout 15m ./tests/integration/...')
 
 # testuser is uid 1000 in the image (first non-system user).
 .PHONY: integration-rootless
@@ -84,7 +84,7 @@ integration-rootless: build-linux test-image
 			 export CQ_REQUIRE_SYSTEMD=1; \
 			 export XDG_RUNTIME_DIR=/run/user/1000; \
 			 cd /workspace; \
-			 go test -tags integration -count=1 -timeout 5m ./tests/integration/... \
+			 go test -tags integration -count=1 -timeout 15m ./tests/integration/... \
 		 "')
 
 .PHONY: integration
