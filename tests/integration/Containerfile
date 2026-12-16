@@ -20,7 +20,6 @@ RUN set -eu; \
     rm -rf /usr/local/go; \
     tar -C /usr/local -xzf "/tmp/${file}"; \
     rm -f "/tmp/${file}"; \
-    dnf remove -y curl tar; \
     dnf clean all
 
 ENV GOTOOLCHAIN=local
