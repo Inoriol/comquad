@@ -99,7 +99,8 @@ func TestJobs_PsShowsJobType(t *testing.T) {
 	helpers.MustSucceed(t, dir, "up", "--name", project, "--no-diff")
 
 	result := helpers.MustSucceed(t, dir, "ps", "--name", project, "--json")
-	if !strings.Contains(result.Stdout, `"type":"service"`) {
+	// The JSON output is indented, so the field renders as "type": "service".
+	if !strings.Contains(result.Stdout, `"type": "service"`) {
 		t.Fatal("ps output should contain service type")
 	}
 }

@@ -99,7 +99,7 @@ func TestDryRun_WithVolume_NoSideEffects(t *testing.T) {
 
 	helpers.MustSucceed(t, dir, "up", "--name", project, "--dry-run")
 
-	volumeName := fmt.Sprintf("cq-%s-dbdata", project)
+	volumeName := fmt.Sprintf("%s_dbdata", project)
 	if helpers.VolumeExists(t, volumeName) {
 		t.Fatalf("dry-run must not create Podman volume %q", volumeName)
 	}

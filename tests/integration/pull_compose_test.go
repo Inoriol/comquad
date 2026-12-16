@@ -89,7 +89,7 @@ func TestCompose_Down_Volumes(t *testing.T) {
 
 	helpers.MustSucceed(t, dir, "compose", "-p", project, "up", "-d")
 
-	volumeName := fmt.Sprintf("cq-%s-dbdata", project)
+	volumeName := fmt.Sprintf("%s_dbdata", project)
 	if !helpers.VolumeExists(t, volumeName) {
 		t.Fatalf("expected volume %q to exist after up", volumeName)
 	}

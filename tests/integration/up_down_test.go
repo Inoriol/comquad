@@ -79,7 +79,7 @@ func TestDown_WithVolumes(t *testing.T) {
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
 
-	volumeName := fmt.Sprintf("cq-%s-dbdata", project)
+	volumeName := fmt.Sprintf("%s_dbdata", project)
 	if !helpers.VolumeExists(t, volumeName) {
 		t.Fatalf("expected volume %q to exist after up", volumeName)
 	}
