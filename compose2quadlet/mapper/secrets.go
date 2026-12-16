@@ -54,7 +54,12 @@ func PremapSecrets(svc *types.ServiceConfig, secrets types.Secrets, configs type
 func processSecret(serviceName string, ref types.ServiceSecretConfig, def types.SecretConfig, cfg *c2qtypes.Config) ([]c2qtypes.Directive, []c2qtypes.QuadletUnit) {
 	hasCustomPerms := ref.UID != "" || ref.GID != "" || ref.Mode != nil
 
-	if def.Content != "" {
+	// compose-go resolves `secrets.<name>.environment: VAR` at load time by
+	// keeping both the variable name and the resolved value in Content.
+	// Such secrets go through the environment-variable protocol below; only
+	// literal inline `content:` without an environment variable is
+	// unsupported (never embed the plaintext in a unit file).
+	if def.Content != "" && def.Environment == "" {
 		cfg.Warn(c2qtypes.Warning{
 			Level:   c2qtypes.WarningSkipped,
 			Service: serviceName,

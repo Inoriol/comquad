@@ -561,6 +561,31 @@ func TestPremapSecrets_InlineContentWarns(t *testing.T) {
 	}
 }
 
+// compose-go resolves `secrets.<name>.environment: VAR` at load time by
+// keeping the variable name in Environment AND the resolved value in
+// Content. That combination must go through the environment-variable
+// protocol, not be dropped as inline content.
+func TestPremapSecrets_ResolvedEnvironmentSecret(t *testing.T) {
+	svc := types.ServiceConfig{
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{Secrets: []types.ServiceSecretConfig{{Source: "db_password"}}},
+	}
+	secrets := types.Secrets{"db_password": {Environment: "DB_PASSWORD", Content: "s3cr3t"}}
+	cfg := c2qtypes.DefaultConfig()
+	dirs, units := PremapSecrets(&svc, secrets, nil, cfg)
+	if len(units) != 1 {
+		t.Fatalf("expected one .cq-secret unit, got %d", len(units))
+	}
+	if len(dirs) == 0 {
+		t.Fatal("expected Secret= directives for the container")
+	}
+	for _, w := range cfg.Warnings {
+		if strings.Contains(w.Message, "inline content") {
+			t.Errorf("resolved-environment secret must not warn: %v", w)
+		}
+	}
+}
+
 // MAP-19: the <4.5 fallback prefixes relative targets with /run/secrets/.
 func TestPremapSecrets_FallbackRelativeTarget(t *testing.T) {
 	svc := types.ServiceConfig{
