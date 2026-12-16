@@ -58,6 +58,7 @@ define run_integration
 		--cgroupns=host \
 		-v /sys/fs/cgroup:/sys/fs/cgroup:rw \
 		-v $(CURDIR):/workspace:z \
+		-w /workspace \
 		-e CQ_BINARY=/workspace/comquad \
 		-e CQ_REQUIRE_SYSTEMD=1 \
 		comquad-test:latest /sbin/init >/dev/null
