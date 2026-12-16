@@ -109,7 +109,7 @@ func parseContainer(raw map[string]interface{}, projectNames ...string) *Contain
 		State:     state,
 		Status:    status,
 		ExitCode:  exitCode,
-		CreatedAt: created,
+		CreatedAt: &created,
 		ExitedAt:  exitedAt,
 		Ports:     ports,
 		Networks:  networks,

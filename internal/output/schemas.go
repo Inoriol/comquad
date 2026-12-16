@@ -122,7 +122,7 @@ type ContainerJSON struct {
 	ExposedPorts []string   `json:"exposed_ports,omitempty"`
 	Networks     []string   `json:"networks,omitempty"`
 	Mounts       []string   `json:"mounts,omitempty"`
-	CreatedAt    time.Time  `json:"created_at"`
+	CreatedAt    *time.Time `json:"created_at,omitempty"`
 	ExitedAt     *time.Time `json:"exited_at,omitempty"`
 	ExitCode     *int       `json:"exit_code,omitempty"`
 	DBusActive   string     `json:"dbus_active,omitempty"`

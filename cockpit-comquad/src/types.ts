@@ -58,7 +58,7 @@ export interface Container {
     exposed_ports?: string[];
     networks?: string[];
     mounts?: string[];
-    created_at: string;
+    created_at?: string;
     exited_at?: string | null;
     exit_code?: number | null;
     dbus_active?: string;

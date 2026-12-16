@@ -24,6 +24,23 @@ func readContainerName(filePath string) string {
 	return ""
 }
 
+// readImageValue returns the Image= directive of a .container unit. A
+// reference to a companion `.image` unit has its suffix stripped so the
+// value reads like the plain image reference podman would report.
+func readImageValue(filePath string) string {
+	content, err := os.ReadFile(filePath)
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "Image=") {
+			return strings.TrimSuffix(strings.TrimPrefix(line, "Image="), ".image")
+		}
+	}
+	return ""
+}
+
 // matchAllContainers returns all container quadlet files from state that match arg.
 // Six patterns are tried in order: exact base name, name without extension,
 // name without .service suffix, short name (strip cq-<project>- prefix),

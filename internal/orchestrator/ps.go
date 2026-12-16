@@ -10,6 +10,7 @@ import (
 	"github.com/coreos/go-systemd/v22/dbus"
 	"github.com/jedib0t/go-pretty/v6/table"
 
+	"github.com/Inoriol/comquad/internal/deploy"
 	"github.com/Inoriol/comquad/internal/logger"
 	"github.com/Inoriol/comquad/internal/output"
 )
@@ -90,6 +91,18 @@ func (o *Orchestrator) Ps(all bool) error {
 		}
 	}
 
+	if all {
+		// Quadlet runs containers with --rm, so a stopped or failed unit
+		// leaves no `podman ps -a` entry. With -a, synthesize entries for
+		// the project's units that systemd still knows about but that have
+		// no podman container.
+		stopped, err := o.stoppedProjectContainers(dbusMgr, state, unitByContainer, containers)
+		if err != nil {
+			return fmt.Errorf("failed to resolve stopped units: %w", err)
+		}
+		containers = append(containers, stopped...)
+	}
+
 	sort.SliceStable(containers, func(i, j int) bool {
 		if containers[i].State == "running" && containers[j].State != "running" {
 			return true
@@ -168,7 +181,7 @@ func printPsTable(containers []ContainerInfo, projectName string, jobNames map[s
 			status = "Dead"
 		}
 
-		created := formatCreated(c.CreatedAt, c.ExitTime(), c.State)
+		created := formatCreated(createdAtValue(c.CreatedAt), c.ExitTime(), c.State)
 		portStr := formatPorts(c.Ports, c.ExposedPorts)
 
 		command := c.Command
@@ -212,11 +225,97 @@ func formatPorts(ports []PortInfo, exposedPorts []string) string {
 	return strings.Join(parts, ", ")
 }
 
-func formatCreated(createdAt, exitedAt time.Time, state string) string {
+func formatCreated(createdAt time.Time, exitedAt time.Time, state string) string {
 	if state == "exited" && !exitedAt.IsZero() {
 		return formatTimeAgo(exitedAt)
 	}
+	if createdAt.IsZero() {
+		return "—"
+	}
 	return formatTimeAgo(createdAt)
+}
+
+func createdAtValue(t *time.Time) time.Time {
+	if t == nil {
+		return time.Time{}
+	}
+	return *t
+}
+
+// stoppedProjectContainers synthesizes ps entries for the project's units
+// whose containers no longer exist in podman. Quadlet runs containers with
+// --rm, so a stopped or failed unit leaves no `podman ps -a` entry; the
+// systemd unit state is the only remaining record.
+func (o *Orchestrator) stoppedProjectContainers(dbusMgr deploy.SystemdClient, state deploy.ProjectState, unitByContainer map[string]string, running []ContainerInfo) ([]ContainerInfo, error) {
+	present := make(map[string]bool, len(running))
+	for _, c := range running {
+		present[c.Name] = true
+	}
+
+	var unitNames []string
+	infoByUnit := make(map[string]stoppedUnitInfo)
+	for _, f := range state.Files {
+		if !strings.HasSuffix(f, ".container") {
+			continue
+		}
+		unitName := ContainerFileToUnitName(f)
+		if _, seen := infoByUnit[unitName]; seen {
+			continue
+		}
+		name := readContainerName(f)
+		if name == "" {
+			base := strings.TrimSuffix(filepath.Base(f), ".container")
+			name = strings.TrimPrefix(base, "cq-")
+		}
+		if present[name] {
+			continue
+		}
+		infoByUnit[unitName] = stoppedUnitInfo{
+			name:      name,
+			image:     readImageValue(f),
+			shortName: strings.TrimSuffix(strings.TrimPrefix(filepath.Base(f), "cq-"+o.projectName+"-"), ".container"),
+		}
+		unitNames = append(unitNames, unitName)
+	}
+	if len(unitNames) == 0 {
+		return nil, nil
+	}
+
+	units, err := dbusMgr.ListUnitsByNames(unitNames)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list units: %w", err)
+	}
+
+	var stopped []ContainerInfo
+	for _, u := range units {
+		if u.ActiveState != "inactive" && u.ActiveState != "failed" {
+			continue
+		}
+		info, ok := infoByUnit[u.Name]
+		if !ok {
+			continue
+		}
+		status := "Exited"
+		if u.ActiveState == "failed" {
+			status = "Failed"
+		}
+		stopped = append(stopped, ContainerInfo{
+			Name:       info.name,
+			Image:      info.image,
+			Service:    info.shortName,
+			State:      "exited",
+			Status:     status,
+			DBusActive: u.ActiveState,
+			DBusSub:    u.SubState,
+		})
+	}
+	return stopped, nil
+}
+
+type stoppedUnitInfo struct {
+	name      string
+	image     string
+	shortName string
 }
 
 func formatTimeAgo(t time.Time) string {

@@ -98,6 +98,10 @@ func TestPrintError(t *testing.T) {
 	}
 }
 
+func ptrTime(t time.Time) *time.Time {
+	return &t
+}
+
 func TestFormatPS(t *testing.T) {
 	orig := JSONMode
 	defer func() { JSONMode = orig }()
@@ -112,7 +116,7 @@ func TestFormatPS(t *testing.T) {
 			Name:      "test-container",
 			Image:     "nginx:latest",
 			State:     "running",
-			CreatedAt: time.Now(),
+			CreatedAt: ptrTime(time.Now()),
 		},
 	}
 
