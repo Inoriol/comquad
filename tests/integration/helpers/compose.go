@@ -75,7 +75,7 @@ services:
     # PID 1 ignores SIGTERM without a handler, so a plain "sleep infinity"
     # is only stopped by SIGKILL (exit 137), which systemd reports as a
     # failed stop. Install a TERM handler so the service stops cleanly.
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
 `
 }
 
@@ -85,7 +85,7 @@ func WithVolumeCompose(project string) string {
 services:
   db:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     volumes:
       - dbdata:/data
 volumes:
@@ -100,12 +100,12 @@ func MultiNetworkCompose(project string) string {
 services:
   alpha:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     networks:
       - alpha-net
   beta:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     networks:
       - beta-net
 networks:
@@ -131,7 +131,7 @@ func SecretEnvCompose(project string) string {
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - db_password
 secrets:
@@ -146,7 +146,7 @@ func SecretFileCompose(project, secretPath string) string {
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - api_key
 secrets:
@@ -161,12 +161,12 @@ func SecretMultiCompose(project string) string {
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - shared_secret
   api:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - shared_secret
 secrets:
@@ -181,7 +181,7 @@ func SecretCustomPermsCompose(project, secretPath string) string {
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - source: custom_secret
         target: /run/secrets/custom_secret
@@ -239,12 +239,12 @@ services:
       - "8084:80"
   debug:
     image: docker.io/library/alpine:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     profiles:
       - debug
   test:
     image: docker.io/library/busybox:latest
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     profiles:
       - test
 `
