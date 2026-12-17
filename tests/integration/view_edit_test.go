@@ -140,8 +140,9 @@ func TestEdit_NoReload_OpensWithoutRestart(t *testing.T) {
 	helpers.AssertUnitActive(t, unitName, false)
 
 	// Use EDITOR=true so the editor exits immediately without modifying files.
-	// --no-reload ensures no daemon-reload or restart is triggered.
-	result := helpers.Comquad(t, dir, "edit",
+	// Without it, comquad auto-picks vi, which blocks forever on a
+	// non-interactive stdin (stdin is not a terminal under go test).
+	result := helpers.ComquadWithEnv(t, dir, map[string]string{"EDITOR": "true"}, "edit",
 		"--name", project,
 		"--no-reload",
 	)

@@ -81,6 +81,9 @@ func (o *Orchestrator) openAndReload(files []string, noReload bool) error {
 
 	editorEnv := os.Getenv("EDITOR")
 	if editorEnv == "" {
+		if !isStdinInteractive() {
+			return fmt.Errorf("no EDITOR set and stdin is not a terminal; set EDITOR explicitly (e.g. EDITOR=true comquad edit) or run from an interactive terminal")
+		}
 		editorEnv = findDefaultEditor()
 	}
 
