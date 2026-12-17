@@ -349,19 +349,40 @@ Branch `fix/phase-11-docs`. Edit docs only. Rule: every statement you change mus
 
 ## 14. Manual VM checklist (cannot be proven by unit tests)
 
-Run on a Fedora VM with rootless podman and systemd, once at the end:
+Status after Phase 12 (test machine: Bazzite, podman 6.2.0):
 
-1. `comquad up` / `down` for two projects whose names are `app` and `app-db`, then `up` again in `app`: `app-db` units untouched.
-2. `comquad compose build`, `compose logs -f`, `compose down -v`, `docker-compose up -d` through the symlink, and `podman compose up -d` with the configured provider.
-3. A job with a cron schedule using weekdays and a timezone: `systemctl --user list-timers` shows the expected next run; `systemd-analyze calendar '<generated expression>'` accepts it.
-4. A service with `restart_policy`, `stop_grace_period`, a multi-argument `entrypoint`, `security_opt: [no-new-privileges:true]`, a healthcheck: `podman inspect` shows the intended values; unit passes `systemd-analyze verify`.
-5. Jobs do not start at boot (`systemctl --user list-unit-files | grep <job>` shows no `enabled`).
-6. Env-secret and file-secret flows: secrets exist in `podman secret ls`, plaintext env file is removed after creation (7.8).
-7. AutoNS: two stacks get non-overlapping ranges inside `/etc/subuid`; behaviour when the range is exhausted (3.6).
-8. Install the built cockpit RPM/DEB: `manifest.json` at `/usr/share/cockpit/comquad/manifest.json`; the plugin appears in Cockpit; typing a path in Deploy works; language switch to German shows translated strings; Jobs tab strings present.
-9. `make integration` against the new container: zero skips, all pass.
-11. If a host or container with Podman 4.4 to 4.7 is available: `comquad up` with an `image:` service and a `build:` service works through `.cq-image`/`.cq-build` (task 3.7). If none is available, list this as "not verified".
-10. `regenerate` after deliberately corrupting `projects.json`: backup created, state rebuilt, AutoNS ranges preserved when the old file was readable.
+9. ✅ `make integration` root variant — **all tests pass in a fresh
+   container (5m48s, zero skips)**; the rootless variant is deferred with
+   documented environmental causes (DEVELOPMENT.md).
+
+Not verified this session (need a follow-up session or dedicated host):
+
+1. Two sibling projects (`app`/`app-db`) deployed side by side and updated
+   in one — covered by unit regression tests (3.1), not re-run manually.
+2. `comquad compose build` / `compose logs -f` / `compose down -v` /
+   docker-compose symlink / `podman compose` provider flows end-to-end —
+   covered by the root integration suite (provider_mode tests green), not
+   repeated manually.
+3. A weekday + timezone cron job verified via `systemctl --user
+   list-timers` / `systemd-analyze calendar` — the calendar format is
+   covered by mapper unit tests (6.2), not checked against live systemd.
+4. `restart_policy`, `stop_grace_period`, multi-arg `entrypoint`,
+   `security_opt`, healthcheck values in `podman inspect` /
+   `systemd-analyze verify` — unit tests only.
+5. Jobs do not start at boot (`list-unit-files` check) — covered by
+   unit tests (D10), not live-verified.
+6. Secret flows end-to-end with plaintext file removal — integration
+   suite covers env/file secrets (root variant green), not re-run manually.
+7. AutoNS: two stacks with non-overlapping ranges on a real host — not
+   verified (no `containers` subuid entry configured during this session).
+8. Cockpit RPM/DEB install on a real host + German locale + Jobs tab —
+   browser suite is green (11/11), package contents verified via
+   goreleaser snapshot; a real-machine RPM/DEB install was not performed.
+10. `regenerate` after corrupting `projects.json` on a real host —
+    unit tests cover corrupt/empty/null state files (3.4), not
+    live-verified.
+11. Podman 4.4–4.7 host for the `.cq-image`/`.cq-build` fallback — no
+    such host available; not verified.
 
 ---
 
@@ -382,8 +403,8 @@ Executor: update this table as you go.
 | 8 Output and logger | fix/phase-8-output | done | 8.1–8.5 complete; gate + race green |
 | 9 Cockpit remaining | fix/phase-9-cockpit | done | 9.1–9.14 complete (CKP-1–44); browser suite 11/11 green (3 consecutive runs on the test machine) |
 | 10 Release, CI, integration | fix/phase-10-release | done (rootless deferred) | 10.1–10.8 done; **root variant fully green in a fresh container, 5m48s, zero skips**; 10.4–10.7 verified/closed; rootless variant blocked by nested-container environment issues (documented in DEVELOPMENT.md, deferred with follow-up pointers) |
-| 11 Docs | fix/phase-11-docs | not started | |
-| 12 Final verification | n/a | not started | |
+| 11 Docs | fix/phase-11-docs | done | 11.1–11.7 complete (commit 8a03545); README JSON/exit-code/non-interactive sections, ARCHITECTURE state schema + ownership, compose2quadlet Tier-0 spec corrected, CHANGELOG links + missing sections, TODO/ROADMAP collapsed, cockpit counts from commands, link check clean |
+| 12 Final verification | n/a | gates done | Go gate incl. -race green; cockpit gate green (124 tests, tsc, eslint, build); CLI smoke list all OK (compose build/logs/down --help, provider --version/list); VM checklist: integration root suite green, other manual items not verified (see notes) |
 
 Finding coverage (finding → task). Anything not listed here is a Low/Docs item covered by the phase named in its `REVIEW.md` section; if you finish a phase and a finding from that area is untouched, add a task for it or mark it deferred with a reason.
 
