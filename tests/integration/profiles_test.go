@@ -74,12 +74,12 @@ func TestProfiles_ProfileChange(t *testing.T) {
 		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
-	helpers.MustSucceed(t, dir, "up", "--name", project, "--profile", "debug")
+	helpers.MustSucceed(t, dir, "up", "--name", project, "--profile", "debug", "--no-diff")
 
 	helpers.AssertUnitActive(t, fmt.Sprintf("cq-%s-web.service", project), false)
 	helpers.AssertUnitActive(t, fmt.Sprintf("cq-%s-debug.service", project), false)
 
-	helpers.MustSucceed(t, dir, "up", "--name", project)
+	helpers.MustSucceed(t, dir, "up", "--name", project, "--no-diff")
 
 	helpers.AssertUnitActive(t, fmt.Sprintf("cq-%s-web.service", project), false)
 	helpers.AssertUnitInactive(t, fmt.Sprintf("cq-%s-debug.service", project), false)
