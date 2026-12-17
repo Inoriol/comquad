@@ -82,7 +82,7 @@ jobs:
           set -e
           rpm_file=$(ls dist/cockpit-comquad-*.rpm | head -1)
           deb_file=$(ls dist/cockpit-comquad_*.deb | head -1)
-          rpm -qlp "$rpm_file" | grep -qx "usr/share/cockpit/comquad/manifest.json" || {
+          rpm -qlp "$rpm_file" | grep -qx "/usr/share/cockpit/comquad/manifest.json" || {
             echo "manifest.json missing from RPM at /usr/share/cockpit/comquad/"; rpm -qlp "$rpm_file"; exit 1; }
           dpkg-deb -c "$deb_file" | grep -q "usr/share/cockpit/comquad/manifest.json" || {
             echo "manifest.json missing from DEB at /usr/share/cockpit/comquad/"; dpkg-deb -c "$deb_file"; exit 1; }
