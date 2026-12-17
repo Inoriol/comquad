@@ -381,7 +381,7 @@ Executor: update this table as you go.
 | 7 Opinionated and pseudo | fix/phase-7-opinionated | done | 7.1–7.11 complete; gate + race green |
 | 8 Output and logger | fix/phase-8-output | done | 8.1–8.5 complete; gate + race green |
 | 9 Cockpit remaining | fix/phase-9-cockpit | done | 9.1–9.14 complete (CKP-1–44); browser suite 11/11 green (3 consecutive runs on the test machine) |
-| 10 Release, CI, integration | fix/phase-10-release | in progress | 10.1–10.8 code done; root integration variant passes 80/81 on the test machine; see Phase 10 notes below for the remaining work |
+| 10 Release, CI, integration | fix/phase-10-release | in progress | 10.1–10.8 code done; root integration variant **fully green in a fresh container (all pass, 5m48s)**; 10.5/10.6 resolved; rootless variant in progress — see Phase 10 notes below |
 | 11 Docs | fix/phase-11-docs | not started | |
 | 12 Final verification | n/a | not started | |
 
@@ -528,6 +528,30 @@ Remaining problems, in priority order:
 3. **Suite duration** — ~20 min warm, >30 min in a fresh container before the
    hang. If (1) fixes the hang, re-measure; consider a `-run` split or a
    faster fixture image if it stays above 30 min.
+
+### Phase 10 verification notes (test machine, day 3)
+
+Both problems from day 2 are resolved. Root suite: **all tests pass in
+5m48s** in a fresh container (`ok … tests/integration 333.081s`,
+`CQ_REQUIRE_SYSTEMD=1`, zero skips).
+
+- **The "hang" was `TestEdit_NoReload_OpensWithoutRestart`.** The test's
+  comment claimed `EDITOR=true` but never set it, so `comquad edit`
+  auto-picked `vi`. vi hangs forever when stdout/stderr are pipes and stdin
+  is not a terminal: it rewires its own fd0 to the stderr pipe's read end
+  and blocks in `pselect6` (reproduced with a minimal Go runner locally and
+  in the container; with file redirects vi exits on EOF instead). Fixed in
+  commit `58a70f6`: `edit` fails fast when EDITOR is unset and stdin is not
+  a terminal, and the test sets EDITOR=true.
+- `TestProfiles_ProfileChange` fix committed as `dae5808` (`--no-diff` on
+  both `up` calls per the CLI-17 contract).
+- Day 2's "second up hangs in down -y" theory was wrong — the hang was the
+  edit test eating the remaining package budget.
+- Debug-container lesson: containers whose PID 1 is systemd die with
+  SIGINT→shutdown when an attached `podman exec` ssh session is interrupted
+  (rootless outer) — run long suites detached (nohup) and keep debug execs
+  short. `make integration` containers are unaffected.
+- Remaining: rootless variant verification (script staged, running).
 
 Real code bugs found and fixed by running the suite (all committed on
 `fix/phase-10-release`):
