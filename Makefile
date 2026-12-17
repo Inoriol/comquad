@@ -90,6 +90,7 @@ integration-rootless: build-linux test-image
 	$(call run_integration,comquad-integration-rootless, \
 		'mkdir -p /run/user/1000 && chown testuser /run/user/1000 && \
 		 su - testuser -c " \
+			 export PATH=/usr/local/go/bin:$$PATH; \
 			 export CQ_BINARY=/workspace/comquad; \
 			 export CQ_REQUIRE_SYSTEMD=1; \
 			 export XDG_RUNTIME_DIR=/run/user/1000; \
