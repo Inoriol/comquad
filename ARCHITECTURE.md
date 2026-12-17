@@ -479,7 +479,7 @@ Package configuration is in `.goreleaser.yml`:
 - `archives` section defines tarball contents
 - `changelog` section groups commits by type (feat, fix, docs, etc.)
 
-The `cockpit-comquad` package uses `meta: true` to exclude the binary (it's provided by the `comquad` dependency).
+The `cockpit-comquad` package uses `meta: true`: it ships no binary (the CLI is provided by the `comquad` dependency) and builds as an architecture-independent package (`arch: all` in RPM, `all` in DEB). Its `contents` entries (the plugin web assets) are included in the package; verified with a goreleaser snapshot — `manifest.json` lands at `/usr/share/cockpit/comquad/manifest.json` in both formats.
 
 ## Cockpit Plugin
 
