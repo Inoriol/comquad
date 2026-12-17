@@ -169,8 +169,8 @@ Note: `homebrew_casks` requires GoReleaser v2.10+. The CI workflow uses `~> v2` 
 The release is triggered by pushing a tag matching `v*`:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v0.5.5
+git push origin v0.5.5
 ```
 
 The GitHub Actions workflow (`.github/workflows/release.yml`):
@@ -205,6 +205,23 @@ To include additional files in the packages:
 
 3. Test locally with `goreleaser release --snapshot --clean --skip=publish`.
 
+### Cockpit Plugin Tests
+
+```bash
+cd cockpit-comquad
+npm ci          # once
+npm test        # unit tests (vitest)
+npm run eslint  # lint
+npx tsc --noEmit
+node build.js   # must succeed
+```
+
+Browser integration tests need a rootful container (`make integration-cockpit`
+from the repository root); see `cockpit-comquad/TESTING.md` for details.
+Translations: `make po-pot` / `make po-update` / `make po-build` inside
+`cockpit-comquad/`, then `npm run build` to compile `po/*.po` to
+`dist/po.<lang>.js`.
+
 ## Testing Architecture
 
 The orchestrator uses injectable dependencies instead of constructing external clients inside every operation. Its factories include:
@@ -231,7 +248,12 @@ The integration test helpers cover:
 
 ## Local Verification
 
-The CI workflow runs build, vet, unit, race, and coverage checks. Equivalent Make targets are available:
+CI (`.github/workflows/test.yml`) runs: `go build`, `gofmt` check, `go vet`
+(plus `go vet -tags integration ./tests/...`), one `go test -race` run with
+a coverage profile, a `go mod tidy` drift check, a README/`go.mod` Go
+version check, and a Cockpit job (`npm ci`, eslint, `tsc --noEmit`,
+vitest, `node build.js`). An integration job is available on
+`workflow_dispatch`. Equivalent Make targets:
 
 ```bash
 make test-unit

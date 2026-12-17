@@ -153,7 +153,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Release workflow updated to build cockpit-comquad assets and pass them to GoReleaser for packaging
   - Added `scripts/completions.sh` to generate shell completions during release
   - Added riscv64 architecture to build targets
-  - Packages tested on Debian 13 (trixi) and Fedora (distrobox)
+  - Packages tested on Debian 13 (trixie) and Fedora (distrobox)
 - **Cockpit plugin shared utilities** — New `cockpit-comquad/src/utils.ts` with shared helper functions:
   - `getStatusColor()` — Centralized status color mapping for project/service/container states
   - `getFileStatusColor()` — File status color mapping for dry-run previews
@@ -531,6 +531,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Existing unit tests pass with new JSON dry-run code path.
 - Manual testing verified: `comquad up --dry-run --json` produces valid JSON with expected structure.
+
+## [0.4.2] - 2026-09-25
+
+### Changed
+
+- Cockpit plugin improvements (dashboard and detail view refinements); release workflow updates.
 
 ## [0.4.1] - 2026-09-24
 
@@ -966,6 +972,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Numerous fixes related to first ever release in my life.
 
+## [0.1.1] - 2026-08-06
+
+### Changed
+
+- Release workflow switched from manual build steps to GoReleaser, with follow-up workflow fixes.
+
 ## [0.1.0] - 2026-08-05
 
 ### Added
@@ -980,7 +992,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed Containerfile: changed `fedora:43` to `fedora:41` (stable); replaced `loginctl enable-linger || true` with direct file creation to avoid silently masked failures.
 - Made `captureStdout` goroutine-safe with a `sync.Mutex`, allowing `t.Parallel()` in orchestrator unit tests.
 
-[Unreleased]: https://github.com/Inoriol/comquad/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/Inoriol/comquad/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/Inoriol/comquad/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/Inoriol/comquad/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Inoriol/comquad/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Inoriol/comquad/compare/v0.5.0...v0.5.1
@@ -1000,5 +1013,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.1.5]: https://github.com/Inoriol/comquad/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/Inoriol/comquad/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Inoriol/comquad/compare/v0.1.2...v0.1.3
-[0.1.2]: https://github.com/Inoriol/comquad/compare/v0.1.0...v0.1.2
+[0.1.2]: https://github.com/Inoriol/comquad/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/Inoriol/comquad/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Inoriol/comquad/releases/tag/v0.1.0

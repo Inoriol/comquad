@@ -36,7 +36,7 @@ Use `comquad up --no-diff` to apply changes without displaying the diff or askin
 
 ## Requirements
 
-- Podman 4.4 or newer (4.8+ recommended for native `.image` quadlet support)
+- Podman 4.4 or newer (4.8+ for native `.image` quadlets, 5.2+ for native `.build`; older versions use generated `.service` fallback units)
 - systemd with Quadlet support
 - Go 1.26 or newer when building from source
 
@@ -131,9 +131,47 @@ comquad completion bash        # also: zsh, fish
 
 When completions are loaded, service and job names are offered for commands that take a service argument (`start`, `stop`, `restart`, `logs`, `exec`, `edit`, `view`, `pull`), and deployed project names for `list`.
 
+## JSON Output
+
+All data-bearing commands support the global `--json` flag for machine-readable output, for example `comquad list --json`. In JSON mode operational messages are suppressed so stdout carries only the result.
+
+| Command | JSON schema |
+|---|---|
+| `list` | Project list |
+| `ps` | Container list |
+| `view` | Project overview or single unit file |
+| `up` | Deployment summary (`up --dry-run --json` returns the change plan) |
+| `down` | Removal summary |
+| `start`, `stop`, `restart` | Lifecycle action result |
+| `logs` | Structured log entries (JSON lines when following) |
+| `pull` | Pull summary |
+| `run` | Manual job run result |
+
+`build`, `exec`, `edit`, `regenerate`, and `check` do not emit a data payload yet; with `--json` they suppress operational output and report failures through the error envelope.
+
+Success responses use `{"version": "1.0", "data": {...}}`; failures use `{"version": "1.0", "error": {"code": "...", "message": "..."}}` with a non-zero exit code. The error-code vocabulary:
+
+| Code | Meaning |
+|---|---|
+| `COMMAND_FAILED` | The command ran but failed (systemd, podman, deployment error) |
+| `INVALID_ARGUMENT` | Bad flags, unknown service/job names, invalid values |
+| `NOT_FOUND` | A requested project or resource does not exist |
+| `NOT_SUPPORTED` | The flag or operation is not implemented (e.g. compose-only flags) |
+| `UNKNOWN` | Unclassified error |
+
+## Exit Codes and Non-Interactive Use
+
+`comquad` exits 0 on success and non-zero on failure. Under the hood, commands that run a container command (like `exec`) propagate that command's exit code.
+
+For scripted (non-interactive) use:
+
+- `up` with pending changes on a non-interactive stdin fails with a message to re-run with `--no-diff` (or `-y` where applicable) instead of silently applying them.
+- `down` without `-y` on a non-interactive stdin fails instead of waiting on a prompt.
+- `edit` without `EDITOR` set fails on a non-interactive stdin; set `EDITOR` explicitly (e.g. `EDITOR=true comquad edit`) for scripted edits.
+
 ## Compose Compatibility
 
-comquad provides a Docker Compose compatible command layer via `comquad compose`. This allows users familiar with docker-compose to use the same syntax while getting comquad's unique features like diffs, confirmations, and systemd-native workflow.
+comquad provides a Docker Compose compatible command layer via `comquad compose`. This allows users familiar with docker-compose to use the same syntax while getting comquad's systemd-native workflow. Note two divergences: compose mode applies changes without a diff or confirmation (there is no `--no-diff` in compose mode), and `--verbose` has no shorthand (in compose mode, `down -v` means `--volumes`).
 
 ```bash
 comquad compose up -d          # Deploy in background

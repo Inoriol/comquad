@@ -93,7 +93,7 @@ func main() {
 - **`pseudo/`** — Pseudo-quadlet generator: converts `.cq-secret`, `.cq-image`, `.cq-build` units to `.service` units for features not natively supported by older Podman versions
 - **`serialization/`** — `Marshal()`, `Write()`, `WriteUnits()`, `Unmarshal()` for ini-format serialization
 
-Warnings from degraded or skipped mappings are sent through the `WithInfo` callback when configured. Fatal mappings still return an error. Environment-secret and patched-Dockerfile write failures are reported as degraded warnings.
+Warnings from degraded or skipped mappings are sent through the `WithInfo` callback when configured. Fatal mappings still return an error. Environment-secret and patched-Dockerfile write failures are reported as degraded warnings. Without `WithInfo`, warnings are only accessible through `TranspileWithWarnings()`, which returns a `TranspileResult` with the units and the collected warnings — plain `Transpile` returns just the units. Values containing newlines are rejected by the serializer.
 
 ## X-Extensions
 

@@ -2,18 +2,18 @@
 
 This document outlines the planned evolution of Comquad. Because I believe in the Unix philosophy—*do one thing and do it right*—our goal is to move from a tactical pre-compiler to a pure, lean systemd context orchestrator.
 
-## 📍 Current Horizon: v0.1.0 (The Launchpad)
+## 📍 Current Horizon: v0.5.x (Systemd-Native Workflow)
 *Focus: Rock-solid local container state execution.*
 - [x] Strict generation of `.container` files.
 - [x] Forced creation of `.volume` units to guarantee data lifecycles.
 - [x] Forced creation of `.network` units to ensure inter-container DNS resolution.
-- [x] Pass `build:` blocks through to podlet unchanged for native handling.
+- [x] `build:` blocks mapped to native `.build` quadlet units via the compose2quadlet library.
 
-## 🚀 Next Horizon: v0.1.x - v0.5.0 (Context & Secrets)
+## 🚀 Shipped: v0.1.x - v0.5.x (Context & Secrets)
 *Focus: Eliminating friction points and handling advanced Compose features.*
-- [x] **Graft Handlers:** Implement handlers in `internal/graft/handlers/` to safely strip, hold, and inject configuration blocks that upstream tools don't natively map yet (e.g. skipping registry pulls for podlet-generated build images).
 - [x] **Native Secrets Management:** Intercept Compose `secrets:` and inject them cleanly as Podman `Secret=` systemd keys.
 - [x] **Native go implementation of compose2quadlet** Replaced podlet with the compose2quadlet Go library for all compose→quadlet transpilation.
+- [x] **Jobs, profiles, pseudo-quadlet fallbacks, Cockpit plugin, packaging** — see the changelog.
 
 ## 🌐 Long-term Vision: Cross-Platform Native Runtime
 *Focus: Universal Compose-to-native-service transpiler, adapting to each platform's native container + service stack.*
@@ -40,5 +40,5 @@ This document outlines the planned evolution of Comquad. Because I believe in th
 - Unified Compose workflow across Linux / macOS / Windows
 
 ## 🌎 Super long in future (possibly never)
-- **Have a swarm compatability** Implement support for Docker Swarm compose syntex, utilizing `Eclipse BlueChi`.
+- **Have a swarm compatibility** Implement support for Docker Swarm compose syntax, utilizing `Eclipse BlueChi`.
 

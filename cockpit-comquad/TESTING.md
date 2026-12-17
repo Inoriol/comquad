@@ -12,7 +12,7 @@ All user-facing strings have been wrapped with the `_()` function for translatio
 
 - **src/i18n.ts**: Wrapper functions for `cockpit.gettext()`, `cockpit.ngettext()`, and `cockpit.format()`
 - **All components**: Updated to use `_()` for translatable strings
-- **po/comquad.pot**: Template file (generated with `xgettext`; currently ~102 translatable strings — regenerate to get the current count)
+- **po/comquad.pot**: Template file (generated with `xgettext`; 116 msgids — regenerate with `make po-pot` to get the current count)
 - **po/LINGUAS**: Configuration file listing the 20 supported languages
 
 ### Build Integration
@@ -109,7 +109,7 @@ make integration-cockpit
 - `src/i18n.ts`
 - `vitest.config.ts`
 - `test/setup.ts`
-- `test/*.test.tsx` (7 test files)
+- `test/*.test.tsx` and `test/*.test.ts` (10 test files)
 - `po/POTFILES.in`
 - `po/LINGUAS`
 - `po/comquad.pot`

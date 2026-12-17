@@ -119,9 +119,15 @@ comquad keeps two kinds of local state:
 
 The baseline is deliberately separate from the files on disk. This is what makes it possible to preserve manual changes while still applying changes from `compose.yaml`.
 
-State is stored below `$XDG_STATE_HOME/comquad/`, defaulting to `~/.local/state/comquad/`. The state file is written through a temporary file and rename so an interrupted write does not leave a partial JSON file.
+Unit ownership (which files belong to which project) is decided per `deploy.OwnedByProject`: first by the project's state `Files` list (fast path), then by the `com.comquad.project` label written into every generated unit, and only as a last resort by a `cq-<project>-` name prefix — restricted so it excludes any other registered project whose name extends this one (`app` vs `app-db`). Bare prefix matching alone cannot tell sibling projects apart.
 
-`comquad regenerate --force` rebuilds project state from managed Podman labels and Quadlet files. Because it cannot reconstruct the previous generated baseline, the next `up` uses the two-way comparison described above.
+State is stored below `$XDG_STATE_HOME/comquad/`, defaulting to `~/.local/state/comquad/`.
+
+**State file schema** (`projects.json`): each entry under `projects` is keyed by project name and contains `project_name`, `source_path` (the directory comquad was run from), `files` (generated Quadlet file paths), `jobs` (job names from the compose file), `resources` (managed networks, volumes, images, secrets, timers), and `autons_range` (the stack's allocated subuid range in AutoNS mode; absent otherwise).
+
+The state directory is created with mode 0700 and the file written 0600 through a temporary file and rename so an interrupted write does not leave a partial JSON file. Mutations are serialized with an exclusive `flock` on a lock file next to `projects.json`, so concurrent invocations (e.g. the Cockpit plugin spawning the CLI) cannot lose updates.
+
+`comquad regenerate --force` rebuilds project state from managed Podman labels and Quadlet files. It preserves fields it can read from the previous state (source path, AutoNS range, secrets, timers); if `projects.json` is unreadable it is backed up to `projects.json.bak` and rebuilt from scratch. Because the generated baseline cannot be reconstructed, the next `up` uses the two-way comparison described above.
 
 ## Generated Resources
 
@@ -467,8 +473,7 @@ The release workflow (`.github/workflows/release.yml`):
    - Creates RPM and DEB packages via nFPM
    - Generates Homebrew cask with SHA256 checksums
    - Publishes cask to `Inoriol/homebrew-tap`
-   - Signs checksums with cosign (optional)
-   - Attaches packages to GitHub release
+   - Attaches packages to a published (non-draft) GitHub release
 
 ### Configuration
 
@@ -504,15 +509,18 @@ The plugin uses `comquad up --dry-run --json` for preview functionality, which r
 The cockpit plugin has a two-tier testing architecture:
 
 **Tier 1: Unit Tests (vitest + React Testing Library)**
-- 60 tests across 7 test files covering all components
+- 124 tests across 10 test files covering all components
 - Mocked cockpit API for isolated testing
 - Run with `npm test` in `cockpit-comquad/`
 
 **Tier 2: Browser Integration Tests (Selenium + Chromium)**
 - Container-based testing environment extending `comquad-test:latest`
-- Python test suite with Selenium WebDriver
+- Python test suite with Selenium WebDriver (11 tests)
 - Tests cover stack dashboard, project detail view, navigation, and action buttons
 - Run with `make integration-cockpit` from the repository root
+- Requires a rootful test container (`sudo podman run …`): rootless podman
+  inside a rootless-outer container cannot create user namespaces with
+  multiple uid mappings, so rootless-in-container podman fails with EPERM
 
 See [cockpit-comquad/TESTING.md](./cockpit-comquad/TESTING.md) for detailed testing documentation.
 
