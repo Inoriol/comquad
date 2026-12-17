@@ -249,3 +249,28 @@ go test -short ./...
 ```
 
 Integration tests require Podman, systemd, and the test container setup described in `tests/integration/Containerfile`.
+
+Running them locally:
+
+```bash
+make test-image          # build comquad-test:latest (container with Go, systemd, podman)
+make integration-root    # run the suite as root inside a privileged container
+make integration-rootless # run the suite as testuser (uid 1000) inside the same container
+make integration         # both variants
+```
+
+The containers must run via a rootful podman (`make` uses `sudo -n podman`
+when not running as root). A rootless-outer container cannot create nested
+user namespaces with multiple uid mappings — `newuidmap` fails with EPERM,
+which breaks the rootless variant. Hosts that invoke these targets
+interactively therefore need passwordless sudo for podman, for example:
+
+```
+# /etc/sudoers.d/<user>-podman
+<user> ALL=(ALL) NOPASSWD: /usr/bin/podman
+```
+
+The container boots systemd as PID 1; the suite is executed via
+`podman exec` with `CQ_REQUIRE_SYSTEMD=1`, so skipped systemd tests fail
+the run instead of silently passing. The binary for the container is
+cross-compiled with `make build-linux` (part of the integration targets).
