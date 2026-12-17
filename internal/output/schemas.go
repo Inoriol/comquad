@@ -1,12 +1,26 @@
 package output
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 const APIVersion = "1.0"
 
 type Envelope struct {
 	Version string      `json:"version"`
 	Data    interface{} `json:"data"`
+}
+
+// Strings is a []string that serializes as [] instead of null when nil
+// (INT-10), so consumers never have to handle null list fields.
+type Strings []string
+
+func (s Strings) MarshalJSON() ([]byte, error) {
+	if s == nil {
+		return []byte("[]"), nil
+	}
+	return json.Marshal([]string(s))
 }
 
 type ErrorEnvelope struct {
@@ -19,18 +33,67 @@ type ErrorInfo struct {
 	Message string `json:"message"`
 }
 
+// jsonList is implemented by named slice types whose nil value must
+// serialize as [] instead of null (INT-10).
+type jsonList interface {
+	json.Marshaler
+}
+
+// Containers is a nil-safe list of ContainerJSON.
+type Containers []ContainerJSON
+
+func (s Containers) MarshalJSON() ([]byte, error) { return marshalList(s) }
+
+// Projects is a nil-safe list of ProjectJSON.
+type Projects []ProjectJSON
+
+func (s Projects) MarshalJSON() ([]byte, error) { return marshalList(s) }
+
+// Ports is a nil-safe list of PortJSON.
+type Ports []PortJSON
+
+func (s Ports) MarshalJSON() ([]byte, error) { return marshalList(s) }
+
+// LogEntries is a nil-safe list of LogEntryJSON.
+type LogEntries []LogEntryJSON
+
+func (s LogEntries) MarshalJSON() ([]byte, error) { return marshalList(s) }
+
+// Services is a nil-safe list of ServiceJSON.
+type Services []ServiceJSON
+
+func (s Services) MarshalJSON() ([]byte, error) { return marshalList(s) }
+
+// Jobs is a nil-safe list of JobJSON.
+type Jobs []JobJSON
+
+func (s Jobs) MarshalJSON() ([]byte, error) { return marshalList(s) }
+
+// Resources is a nil-safe list of ResourceJSON.
+type Resources []ResourceJSON
+
+func (s Resources) MarshalJSON() ([]byte, error) { return marshalList(s) }
+
+// marshalList serializes a nil slice as [].
+func marshalList[T any](s []T) ([]byte, error) {
+	if s == nil {
+		return []byte("[]"), nil
+	}
+	return json.Marshal([]T(s))
+}
+
 type ProjectListData struct {
-	Projects []ProjectJSON `json:"projects"`
+	Projects Projects `json:"projects"`
 }
 
 type ProjectJSON struct {
-	Name       string          `json:"name"`
-	SourcePath string          `json:"source_path"`
-	Files      int             `json:"files"`
-	Status     string          `json:"status"`
-	Services   string          `json:"services"`
-	Jobs       string          `json:"jobs,omitempty"`
-	Resources  *ResourcesJSON  `json:"resources,omitempty"`
+	Name       string         `json:"name"`
+	SourcePath string         `json:"source_path"`
+	Files      int            `json:"files"`
+	Status     string         `json:"status"`
+	Services   string         `json:"services"`
+	Jobs       string         `json:"jobs,omitempty"`
+	Resources  *ResourcesJSON `json:"resources,omitempty"`
 }
 
 type ResourcesJSON struct {
@@ -44,26 +107,26 @@ type ResourcesJSON struct {
 }
 
 type PSData struct {
-	Containers []ContainerJSON `json:"containers"`
+	Containers Containers `json:"containers"`
 }
 
 type ContainerJSON struct {
-	Name         string        `json:"name"`
-	Image        string        `json:"image"`
-	Command      string        `json:"command"`
-	Service      string        `json:"service"`
-	Type         string        `json:"type"`
-	State        string        `json:"state"`
-	Status       string        `json:"status"`
-	Ports        []PortJSON    `json:"ports"`
-	ExposedPorts []string      `json:"exposed_ports,omitempty"`
-	Networks     []string      `json:"networks,omitempty"`
-	Mounts       []string      `json:"mounts,omitempty"`
-	CreatedAt    time.Time     `json:"created_at"`
-	ExitedAt     time.Time     `json:"exited_at,omitempty"`
-	ExitCode     int           `json:"exit_code,omitempty"`
-	DBusActive   string        `json:"dbus_active,omitempty"`
-	DBusSub      string        `json:"dbus_sub,omitempty"`
+	Name         string     `json:"name"`
+	Image        string     `json:"image"`
+	Command      string     `json:"command"`
+	Service      string     `json:"service"`
+	Type         string     `json:"type"`
+	State        string     `json:"state"`
+	Status       string     `json:"status"`
+	Ports        Ports      `json:"ports"`
+	ExposedPorts []string   `json:"exposed_ports,omitempty"`
+	Networks     []string   `json:"networks,omitempty"`
+	Mounts       []string   `json:"mounts,omitempty"`
+	CreatedAt    *time.Time `json:"created_at,omitempty"`
+	ExitedAt     *time.Time `json:"exited_at,omitempty"`
+	ExitCode     *int       `json:"exit_code,omitempty"`
+	DBusActive   string     `json:"dbus_active,omitempty"`
+	DBusSub      string     `json:"dbus_sub,omitempty"`
 }
 
 type PortJSON struct {
@@ -74,12 +137,12 @@ type PortJSON struct {
 }
 
 type ViewData struct {
-	Project    string         `json:"project"`
-	SourcePath string         `json:"source_path"`
-	Status     string         `json:"status"`
-	Services   []ServiceJSON  `json:"services"`
-	Jobs       []JobJSON      `json:"jobs,omitempty"`
-	Resources  []ResourceJSON `json:"resources"`
+	Project    string    `json:"project"`
+	SourcePath string    `json:"source_path"`
+	Status     string    `json:"status"`
+	Services   Services  `json:"services"`
+	Jobs       Jobs      `json:"jobs,omitempty"`
+	Resources  Resources `json:"resources"`
 }
 
 type ServiceJSON struct {
@@ -91,12 +154,12 @@ type ServiceJSON struct {
 }
 
 type JobJSON struct {
-	Name      string `json:"name"`
-	Status    string `json:"status"`
-	Image     string `json:"image"`
-	Schedule  string `json:"schedule,omitempty"`
-	Manual    bool   `json:"manual"`
-	LastRun   string `json:"last_run,omitempty"`
+	Name     string `json:"name"`
+	Status   string `json:"status"`
+	Image    string `json:"image"`
+	Schedule string `json:"schedule,omitempty"`
+	Manual   bool   `json:"manual"`
+	LastRun  string `json:"last_run,omitempty"`
 }
 
 type ResourceJSON struct {
@@ -111,32 +174,32 @@ type UnitFileJSON struct {
 }
 
 type LifecycleData struct {
-	Action  string   `json:"action"`
-	Project string   `json:"project"`
-	Units   []string `json:"units"`
-	Success bool     `json:"success"`
+	Action  string  `json:"action"`
+	Project string  `json:"project"`
+	Units   Strings `json:"units"`
+	Success bool    `json:"success"`
 }
 
 type DownData struct {
-	Project         string   `json:"project"`
-	RemovedFiles    []string `json:"removed_files"`
-	RemovedNetworks []string `json:"removed_networks"`
-	RemovedVolumes  []string `json:"removed_volumes,omitempty"`
-	Success         bool     `json:"success"`
+	Project         string  `json:"project"`
+	RemovedFiles    Strings `json:"removed_files"`
+	RemovedNetworks Strings `json:"removed_networks"`
+	RemovedVolumes  Strings `json:"removed_volumes,omitempty"`
+	Success         bool    `json:"success"`
 }
 
 type UpData struct {
-	Project      string   `json:"project"`
-	SourcePath   string   `json:"source_path"`
-	FilesWritten []string `json:"files_written"`
-	FilesRemoved []string `json:"files_removed,omitempty"`
-	UnitsStarted []string `json:"units_started"`
-	Success      bool     `json:"success"`
+	Project      string  `json:"project"`
+	SourcePath   string  `json:"source_path"`
+	FilesWritten Strings `json:"files_written"`
+	FilesRemoved Strings `json:"files_removed,omitempty"`
+	UnitsStarted Strings `json:"units_started"`
+	Success      bool    `json:"success"`
 }
 
 type LogsData struct {
-	Project string         `json:"project"`
-	Entries []LogEntryJSON `json:"entries"`
+	Project string     `json:"project"`
+	Entries LogEntries `json:"entries"`
 }
 
 type LogEntryJSON struct {
@@ -147,13 +210,13 @@ type LogEntryJSON struct {
 }
 
 type DryRunData struct {
-	Project      string           `json:"project"`
-	TargetDir    string           `json:"target_dir"`
-	PullStrategy string           `json:"pull_strategy"`
-	Images       []DryRunImage    `json:"images,omitempty"`
-	Builds       []DryRunBuild    `json:"builds,omitempty"`
-	Files        []DryRunFile     `json:"files,omitempty"`
-	HasChanges   bool             `json:"has_changes"`
+	Project      string        `json:"project"`
+	TargetDir    string        `json:"target_dir"`
+	PullStrategy string        `json:"pull_strategy"`
+	Images       []DryRunImage `json:"images,omitempty"`
+	Builds       []DryRunBuild `json:"builds,omitempty"`
+	Files        []DryRunFile  `json:"files,omitempty"`
+	HasChanges   bool          `json:"has_changes"`
 }
 
 type DryRunImage struct {
@@ -176,9 +239,9 @@ type DryRunFile struct {
 }
 
 type PullData struct {
-	Project      string   `json:"project"`
-	ImagesPulled []string `json:"images_pulled"`
-	Success      bool     `json:"success"`
+	Project      string  `json:"project"`
+	ImagesPulled Strings `json:"images_pulled"`
+	Success      bool    `json:"success"`
 }
 
 type RunData struct {
@@ -186,5 +249,5 @@ type RunData struct {
 	Job     string `json:"job"`
 	Action  string `json:"action"`
 	DryRun  bool   `json:"dry_run,omitempty"`
-	Success bool   `json:"success,omitempty"`
+	Success bool   `json:"success"`
 }

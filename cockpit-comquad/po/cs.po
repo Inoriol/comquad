@@ -5,8 +5,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cockpit-comquad\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"Report-Msgid-Bugs-To: https://github.com/Inoriol/comquad/issues\n"
+"POT-Creation-Date: 2026-12-15 23:43+0900\n"
 "PO-Revision-Date: 2026-01-01 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -16,342 +16,485 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 
-#: src/app.tsx
-msgid "Comquad Stacks"
-msgstr "Comquad zásobníky"
-
-#: src/app.tsx
-msgid "Deploy Stack"
-msgstr "Nasadit zásobník"
-
-#: src/app.tsx
-msgid "Refresh"
-msgstr "Obnovit"
-
-#: src/app.tsx
-msgid "Error loading projects"
-msgstr "Chyba při načítání projektů"
-
-#: src/app.tsx
-msgid "Retry"
-msgstr "Zkusit znovu"
-
-#: src/app.tsx
-msgid "Loading projects..."
-msgstr "Načítání projektů..."
-
-#: src/app.tsx
-msgid "No stacks deployed"
-msgstr "Žádné nasazené zásobníky"
-
-#: src/app.tsx
-msgid "Deploy your first compose.yaml to get started."
-msgstr "Pro začátek nasaďte svůj první compose.yaml."
-
-#: src/app.tsx
+#: src/app.tsx:31
 msgid "Failed to load projects"
 msgstr "Nepodařilo se načíst projekty"
 
-#: src/ProjectsList.tsx
+#: src/app.tsx:93
+msgid "Comquad Stacks"
+msgstr "Comquad zásobníky"
+
+#: src/app.tsx:100 src/ProjectDetail.tsx:258
+msgid "Refresh"
+msgstr "Obnovit"
+
+#: src/app.tsx:105 src/app.tsx:135 src/StackDeploy.tsx:130
+#: src/StackDeploy.tsx:210
+msgid "Deploy Stack"
+msgstr "Nasadit zásobník"
+
+#: src/app.tsx:114
+msgid "Error loading projects"
+msgstr "Chyba při načítání projektů"
+
+#: src/app.tsx:117
+msgid "Retry"
+msgstr "Zkusit znovu"
+
+#: src/app.tsx:124
+msgid "Loading projects..."
+msgstr "Načítání projektů..."
+
+#: src/app.tsx:130
+msgid "No stacks deployed"
+msgstr "Žádné nasazené zásobníky"
+
+#: src/app.tsx:132
+msgid "Deploy your first compose.yaml to get started."
+msgstr "Pro začátek nasaďte svůj první compose.yaml."
+
+#: src/ProjectsList.tsx:18
 msgid "Projects table"
 msgstr "Tabulka projektů"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:329
+#: src/ProjectDetail.tsx:339 src/ProjectDetail.tsx:377
+#: src/ProjectDetail.tsx:388 src/ProjectDetail.tsx:446
+#: src/ProjectDetail.tsx:456 src/ProjectDetail.tsx:528
+#: src/ProjectDetail.tsx:536
 msgid "Name"
 msgstr "Název"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:330
+#: src/ProjectDetail.tsx:340 src/ProjectDetail.tsx:378
+#: src/ProjectDetail.tsx:389
 msgid "Status"
 msgstr "Stav"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:308
+#: src/ProjectDetail.tsx:322
 msgid "Services"
 msgstr "Služby"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:370
+msgid "Jobs"
+msgstr ""
+
+#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:302
 msgid "Source Path"
 msgstr "Zdrojová cesta"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:314
 msgid "Files"
 msgstr "Soubory"
 
-#: src/ProjectDetail.tsx
-msgid "Loading project details..."
-msgstr "Načítání podrobností projektu..."
-
-#: src/ProjectDetail.tsx
-msgid "Error loading project details"
-msgstr "Chyba při načítání podrobností projektu"
-
-#: src/ProjectDetail.tsx
-msgid "Back to Projects"
-msgstr "Zpět na projekty"
-
-#: src/ProjectDetail.tsx
-msgid "Back"
-msgstr "Zpět"
-
-#: src/ProjectDetail.tsx
-msgid "Update"
-msgstr "Aktualizovat"
-
-#: src/ProjectDetail.tsx
-msgid "Update Project"
-msgstr "Aktualizovat projekt"
-
-#: src/ProjectDetail.tsx
-msgid "Stop"
-msgstr "Zastavit"
-
-#: src/ProjectDetail.tsx
-msgid "Stop Project"
-msgstr "Zastavit projekt"
-
-#: src/ProjectDetail.tsx
-msgid "Remove"
-msgstr "Odebrat"
-
-#: src/ProjectDetail.tsx
-msgid "Remove Project"
-msgstr "Odebrat projekt"
-
-#: src/ProjectDetail.tsx
-msgid "Action failed"
-msgstr "Akce se nezdařila"
-
-#: src/ProjectDetail.tsx
-msgid "Services table"
-msgstr "Tabulka služeb"
-
-#: src/ProjectDetail.tsx
-msgid "Image"
-msgstr "Obraz"
-
-#: src/ProjectDetail.tsx
-msgid "Networks"
-msgstr "Sítě"
-
-#: src/ProjectDetail.tsx
-msgid "Volumes"
-msgstr "Svazky"
-
-#: src/ProjectDetail.tsx
-msgid "No services found"
-msgstr "Nenalezeny žádné služby"
-
-#: src/ProjectDetail.tsx
-msgid "Containers"
-msgstr "Kontejnery"
-
-#: src/ProjectDetail.tsx
-msgid "Containers table"
-msgstr "Tabulka kontejnerů"
-
-#: src/ProjectDetail.tsx
-msgid "Service"
-msgstr "Služba"
-
-#: src/ProjectDetail.tsx
-msgid "State"
-msgstr "Stav"
-
-#: src/ProjectDetail.tsx
-msgid "Ports"
-msgstr "Porty"
-
-#: src/ProjectDetail.tsx
-msgid "No containers found"
-msgstr "Nenalezeny žádné kontejnery"
-
-#: src/ProjectDetail.tsx
-msgid "Resources"
-msgstr "Zdroje"
-
-#: src/ProjectDetail.tsx
-msgid "Resources table"
-msgstr "Tabulka zdrojů"
-
-#: src/ProjectDetail.tsx
-msgid "Type"
-msgstr "Typ"
-
-#: src/ProjectDetail.tsx
-msgid "Info"
-msgstr "Informace"
-
-#: src/ProjectDetail.tsx
-msgid "No resources found"
-msgstr "Nenalezeny žádné zdroje"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to http"
-msgstr "Přepnout na http"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to https"
-msgstr "Přepnout na https"
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "Opravdu chcete ${action} projekt"
-
-#: src/ProjectDetail.tsx
-msgid "Delete volumes (-d flag)"
-msgstr "Smazat svazky (příznak -d)"
-
-#: src/ProjectDetail.tsx
-msgid "Computing changes..."
-msgstr "Výpočet změn..."
-
-#: src/ProjectDetail.tsx
-msgid "Images"
-msgstr "Obrazy"
-
-#: src/ProjectDetail.tsx
-msgid "Builds"
-msgstr "Sestavení"
-
-#: src/ProjectDetail.tsx
-msgid "No changes"
-msgstr "Žádné změny"
-
-#: src/ProjectDetail.tsx
-msgid "Quadlet files are up to date."
-msgstr "Soubory Quadlet jsou aktuální."
-
-#: src/ProjectDetail.tsx
-msgid "File changes (${count})"
-msgstr "Změny souborů (${count})"
-
-#: src/ProjectDetail.tsx
-msgid "Cancel"
-msgstr "Zrušit"
-
-#: src/ProjectDetail.tsx
-msgid "Close"
-msgstr "Zavřít"
-
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:89
 msgid "Failed to load project details"
 msgstr "Nepodařilo se načíst podrobnosti projektu"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "Nepodařilo se ${action} projekt"
+#: src/ProjectDetail.tsx:123 src/ProjectDetail.tsx:595
+#, fuzzy
+msgid "Failed to compute changes"
+msgstr "Nepodařilo se zobrazit náhled změn"
 
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:153
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx:154
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx:155
+msgid "Failed to remove project"
+msgstr ""
+
+#: src/ProjectDetail.tsx:156 src/ProjectDetail.tsx:290
+msgid "Action failed"
+msgstr "Akce se nezdařila"
+
+#: src/ProjectDetail.tsx:190
 msgid "Failed to load unit file."
 msgstr "Nepodařilo se načíst soubor jednotky."
 
-#: src/StackDeploy.tsx
+#: src/ProjectDetail.tsx:222
+msgid "Loading project details..."
+msgstr "Načítání podrobností projektu..."
+
+#: src/ProjectDetail.tsx:233
+msgid "Error loading project details"
+msgstr "Chyba při načítání podrobností projektu"
+
+#: src/ProjectDetail.tsx:237
+msgid "Back to Projects"
+msgstr "Zpět na projekty"
+
+#: src/ProjectDetail.tsx:249 src/StackDeploy.tsx:126
+msgid "Back"
+msgstr "Zpět"
+
+#: src/ProjectDetail.tsx:263
+msgid "Update Project"
+msgstr "Aktualizovat projekt"
+
+#: src/ProjectDetail.tsx:266 src/ProjectDetail.tsx:694
+msgid "Update"
+msgstr "Aktualizovat"
+
+#: src/ProjectDetail.tsx:270
+msgid "Stop Project"
+msgstr "Zastavit projekt"
+
+#: src/ProjectDetail.tsx:273 src/ProjectDetail.tsx:694
+msgid "Stop"
+msgstr "Zastavit"
+
+#: src/ProjectDetail.tsx:277
+msgid "Remove Project"
+msgstr "Odebrat projekt"
+
+#: src/ProjectDetail.tsx:280 src/ProjectDetail.tsx:694
+msgid "Remove"
+msgstr "Odebrat"
+
+#: src/ProjectDetail.tsx:326
+msgid "Services table"
+msgstr "Tabulka služeb"
+
+#: src/ProjectDetail.tsx:331 src/ProjectDetail.tsx:345
+#: src/ProjectDetail.tsx:379 src/ProjectDetail.tsx:394
+#: src/ProjectDetail.tsx:449 src/ProjectDetail.tsx:463
+msgid "Image"
+msgstr "Obraz"
+
+#: src/ProjectDetail.tsx:332 src/ProjectDetail.tsx:348
+msgid "Networks"
+msgstr "Sítě"
+
+#: src/ProjectDetail.tsx:333 src/ProjectDetail.tsx:353
+msgid "Volumes"
+msgstr "Svazky"
+
+#: src/ProjectDetail.tsx:365
+msgid "No services found"
+msgstr "Nenalezeny žádné služby"
+
+#: src/ProjectDetail.tsx:374
+#, fuzzy
+msgid "Jobs table"
+msgstr "Tabulka projektů"
+
+#: src/ProjectDetail.tsx:380 src/ProjectDetail.tsx:397
+msgid "Schedule"
+msgstr ""
+
+#: src/ProjectDetail.tsx:381 src/ProjectDetail.tsx:400
+msgid "Manual"
+msgstr ""
+
+#: src/ProjectDetail.tsx:382 src/ProjectDetail.tsx:403
+#, fuzzy
+msgid "Actions"
+msgstr "Akce se nezdařila"
+
+#: src/ProjectDetail.tsx:401
+msgid "Yes"
+msgstr ""
+
+#: src/ProjectDetail.tsx:401
+msgid "No"
+msgstr ""
+
+#: src/ProjectDetail.tsx:416
+#, fuzzy
+msgid "Failed to run job"
+msgstr "Nepodařilo se načíst soubor jednotky."
+
+#: src/ProjectDetail.tsx:423
+msgid "Running..."
+msgstr ""
+
+#: src/ProjectDetail.tsx:423
+msgid "Run"
+msgstr ""
+
+#: src/ProjectDetail.tsx:434
+#, fuzzy
+msgid "No jobs found"
+msgstr "Nenalezeny žádné zdroje"
+
+#: src/ProjectDetail.tsx:439
+msgid "Containers"
+msgstr "Kontejnery"
+
+#: src/ProjectDetail.tsx:443
+msgid "Containers table"
+msgstr "Tabulka kontejnerů"
+
+#: src/ProjectDetail.tsx:447 src/ProjectDetail.tsx:457
+msgid "Service"
+msgstr "Služba"
+
+#: src/ProjectDetail.tsx:448 src/ProjectDetail.tsx:458
+msgid "State"
+msgstr "Stav"
+
+#: src/ProjectDetail.tsx:450 src/ProjectDetail.tsx:466
+msgid "Ports"
+msgstr "Porty"
+
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
+msgid "Switch to http"
+msgstr "Přepnout na http"
+
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
+msgid "Switch to https"
+msgstr "Přepnout na https"
+
+#: src/ProjectDetail.tsx:516
+msgid "No containers found"
+msgstr "Nenalezeny žádné kontejnery"
+
+#: src/ProjectDetail.tsx:521
+msgid "Resources"
+msgstr "Zdroje"
+
+#: src/ProjectDetail.tsx:525
+msgid "Resources table"
+msgstr "Tabulka zdrojů"
+
+#: src/ProjectDetail.tsx:529 src/ProjectDetail.tsx:546
+msgid "Type"
+msgstr "Typ"
+
+#: src/ProjectDetail.tsx:530 src/ProjectDetail.tsx:549
+msgid "Info"
+msgstr "Informace"
+
+#: src/ProjectDetail.tsx:557
+msgid "No resources found"
+msgstr "Nenalezeny žádné zdroje"
+
+#: src/ProjectDetail.tsx:573
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:574
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:575
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:586
+#, fuzzy
+msgid "Delete volumes"
+msgstr "Smazat svazky (příznak -d)"
+
+#: src/ProjectDetail.tsx:606 src/StackDeploy.tsx:229
+msgid "Computing changes..."
+msgstr "Výpočet změn..."
+
+#: src/ProjectDetail.tsx:613 src/StackDeploy.tsx:247
+#, fuzzy
+msgid "Images:"
+msgstr "Obrazy"
+
+#: src/ProjectDetail.tsx:625 src/StackDeploy.tsx:260
+#, fuzzy
+msgid "Builds:"
+msgstr "Sestavení"
+
+#: src/ProjectDetail.tsx:636 src/StackDeploy.tsx:272
+msgid "No changes"
+msgstr "Žádné změny"
+
+#: src/ProjectDetail.tsx:637
+msgid "Quadlet files are up to date."
+msgstr "Soubory Quadlet jsou aktuální."
+
+#: src/ProjectDetail.tsx:642 src/StackDeploy.tsx:279
+#, fuzzy
+msgid "File changes (${count}):"
+msgstr "Změny souborů (${count})"
+
+#: src/ProjectDetail.tsx:685 src/StackDeploy.tsx:217
+#: src/DirectoryPicker.tsx:232
+msgid "Cancel"
+msgstr "Zrušit"
+
+#: src/ProjectDetail.tsx:734
+msgid "Close"
+msgstr "Zavřít"
+
+#: src/StackDeploy.tsx:55
 msgid "Please select a directory"
 msgstr "Vyberte prosím adresář"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:64
+msgid "No compose file found in the selected directory"
+msgstr ""
+
+#: src/StackDeploy.tsx:70
+msgid "The deployment failed. Check the comquad logs for details."
+msgstr ""
+
+#: src/StackDeploy.tsx:79
 msgid "Failed to deploy stack"
 msgstr "Nepodařilo se nasadit zásobník"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:95
 msgid "Failed to preview changes"
 msgstr "Nepodařilo se zobrazit náhled změn"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:114
 msgid "Stack deployed successfully"
 msgstr "Zásobník úspěšně nasazen"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:115
 msgid "The stack has been deployed and is now running."
 msgstr "Zásobník byl nasazen a nyní běží."
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:140
 msgid "Project Directory"
 msgstr "Adresář projektu"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:145
 msgid "Select the directory containing your compose.yaml file"
 msgstr "Vyberte adresář obsahující soubor compose.yaml"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:168
 msgid "Browse"
 msgstr "Procházet"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:176
 msgid "Deployment failed"
 msgstr "Nasazení se nezdařilo"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:186
 msgid "Preview failed"
 msgstr "Náhled se nezdařil"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:202
 msgid "Previewing..."
 msgstr "Zobrazování náhledu..."
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:202
 msgid "Preview Changes"
 msgstr "Náhled změn"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:210
 msgid "Deploying..."
 msgstr "Nasazování..."
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:239
 msgid "Preview"
 msgstr "Náhled"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:242
 msgid "Target"
 msgstr "Cíl"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:242
 msgid "Pull"
 msgstr "Stáhnout"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:273
 msgid "Quadlet files are up to date. Nothing to deploy."
 msgstr "Soubory Quadlet jsou aktuální. Není co nasazovat."
 
-#: src/StackDeploy.tsx
-msgid "File changes (${count})"
-msgstr "Změny souborů (${count})"
-
-#: src/DirectoryPicker.tsx
-msgid "Select Project Directory"
-msgstr "Vybrat adresář projektu"
-
-#: src/DirectoryPicker.tsx
-msgid "Go Up"
-msgstr "Nahoru"
-
-#: src/DirectoryPicker.tsx
-msgid "Error"
-msgstr "Chyba"
-
-#: src/DirectoryPicker.tsx
-msgid "No directories found"
-msgstr "Nenalezeny žádné adresáře"
-
-#: src/DirectoryPicker.tsx
-msgid "Current path:"
-msgstr "Aktuální cesta:"
-
-#: src/DirectoryPicker.tsx
-msgid "Select This Directory"
-msgstr "Vybrat tento adresář"
-
-#: src/DirectoryPicker.tsx
+#: src/DirectoryPicker.tsx:81
 msgid "Failed to load directory"
 msgstr "Nepodařilo se načíst adresář"
 
-#: src/ErrorBoundary.tsx
+#: src/DirectoryPicker.tsx:132
+msgid "Select Project Directory"
+msgstr "Vybrat adresář projektu"
+
+#: src/DirectoryPicker.tsx:167
+msgid "Go Up"
+msgstr "Nahoru"
+
+#: src/DirectoryPicker.tsx:173
+msgid "Error"
+msgstr "Chyba"
+
+#: src/DirectoryPicker.tsx:188
+msgid "No directories found"
+msgstr "Nenalezeny žádné adresáře"
+
+#: src/DirectoryPicker.tsx:227
+#, fuzzy
+msgid "Current path"
+msgstr "Aktuální cesta:"
+
+#: src/DirectoryPicker.tsx:235
+msgid "Select This Directory"
+msgstr "Vybrat tento adresář"
+
+#: src/ErrorBoundary.tsx:43
 msgid "Something went wrong"
 msgstr "Něco se pokazilo"
 
-#: src/ErrorBoundary.tsx
+#: src/ErrorBoundary.tsx:49
 msgid "Try again"
 msgstr "Zkusit znovu"
 
-#: src/ErrorBoundary.tsx
+#: src/ErrorBoundary.tsx:53
 msgid "An unexpected error occurred"
 msgstr "Došlo k neočekávané chybě"
+
+#: src/utils.ts:47
+msgid "healthy"
+msgstr ""
+
+#: src/utils.ts:48
+msgid "up"
+msgstr ""
+
+#: src/utils.ts:49
+msgid "stopped"
+msgstr ""
+
+#: src/utils.ts:50
+msgid "degraded"
+msgstr ""
+
+#: src/utils.ts:51
+msgid "unknown"
+msgstr ""
+
+#: src/utils.ts:52
+msgid "running"
+msgstr ""
+
+#: src/utils.ts:53
+msgid "exited"
+msgstr ""
+
+#: src/utils.ts:54
+msgid "created"
+msgstr ""
+
+#: src/utils.ts:55
+msgid "dead"
+msgstr ""
+
+#: src/utils.ts:56
+msgid "paused"
+msgstr ""
+
+#: src/utils.ts:57
+msgid "restarting"
+msgstr ""
+
+#: src/utils.ts:58
+#, fuzzy
+msgid "changed"
+msgstr "Žádné změny"
+
+#: src/utils.ts:59
+#, fuzzy
+msgid "removed"
+msgstr "Odebrat"

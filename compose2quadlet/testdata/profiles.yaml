@@ -1,0 +1,17 @@
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+
+  debug:
+    image: alpine:latest
+    command: sleep infinity
+    profiles:
+      - debug
+
+  test:
+    image: busybox:latest
+    command: sleep infinity
+    profiles:
+      - test

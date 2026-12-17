@@ -3,10 +3,10 @@
 package helpers
 
 import (
-    "encoding/json"
-    "os"
-    "path/filepath"
-    "testing"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
 )
 
 type AutoNSRange struct {
@@ -33,49 +33,49 @@ type ProjectState struct {
 // ReadStateFile parses projects.json and returns all project entries.
 // Returns an empty map if the state file does not exist yet (e.g. before first deploy).
 func ReadStateFile(t *testing.T) map[string]ProjectState {
-    t.Helper()
+	t.Helper()
 
-    stateDir := os.Getenv("XDG_STATE_HOME")
-    if stateDir == "" {
-        home, err := os.UserHomeDir()
-        if err != nil {
-            t.Fatalf("could not determine home dir: %v", err)
-        }
-        stateDir = filepath.Join(home, ".local", "state")
-    }
+	stateDir := os.Getenv("XDG_STATE_HOME")
+	if stateDir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			t.Fatalf("could not determine home dir: %v", err)
+		}
+		stateDir = filepath.Join(home, ".local", "state")
+	}
 
-    path := filepath.Join(stateDir, "comquad", "projects.json")
-    data, err := os.ReadFile(path)
-    if err != nil {
-        if os.IsNotExist(err) {
-            return make(map[string]ProjectState)
-        }
-        t.Fatalf("failed to read state file at %s: %v", path, err)
-    }
+	path := filepath.Join(stateDir, "comquad", "projects.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return make(map[string]ProjectState)
+		}
+		t.Fatalf("failed to read state file at %s: %v", path, err)
+	}
 
-    var projects map[string]ProjectState
-    if err := json.Unmarshal(data, &projects); err != nil {
-        t.Fatalf("failed to parse state file: %v", err)
-    }
-    return projects
+	var projects map[string]ProjectState
+	if err := json.Unmarshal(data, &projects); err != nil {
+		t.Fatalf("failed to parse state file: %v", err)
+	}
+	return projects
 }
 
 // AssertProjectRegistered fails if the project is not in projects.json.
 func AssertProjectRegistered(t *testing.T, projectName string) ProjectState {
-    t.Helper()
-    projects := ReadStateFile(t)
-    p, ok := projects[projectName]
-    if !ok {
-        t.Fatalf("project %q not found in state file", projectName)
-    }
-    return p
+	t.Helper()
+	projects := ReadStateFile(t)
+	p, ok := projects[projectName]
+	if !ok {
+		t.Fatalf("project %q not found in state file", projectName)
+	}
+	return p
 }
 
 // AssertProjectGone fails if the project is still in projects.json.
 func AssertProjectGone(t *testing.T, projectName string) {
-    t.Helper()
-    projects := ReadStateFile(t)
-    if _, ok := projects[projectName]; ok {
-        t.Fatalf("project %q still present in state file after down", projectName)
-    }
+	t.Helper()
+	projects := ReadStateFile(t)
+	if _, ok := projects[projectName]; ok {
+		t.Fatalf("project %q still present in state file after down", projectName)
+	}
 }

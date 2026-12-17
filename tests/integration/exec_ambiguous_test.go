@@ -27,7 +27,7 @@ services:
 	dir, _ := helpers.WriteCompose(t, compose)
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)

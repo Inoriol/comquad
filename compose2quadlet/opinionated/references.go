@@ -16,11 +16,13 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 	} else {
 		prefix = cfg.FilePrefix
 	}
+	// dependsOnBuild (see below) handles native .build references in
+	// Image=; only unit references with generated quadlet suffixes are
+	// rewritten here.
 	refKeys := map[string][]string{
 		"Network": {".network"},
 		"Volume":  {".volume"},
 		"Image":   {".image", ".build", ".cq-image", ".cq-build"},
-		"Mount":   {".volume", ".image", ".cq-image"},
 		"Secret":  {".secretref"},
 	}
 	unitRefKeys := map[string]string{
@@ -59,20 +61,20 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 								continue
 							}
 						}
-				if d.Key == "Secret" {
-					secretName, secretOpts := splitSecretRef(d.Values[vi])
-					if strings.HasSuffix(secretName, ".secretref") {
-						baseName := strings.TrimSuffix(secretName, ".secretref")
-						prefixedSecretName := prefix + baseName
-						if secretOpts != "" {
-							d.Values[vi] = prefixedSecretName + "," + secretOpts
-						} else {
-							d.Values[vi] = prefixedSecretName
+						if d.Key == "Secret" {
+							secretName, secretOpts := splitSecretRef(d.Values[vi])
+							if strings.HasSuffix(secretName, ".secretref") {
+								baseName := strings.TrimSuffix(secretName, ".secretref")
+								prefixedSecretName := prefix + baseName
+								if secretOpts != "" {
+									d.Values[vi] = prefixedSecretName + "," + secretOpts
+								} else {
+									d.Values[vi] = prefixedSecretName
+								}
+								secretServices = append(secretServices, prefixedSecretName+"-secret.service")
+								continue
+							}
 						}
-						secretServices = append(secretServices, prefixedSecretName+"-secret.service")
-						continue
-					}
-				}
 						for _, suffix := range suffixes {
 							if strings.HasSuffix(head, suffix) {
 								d.Values[vi] = prefix + head + tail
@@ -82,23 +84,34 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 					}
 				}
 
-			if suffix, ok := unitRefKeys[d.Key]; ok {
-				for vi := range d.Values {
-					if !strings.Contains(d.Values[vi], ".") {
-						d.Values[vi] = d.Values[vi] + suffix
-					}
-					for cqExt, svcSuffix := range pseudoRefMap {
-						if strings.HasSuffix(d.Values[vi], cqExt) {
-							name := strings.TrimSuffix(d.Values[vi], cqExt)
-							d.Values[vi] = name + svcSuffix
-							break
+				if suffix, ok := unitRefKeys[d.Key]; ok {
+					for vi := range d.Values {
+						// C2Q-3: only rewrite generated-unit references.
+						// System units (After=network-online.target etc.)
+						// are left untouched.
+						if !endsWithQuadletRef(d.Values[vi]) {
+							// Bare names without a dot are generated
+							// container references (depends_on).
+							if !strings.Contains(d.Values[vi], ".") {
+								d.Values[vi] = d.Values[vi] + suffix
+								if prefix != "" && !strings.HasPrefix(d.Values[vi], prefix) {
+									d.Values[vi] = prefix + d.Values[vi]
+								}
+							}
+							continue
+						}
+						for cqExt, svcSuffix := range pseudoRefMap {
+							if strings.HasSuffix(d.Values[vi], cqExt) {
+								name := strings.TrimSuffix(d.Values[vi], cqExt)
+								d.Values[vi] = name + svcSuffix
+								break
+							}
+						}
+						if prefix != "" && !strings.HasPrefix(d.Values[vi], prefix) {
+							d.Values[vi] = prefix + d.Values[vi]
 						}
 					}
-					if !strings.HasPrefix(d.Values[vi], prefix) {
-						d.Values[vi] = prefix + d.Values[vi]
-					}
 				}
-			}
 			}
 		}
 
@@ -107,6 +120,17 @@ func ApplyReferences(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c2qty
 		}
 	}
 	return units
+}
+
+// endsWithQuadletRef reports whether the value references a generated
+// quadlet unit (a quadlet type suffix).
+func endsWithQuadletRef(v string) bool {
+	for _, suffix := range []string{".container", ".network", ".volume", ".image", ".build", ".cq-secret", ".cq-image", ".cq-build"} {
+		if strings.HasSuffix(v, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 func addSecretDependencies(units []c2qtypes.QuadletUnit, unitIdx int, secretServices []string) {

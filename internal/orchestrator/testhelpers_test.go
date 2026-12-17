@@ -103,13 +103,13 @@ type mockSystemdClient struct {
 	invocationIDs map[string]string
 
 	// Per-method error injection
-	reloadErr  error
-	startErr   map[string]error // keyed by unit name, falls back to startErrDefault
+	reloadErr       error
+	startErr        map[string]error // keyed by unit name, falls back to startErrDefault
 	startErrDefault error
-	stopErr    map[string]error
-	restartErr map[string]error
-	listErr    error
-	waitErr    error
+	stopErr         map[string]error
+	restartErr      map[string]error
+	listErr         error
+	waitErr         error
 }
 
 func newMockSystemdClient() *mockSystemdClient {
@@ -238,6 +238,8 @@ func newTestOrchestrator(projectName, cwd string, state *mockStateStore, sys *mo
 		newJournalCmd: func(name string, args ...string) *exec.Cmd {
 			return exec.Command(name, args...)
 		},
+		removeNetworks: func(string) error { return nil },
+		removeVolumes:  func(string) error { return nil },
 	}
 }
 
@@ -282,7 +284,7 @@ func newTestOrchestratorWithSystemdErr(projectName, cwd string, state *mockState
 // ---------------------------------------------------------------------------
 
 // isolateStateDirForTest sets XDG_STATE_HOME to a temp directory and creates
-// a state file so that StateFileExists() returns true, skipping the prerequisite check.
+// an empty state file so project state lookups operate in isolation.
 func isolateStateDirForTest(t *testing.T) string {
 	t.Helper()
 	tmpDir := t.TempDir()
@@ -290,7 +292,7 @@ func isolateStateDirForTest(t *testing.T) string {
 	os.Setenv("XDG_STATE_HOME", tmpDir)
 	t.Cleanup(func() { os.Setenv("XDG_STATE_HOME", oldState) })
 
-	// Create a state file so StateFileExists() returns true
+	// Create an empty state file for the state manager
 	stateDir := filepath.Join(tmpDir, "comquad")
 	if err := os.MkdirAll(stateDir, 0755); err != nil {
 		t.Fatalf("failed to create state dir: %v", err)
@@ -304,7 +306,11 @@ func isolateStateDirForTest(t *testing.T) string {
 
 // writeContainerFile writes a minimal quadlet container file to dir and
 // returns its absolute path.
-func writeContainerFile(t interface{ Helper(); Fatal(...interface{}); TempDir() string }, dir, name string) string {
+func writeContainerFile(t interface {
+	Helper()
+	Fatal(...interface{})
+	TempDir() string
+}, dir, name string) string {
 	path := filepath.Join(dir, name)
 	content := "[Container]\nImage=docker.io/library/nginx\n"
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {

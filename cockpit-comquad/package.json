@@ -5,16 +5,15 @@
   "version": "0.1.0",
   "private": true,
   "repository": "git@github.com:Inoriol/comquad.git",
-  "license": "MIT",
+  "license": "LGPL-2.1-or-later",
   "scripts": {
     "watch": "./build.js -w",
     "build": "./build.js",
     "eslint": "eslint --ext .js,.jsx,.ts,.tsx src/",
     "eslint:fix": "eslint --fix --ext .js,.jsx,.ts,.tsx src/",
-    "stylelint": "stylelint 'src/**/*.{css,scss}'",
-    "stylelint:fix": "stylelint --fix 'src/**/*.{css,scss}'",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@patternfly/patternfly": "6.6.1",
@@ -33,7 +32,6 @@
     "@typescript-eslint/eslint-plugin": "^8.73.0",
     "@typescript-eslint/parser": "^8.73.0",
     "esbuild": "0.28.2",
-    "esbuild-sass-plugin": "3.7.0",
     "eslint": "8.57.1",
     "eslint-config-standard": "17.1.0",
     "eslint-config-standard-jsx": "11.0.0",
@@ -45,9 +43,10 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "4.6.2",
     "jsdom": "25.0.1",
-    "stylelint": "17.15.0",
-    "stylelint-config-standard-scss": "17.0.0",
     "typescript": "5.8.3",
     "vitest": "^5.1.1"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

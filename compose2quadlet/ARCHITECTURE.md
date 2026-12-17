@@ -64,6 +64,11 @@ compose2quadlet/
 │   ├── multi-service.yaml
 │   ├── edge-cases.yaml
 │   ├── top-level.yaml
+│   ├── profiles.yaml
+│   ├── shared-volumes.yaml
+│   ├── simple-secrets.yaml
+│   ├── x-extensions.yaml
+│   ├── Dockerfile.test
 │   ├── version-basic.yaml
 │   ├── version-build.yaml
 │   ├── version-features.yaml
@@ -134,7 +139,7 @@ compose2quadlet/
 
 ```go
 // UnitType identifies the kind of quadlet unit file.
-type UnitType string  // "container" | "network" | "volume" | "image" | "build"
+type UnitType string  // "container" | "network" | "volume" | "image" | "build" | "timer" | "cq-secret" | "cq-image" | "cq-build"
 
 // QuadletUnit is a structured representation of a quadlet unit file
 // before serialization to ini-format.
@@ -181,11 +186,12 @@ SectionTimer     = "Timer"
 compose.yaml
     │
     ▼
-compose-go/loader.Load()  ← handles interpolation, env resolution, extension merging
-    │
+compose-go/loader.Load()  ← handles interpolation, env resolution, extension merging,
+    │                         include: resolution, and profile filtering
     ▼
 *types.Project   ← canonical, fully-resolved compose model
-    │
+    │               (project.Services contains only profile-enabled services;
+    │                project.DisabledServices contains profile-filtered services)
     ▼
 Transpile(project, opts...)
     │
@@ -288,7 +294,7 @@ Warnings are collected in `Config.Warnings` during the pipeline. Non-fatal warni
 
 ```go
 // Internal usage in a mapper:
-cfg.warn(Warning{
+cfg.Warn(Warning{
     Level:   WarningDegraded,
     Service:  svc.Name,
     Field:    "entrypoint",
@@ -309,9 +315,8 @@ All transforms are **enabled by default** and can be individually disabled via `
 | NetworkAlias injection | `WithoutNetworkAliases()` | Adds `NetworkAlias=<service>` and `NetworkAlias=<project>-<service>` for DNS-based service discovery |
 | SELinux labeling | `WithoutSELinux()` | Appends `relabel=shared`/`relabel=private` to `Mount=` and `,z`/`,Z` to `Volume=` based on whether the volume is shared between services |
 | Systemd specifiers | `WithSystemdSpecifiers()` | Replaces `$HOME` prefix in bind-mount paths with `%h` systemd specifier |
-| Managed label | `WithLabels(map)` | Adds consumer-provided labels to `[Container]`, `[Network]`, `[Volume]`, `[Build]` sections (not `[Service]`, `[Unit]`, `[Image]` which don't support `Label=`) |
-| Project label | `WithLabels(map)` + `WithProjectName` | Adds consumer-provided labels to every unit |
-| Default network | `WithoutDefaultNetwork()` | Injects `cq-default.network` when a service lacks an explicit network |
+| Labels | `WithLabels(map)` | Adds consumer-provided labels (management and project labels alike) to every unit except `[Service]`, `[Unit]`, `[Image]`, `[Timer]`, and `[Install]` sections |
+| Default network | `WithoutDefaultNetwork()` | Injects `cq-<project>-default.network` when a service lacks an explicit network |
 | Port offset | `WithPortOffset(N)` | Adds offset to host-side published ports ≤ 1024; logs changes via `Info` callback |
 | AutoUpdate | `WithAutoUpdate()` | Adds `AutoUpdate=registry` to containers |
 | Install section | `WithoutInstallSection()` | Adds `[Install] WantedBy=default.target` |
@@ -383,6 +388,13 @@ Secrets are handled via a pre-mapping interceptor (`PremapSecrets()`) that runs 
 - Support the same options (target, uid, gid, mode) and x-extensions (x-type, x-target) as managed secrets
 
 The `.cq-secret` units are converted to `.service` units by the pseudo-quadlet generator (`pseudo.ConvertPseudoUnits()`), which runs after transpilation. The generated service uses `Type=oneshot` and `RemainAfterExit=yes` to create the secret in Podman's secret store via `podman secret create`. An `ExecStop=-/usr/bin/podman secret rm <name>` directive ensures cleanup on project teardown.
+
+Secret values reach the generated services through an env-var protocol (see
+[doc/comquad-secret.md](./doc/comquad-secret.md)): `Environment=COMQUAD_SECRET_ENV=<VAR>`
+marks environment secrets for the orchestrator, which stages the value into
+`<runtime-secrets-dir>/<name>.env` before the service runs (removed again by
+`ExecStartPost`); driver-source secrets read `COMQUAD_SECRET_VALUE` from the
+service's own environment, which comquad does not inject.
 
 ### Secret Extensions
 
@@ -477,14 +489,29 @@ Description=comquad secret: db_password
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'podman secret create --replace db_password <runtime-secrets-dir>/db_password.env'
+ExecStart=/usr/bin/podman secret create --replace db_password <runtime-secrets-dir>/db_password.env
+ExecStartPost=/usr/bin/rm -f <runtime-secrets-dir>/db_password.env
 ExecStop=-/usr/bin/podman secret rm db_password
 
 [Install]
 WantedBy=default.target
 ```
 
-For environment secrets, comquad writes the environment variable value to `<runtime-secrets-dir>/<name>.env` during deployment (the path is configured via `WithRuntimeSecretsDirectory()`). The secret service then loads this file into Podman's secret store.
+For environment secrets, comquad writes the environment variable value to `<runtime-secrets-dir>/<name>.env` during deployment (the path is configured via `WithRuntimeSecretsDirectory()`). The secret service then loads this file into Podman's secret store, and `ExecStartPost` removes the plaintext staging file right after (C2Q-13).
+
+**Service naming:** Unlike `.cq-image` and `.cq-build`, `.cq-secret` has no native quadlet equivalent. The service name uses `-secret.service` suffix for consistency: `cq-project-db_password-secret.service`.
+
+**Container references:** Container units reference the secret via `Secret=<name>,target=/run/secrets/<target>`. Relative targets are resolved under `/run/secrets/`, so a file secret `db_password` mounts at `/run/secrets/db_password` (the compose name, not the prefixed Podman secret name).
+
+**Secret types:**
+- Environment secrets: Written to `<runtime-secrets-dir>/<name>.env` during deployment, then loaded via `podman secret create`
+- File secrets: Loaded directly via `podman secret create <name> <path>`
+- Custom permissions (`uid`/`gid`/`mode`): Passed to `Secret=` directive as options (requires Podman >= 4.5.0)
+- Environment variable exposure: `x-type: env` extension exposes secret as env var via `Secret=<name>,type=env,target=<VAR>`
+
+Secrets are deduplicated across services — a shared secret produces only one `.cq-secret` unit.
+
+**Cleanup:** The `ExecStop=-/usr/bin/podman secret rm <name>` directive ensures secrets are removed from Podman's store when the project is torn down. The `-` prefix ensures the stop operation succeeds even if the secret doesn't exist.
 
 #### `.cq-image` — Image Pull Fallback (Podman 4.4.0-4.7.x)
 
@@ -500,6 +527,8 @@ Image=docker.io/library/nginx:latest
 ```ini
 [Unit]
 Description=comquad image pull: web
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
@@ -528,10 +557,11 @@ This differs from native `.image` units where containers use `Image=web.image` a
 
 For Podman versions below 5.2.0 (when native `.build` quadlet was introduced), the library generates `.cq-build` units that are converted to `.service` units with `ExecStart=podman build`.
 
-**Input:** `.cq-build` unit with `[Build]` section:
+**Input:** `.cq-build` unit with `[Build]` section (compose-go resolves the
+build context to an absolute path, so `SetWorkingDirectory` is absolute):
 ```ini
 [Build]
-SetWorkingDirectory=./app
+SetWorkingDirectory=/home/user/myapp/app
 ImageTag=myapp_app:latest
 ```
 
@@ -539,12 +569,14 @@ ImageTag=myapp_app:latest
 ```ini
 [Unit]
 Description=comquad image build: app
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=./app
-ExecStart=/usr/bin/podman build -t myapp_app:latest .
+WorkingDirectory=/home/user/myapp/app
+ExecStart=/usr/bin/podman build -t myapp_app:latest /home/user/myapp/app
 
 [Install]
 WantedBy=default.target
@@ -562,52 +594,6 @@ Requires=cq-project-app-build.service
 
 **Service naming:** The service name follows the native quadlet convention: `cq-project-app-build.service` (matches what native `.build` would produce).
 
-#### `.cq-secret` — Secure Secret Handling
-
-The `.cq-secret` unit type manages secrets using Podman's native secret store. Secrets are created via `podman secret create` and mounted into containers at `/run/secrets/<name>`.
-
-**Input:** `.cq-secret` unit with `[Secret]` section:
-```ini
-[Secret]
-Source=environment
-Environment=DB_PASSWORD
-```
-
-**Output:** `.service` unit:
-```ini
-[Unit]
-Description=comquad secret: db_password
-
-[Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/bin/sh -c 'podman secret create --replace db_password <runtime-secrets-dir>/db_password.env'
-ExecStop=-/usr/bin/podman secret rm db_password
-
-[Install]
-WantedBy=default.target
-```
-
-**Container references:** Container units reference the secret via `Secret=`:
-```ini
-[Container]
-Secret=cq-project-db_password
-```
-
-Podman automatically mounts the secret at `/run/secrets/cq-project-db_password` inside the container.
-
-**Service naming:** Unlike `.cq-image` and `.cq-build`, `.cq-secret` has no native quadlet equivalent. The service name uses `-secret.service` suffix for consistency: `cq-project-db_password-secret.service`.
-
-**Secret types:**
-- Environment secrets: Written to `<runtime-secrets-dir>/<name>.env` during deployment, then loaded via `podman secret create`
-- File secrets: Loaded directly via `podman secret create <name> <path>`
-- Custom permissions (`uid`/`gid`/`mode`): Passed to `Secret=` directive as options (requires Podman >= 4.5.0)
-- Environment variable exposure: `x-type: env` extension exposes secret as env var via `Secret=<name>,type=env,target=<VAR>`
-
-Secrets are deduplicated across services — a shared secret produces only one `.cq-secret` unit.
-
-**Cleanup:** The `ExecStop=-/usr/bin/podman secret rm <name>` directive ensures secrets are removed from Podman's store when the project is torn down. The `-` prefix ensures the stop operation succeeds even if the secret doesn't exist.
-
 ### Disabling Pseudo-Quadlet
 
 Use `WithoutPseudoQuadlet()` to disable the fallback. When disabled:
@@ -618,7 +604,8 @@ Use `WithoutPseudoQuadlet()` to disable the fallback. When disabled:
 
 ```go
 units, _ := c2q.Transpile(project, opts...)
-units = pseudo.ConvertPseudoUnits(units)  // Converts .cq-* → .service
+units, warnings := pseudo.ConvertPseudoUnitsDetailed(units, runtimeSecretsDir)
+// Or: units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir)  // discards warnings
 ```
 
 **Extensibility:** The generator is designed to support future pseudo types. Add new converters to `pseudo/` and update `ConvertPseudoUnits()`.
@@ -632,8 +619,8 @@ units = pseudo.ConvertPseudoUnits(units)  // Converts .cq-* → .service
 - Tests live in `*_test.go` files alongside the code they test.
 
 ### Naming
-- `QuadletUnit.Name` is the **base name** before prefixing (e.g. `"web"`, `"db"`, `"default"`).
-- The full filename is constructed as `<prefix><Name>.<type>` during serialization.
+- `QuadletUnit.Name` is the **base name before prefixing** (e.g. `"web"`, `"db"`, `"default"`).
+- The full filename is constructed as `<prefix><Name>.<type>`; `ApplyPrefix` mutates `Name` itself to the prefixed form (e.g. `cq-myapp-web`), so after the transform `Name` is the final file stem.
 - Section names are PascalCase strings matching ini section headers: `"Container"`, `"Service"`, `"Unit"`.
 - Directive keys are the exact quadlet/systemd directive names: `"PublishPort="`, `"MemoryMax="`.
 
@@ -648,13 +635,14 @@ All map iteration must use the `sortedKeys()` helper from `mapper/helpers.go` (o
 ### Tier 0 — Serialization (`serialization/ini.go`)
 QuadletUnit → ini text correctness:
 
-- Section ordering (`[Unit]` → `[Container]` → `[Service]` → `[Install]`)
+- Section rendering follows the `Sections` slice order; the mappers produce the canonical order (`[Unit]` → `[Container]` → `[Service]` → `[Install]`)
 - Multi-value directive rendering (multiple `Volume=`, `Environment=` lines)
 - Empty-value directives (boolean flags: `NoNewPrivileges=`)
 - **Empty-default**: each unit type with only mandatory fields renders correctly (no trailing empty lines, no missing `\n`)
-- **Empty section omission**: sections with zero directives are not rendered (no dangling `[Unit]\n` header)
+- **Empty sections render their header** (no dangling omission): a `.network` unit with only `[Network]` is accepted by quadlet, while a completely empty file is not meaningful (C2Q-20)
 - **Round-trip**: serialize → deserialize → identical `QuadletUnit`, for every unit type
-- **Comment line**: `# FileName=<name>` header line present/absent in output
+- **Newline rejection**: keys or values containing `\n`/`\r` are a hard error (D12); keys with `=` or brackets are rejected
+- No `# FileName=` header is emitted (deserialized output keeps no metadata)
 
 ### Tier 1 — Mapper Unit Tests (`mapper/*_test.go`)
 Each mapper function tested independently with table-driven tests.

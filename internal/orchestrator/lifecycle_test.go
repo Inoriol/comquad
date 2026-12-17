@@ -118,6 +118,8 @@ func TestResolveUnits_DeduplicatesResults(t *testing.T) {
 	}
 }
 
+// CLI-18: lifecycle commands operate on container units only. Resolving an
+// image unit name must fail instead of restarting (rebuilding) the image.
 func TestResolveUnits_ImageServiceUnitName(t *testing.T) {
 	dir := t.TempDir()
 	files := []string{
@@ -130,12 +132,9 @@ func TestResolveUnits_ImageServiceUnitName(t *testing.T) {
 	})
 	o := newTestOrchestrator("myapp", dir, state, newMockSystemdClient())
 
-	units, err := o.resolveUnits([]string{"cq-myapp-web-image.service"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(units) != 1 || units[0] != "cq-myapp-web-image.service" {
-		t.Errorf("expected image unit resolved, got %v", units)
+	_, err := o.resolveUnits([]string{"cq-myapp-web-image.service"})
+	if err == nil || !strings.Contains(err.Error(), "no units found") {
+		t.Errorf("expected image unit to be rejected for lifecycle commands, got %v", err)
 	}
 }
 

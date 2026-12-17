@@ -47,6 +47,8 @@ The orchestrator coordinates the other packages. The conversion library produces
 
 `compose2quadlet.TranspileFile()` loads the Compose file through compose-go/v2 and produces structured Quadlet units. It handles services, networks, volumes, secrets, images, and build blocks, then serializes them as Quadlet INI files.
 
+Profile filtering is applied at load time: services with a `profiles:` attribute are only included when their profile is active (via `--profile` flag or `COMPOSE_PROFILES` env var). Services without profiles are always included. The `include:` directive is also resolved at load time by compose-go.
+
 The conversion also applies comquad-specific behavior, including:
 
 - Project-prefixed resource names and references
@@ -117,9 +119,15 @@ comquad keeps two kinds of local state:
 
 The baseline is deliberately separate from the files on disk. This is what makes it possible to preserve manual changes while still applying changes from `compose.yaml`.
 
-State is stored below `$XDG_STATE_HOME/comquad/`, defaulting to `~/.local/state/comquad/`. The state file is written through a temporary file and rename so an interrupted write does not leave a partial JSON file.
+Unit ownership (which files belong to which project) is decided per `deploy.OwnedByProject`: first by the project's state `Files` list (fast path), then by the `com.comquad.project` label written into every generated unit, and only as a last resort by a `cq-<project>-` name prefix — restricted so it excludes any other registered project whose name extends this one (`app` vs `app-db`). Bare prefix matching alone cannot tell sibling projects apart.
 
-`comquad regenerate --force` rebuilds project state from managed Podman labels and Quadlet files. Because it cannot reconstruct the previous generated baseline, the next `up` uses the two-way comparison described above.
+State is stored below `$XDG_STATE_HOME/comquad/`, defaulting to `~/.local/state/comquad/`.
+
+**State file schema** (`projects.json`): each entry under `projects` is keyed by project name and contains `project_name`, `source_path` (the directory comquad was run from), `files` (generated Quadlet file paths), `jobs` (job names from the compose file), `resources` (managed networks, volumes, images, secrets, timers), and `autons_range` (the stack's allocated subuid range in AutoNS mode; absent otherwise).
+
+The state directory is created with mode 0700 and the file written 0600 through a temporary file and rename so an interrupted write does not leave a partial JSON file. Mutations are serialized with an exclusive `flock` on a lock file next to `projects.json`, so concurrent invocations (e.g. the Cockpit plugin spawning the CLI) cannot lose updates.
+
+`comquad regenerate --force` rebuilds project state from managed Podman labels and Quadlet files. It preserves fields it can read from the previous state (source path, AutoNS range, secrets, timers); if `projects.json` is unreadable it is backed up to `projects.json.bak` and rebuilt from scratch. Because the generated baseline cannot be reconstructed, the next `up` uses the two-way comparison described above.
 
 ## Generated Resources
 
@@ -278,6 +286,8 @@ cmd/comquad/
 ├── compose_exec.go      # compose exec subcommand
 ├── compose_build.go     # compose build subcommand
 ├── compose_pull.go      # compose pull subcommand
+├── compose_run.go       # compose run subcommand
+├── run.go               # native run command
 └── provider.go          # Provider mode detection (PODMAN_COMPOSE_PROVIDER)
 ```
 
@@ -287,24 +297,25 @@ cmd/comquad/
 |----------------|-----------------|-------|
 | `up` (no flag) | `Up{Follow: true}` | Attach to logs |
 | `up -d` | `Up{Follow: false}` | Detach |
-| `up --build` | `Up{ForceRebuild: true}` | Force rebuild |
+| `up --build` | not supported yet | Clear error instead of silent ignore |
 | `up --no-build` | `Up{SkipBuild: true}` | Skip build |
-| `up --force-recreate` | `Up{ForceRecreate: true}` | Always recreate |
-| `up --remove-orphans` | `Up{RemoveOrphans: true}` | Remove unmanaged |
-| `down -v` | `Down{RemoveVolumes: true}` | Remove volumes |
+| `up --force-recreate` | not supported yet | Clear error instead of silent ignore |
+| `up --remove-orphans` | not supported yet | Clear error instead of silent ignore |
+| `down -v` | `Down{RemoveVolumes: true}` | Remove volumes (`-v` is `--volumes`) |
 | `exec -T` | `Exec{TTY: false}` | Disable TTY |
 
 ### Provider Mode
 
-comquad supports being invoked as a compose provider via the `PODMAN_COMPOSE_PROVIDER` environment variable. When set to `comquad`, `podman compose` delegates to comquad, which automatically accepts docker-compose syntax directly without requiring the `compose` subcommand.
+comquad supports being invoked as a compose provider via the `PODMAN_COMPOSE_PROVIDER` environment variable, a `docker-compose`/`podman-compose` symlink to the binary, or `compose_providers` in `containers.conf`.
 
 **Implementation:**
 
 The provider mode is implemented in `cmd/comquad/provider.go` and `cmd/comquad/main.go`:
 
-1. `isProviderMode()` checks `os.Args[0]` to detect if invoked as `docker-compose` or `podman-compose`
-2. If in provider mode and arguments are present, `main()` inserts `"compose"` as the first argument
-3. Cobra then routes the command to the compose command handler automatically
+1. `shouldRewriteToCompose(os.Args)` returns true when the binary name (`os.Args[0]`) is `docker-compose` or `podman-compose`, or when `PODMAN_COMPOSE_PROVIDER=comquad` is set and the first argument is a compose verb
+2. Native-only commands (`list`, `view`, `edit`, `regenerate`, `check`, `completion`, `help`, `--version`, `--help`) and an explicit `compose` subcommand are never rewritten
+3. If rewriting applies and arguments are present, `main()` inserts `"compose"` as the first argument
+4. Cobra then routes the command to the compose command handler automatically
 
 **Example:**
 ```
@@ -384,7 +395,10 @@ Commands check `output.IsJSONMode()` and emit JSON instead of human-readable tab
 | `down` | `DownData` | Removal summary |
 | `up` | `UpData` | Deployment summary |
 | `pull` | `PullData` | Pull summary |
-| `logs` | `LogsData` | Structured log entries (batch mode) |
+| `logs` | `LogsData` | Structured log entries (batch mode); JSON lines in follow mode |
+| `run` | `RunData` | Manual job run result |
+
+`build`, `exec`, `edit`, `regenerate` and `check` do not emit a JSON data payload yet; with `--json` they suppress operational output and report errors through the error envelope.
 
 When adding JSON support to a new command:
 
@@ -394,6 +408,35 @@ When adding JSON support to a new command:
 4. Call `output.PrintJSON()` with the schema-wrapped data
 
 In JSON mode, operational messages (logger output) are suppressed to keep stdout clean for JSON parsing. Only the final JSON result is emitted.
+
+### JSON Envelope and Error Codes
+
+Success responses use `{"version": "1.0", "data": {...}}`; failures use
+`{"version": "1.0", "error": {"code": "...", "message": "..."}}` on stdout
+with a non-zero exit code. The error-code vocabulary is defined in
+`internal/output/codes.go`:
+
+| Code | Meaning |
+|---|---|
+| `COMMAND_FAILED` | The command ran but failed (systemd, podman, deployment error) |
+| `INVALID_ARGUMENT` | Bad flags, unknown service/job names, invalid values |
+| `NOT_FOUND` | A requested project or resource does not exist |
+| `NOT_SUPPORTED` | The flag or operation is not implemented (e.g. compose-only flags) |
+| `UNKNOWN` | Unclassified error |
+
+Schema conventions (INT-10):
+
+- List fields never serialize as `null`: nil slices serialize as `[]`
+  (named slice types in `schemas.go` marshal nil as `[]`).
+- `exit_code` and `exited_at` appear only when known; `exit_code: 0` is a
+  real value and is emitted.
+- Boolean result fields (`success`) are always emitted.
+
+Logger streams (INT-19): warnings, success and progress messages go to
+stderr; stdout carries data only (tables, diffs, JSON). `NO_COLOR` disables
+colors only when set to a non-empty value, and colors are disabled when the
+target stream is not a TTY. In JSON mode `logger.Error` emits a
+`{"version":"1.0","error":{...}}` line on stderr so diagnostics are not lost.
 
 ## Packaging
 
@@ -430,8 +473,7 @@ The release workflow (`.github/workflows/release.yml`):
    - Creates RPM and DEB packages via nFPM
    - Generates Homebrew cask with SHA256 checksums
    - Publishes cask to `Inoriol/homebrew-tap`
-   - Signs checksums with cosign (optional)
-   - Attaches packages to GitHub release
+   - Attaches packages to a published (non-draft) GitHub release
 
 ### Configuration
 
@@ -442,7 +484,7 @@ Package configuration is in `.goreleaser.yml`:
 - `archives` section defines tarball contents
 - `changelog` section groups commits by type (feat, fix, docs, etc.)
 
-The `cockpit-comquad` package uses `meta: true` to exclude the binary (it's provided by the `comquad` dependency).
+The `cockpit-comquad` package uses `meta: true`: it ships no binary (the CLI is provided by the `comquad` dependency) and builds as an architecture-independent package (`arch: all` in RPM, `all` in DEB). Its `contents` entries (the plugin web assets) are included in the package; verified with a goreleaser snapshot — `manifest.json` lands at `/usr/share/cockpit/comquad/manifest.json` in both formats.
 
 ## Cockpit Plugin
 
@@ -467,15 +509,18 @@ The plugin uses `comquad up --dry-run --json` for preview functionality, which r
 The cockpit plugin has a two-tier testing architecture:
 
 **Tier 1: Unit Tests (vitest + React Testing Library)**
-- 60 tests across 7 test files covering all components
+- 124 tests across 10 test files covering all components
 - Mocked cockpit API for isolated testing
 - Run with `npm test` in `cockpit-comquad/`
 
 **Tier 2: Browser Integration Tests (Selenium + Chromium)**
 - Container-based testing environment extending `comquad-test:latest`
-- Python test suite with Selenium WebDriver
+- Python test suite with Selenium WebDriver (11 tests)
 - Tests cover stack dashboard, project detail view, navigation, and action buttons
 - Run with `make integration-cockpit` from the repository root
+- Requires a rootful test container (`sudo podman run …`): rootless podman
+  inside a rootless-outer container cannot create user namespaces with
+  multiple uid mappings, so rootless-in-container podman fails with EPERM
 
 See [cockpit-comquad/TESTING.md](./cockpit-comquad/TESTING.md) for detailed testing documentation.
 

@@ -99,7 +99,8 @@ func TestJobs_PsShowsJobType(t *testing.T) {
 	helpers.MustSucceed(t, dir, "up", "--name", project, "--no-diff")
 
 	result := helpers.MustSucceed(t, dir, "ps", "--name", project, "--json")
-	if !strings.Contains(result.Stdout, `"type":"service"`) {
+	// The JSON output is indented, so the field renders as "type": "service".
+	if !strings.Contains(result.Stdout, `"type": "service"`) {
 		t.Fatal("ps output should contain service type")
 	}
 }
@@ -167,12 +168,12 @@ func TestJobs_ComposeRun(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.JobCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "compose", "down", "--name", project, "-y")
+		helpers.Comquad(t, dir, "compose", "-p", project, "down")
 	})
 
-	helpers.MustSucceed(t, dir, "compose", "up", "-d", "--name", project, "--no-diff")
+	helpers.MustSucceed(t, dir, "compose", "-p", project, "up", "-d")
 
-	result := helpers.MustSucceed(t, dir, "compose", "run", "--name", project, "migrate")
+	result := helpers.MustSucceed(t, dir, "compose", "-p", project, "run", "migrate")
 	if result.ExitCode != 0 {
 		t.Fatalf("compose run job failed: %s", result.Stderr)
 	}

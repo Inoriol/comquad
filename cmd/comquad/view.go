@@ -27,5 +27,6 @@ var viewCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(viewCmd)
 	viewCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 }

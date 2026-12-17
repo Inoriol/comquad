@@ -3,47 +3,47 @@
 package helpers
 
 import (
-    "os"
-    "path/filepath"
-    "strings"
-    "testing"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
 )
 
 // WriteCompose writes a compose.yaml to a temp directory and returns
 // the directory path and the project name declared in the compose file.
 // The directory is automatically removed when the test ends.
 func WriteCompose(t *testing.T, content string) (string, string) {
-    t.Helper()
-    dir := t.TempDir()
-    path := filepath.Join(dir, "compose.yaml")
-    if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-        t.Fatalf("failed to write compose.yaml: %v", err)
-    }
-    return dir, extractProjectName(content)
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "compose.yaml")
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatalf("failed to write compose.yaml: %v", err)
+	}
+	return dir, extractProjectName(content)
 }
 
 // extractProjectName parses the project name from a compose file string.
 // It reads the top-level "name:" field, falling back to "unknown" if absent.
 func extractProjectName(content string) string {
-    for _, line := range strings.Split(content, "\n") {
-        trimmed := strings.TrimSpace(line)
-        if strings.HasPrefix(trimmed, "name:") {
-            name := strings.TrimSpace(strings.TrimPrefix(trimmed, "name:"))
-            if name != "" {
-                return name
-            }
-        }
-    }
-    return "unknown"
+	for _, line := range strings.Split(content, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "name:") {
+			name := strings.TrimSpace(strings.TrimPrefix(trimmed, "name:"))
+			if name != "" {
+				return name
+			}
+		}
+	}
+	return "unknown"
 }
 
 // WriteFile writes an arbitrary file into an existing directory.
 // Useful for placing Dockerfiles next to compose.yaml.
 func WriteFile(t *testing.T, dir, name, content string) {
-    t.Helper()
-    if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
-        t.Fatalf("failed to write %s: %v", name, err)
-    }
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+		t.Fatalf("failed to write %s: %v", name, err)
+	}
 }
 
 // --- Reusable compose templates ---
@@ -51,7 +51,7 @@ func WriteFile(t *testing.T, dir, name, content string) {
 // SimpleCompose returns a minimal single-service compose with a named project.
 // The project name is injected so each test gets isolated unit names.
 func SimpleCompose(project string) string {
-    return `name: ` + project + `
+	return `name: ` + project + `
 services:
   web:
     image: docker.io/library/nginx:alpine
@@ -62,7 +62,7 @@ services:
 
 // MultiServiceCompose returns a two-service compose sharing a network.
 func MultiServiceCompose(project string) string {
-    return `name: ` + project + `
+	return `name: ` + project + `
 services:
   web:
     image: docker.io/library/nginx:alpine
@@ -72,7 +72,10 @@ services:
       - api
   api:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    # PID 1 ignores SIGTERM without a handler, so a plain "sleep infinity"
+    # is only stopped by SIGKILL (exit 137), which systemd reports as a
+    # failed stop. Install a TERM handler so the service stops cleanly.
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
 `
 }
 
@@ -82,7 +85,7 @@ func WithVolumeCompose(project string) string {
 services:
   db:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     volumes:
       - dbdata:/data
 volumes:
@@ -97,12 +100,12 @@ func MultiNetworkCompose(project string) string {
 services:
   alpha:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     networks:
       - alpha-net
   beta:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     networks:
       - beta-net
 networks:
@@ -128,7 +131,7 @@ func SecretEnvCompose(project string) string {
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - db_password
 secrets:
@@ -138,17 +141,17 @@ secrets:
 }
 
 // SecretFileCompose returns a compose with a file-based secret.
-func SecretFileCompose(project string) string {
+func SecretFileCompose(project, secretPath string) string {
 	return `name: ` + project + `
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - api_key
 secrets:
   api_key:
-    file: /tmp/test-api.key
+    file: ` + secretPath + `
 `
 }
 
@@ -158,12 +161,12 @@ func SecretMultiCompose(project string) string {
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - shared_secret
   api:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - shared_secret
 secrets:
@@ -173,12 +176,12 @@ secrets:
 }
 
 // SecretCustomPermsCompose returns a compose with a secret that has custom permissions.
-func SecretCustomPermsCompose(project string) string {
+func SecretCustomPermsCompose(project, secretPath string) string {
 	return `name: ` + project + `
 services:
   web:
     image: docker.io/library/alpine:latest
-    command: ["sleep", "infinity"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
     secrets:
       - source: custom_secret
         target: /run/secrets/custom_secret
@@ -186,7 +189,7 @@ services:
         mode: 0400
 secrets:
   custom_secret:
-    file: /tmp/test-custom.key
+    file: ` + secretPath + `
 `
 }
 
@@ -223,5 +226,26 @@ jobs:
       manual: true
       schedule:
         - cron: "0 3 * * *"
+`
+}
+
+// ProfilesCompose returns a compose with profile-gated services.
+func ProfilesCompose(project string) string {
+	return `name: ` + project + `
+services:
+  web:
+    image: docker.io/library/nginx:alpine
+    ports:
+      - "8084:80"
+  debug:
+    image: docker.io/library/alpine:latest
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
+    profiles:
+      - debug
+  test:
+    image: docker.io/library/busybox:latest
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep infinity & wait"]
+    profiles:
+      - test
 `
 }

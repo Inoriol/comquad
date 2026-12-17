@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
+	c2q "github.com/Inoriol/comquad/compose2quadlet"
 	"github.com/compose-spec/compose-go/v2/cli"
 	"github.com/compose-spec/compose-go/v2/types"
-	c2q "github.com/Inoriol/comquad/compose2quadlet"
 )
 
 func loadProject(t *testing.T, yamlPath string) *types.Project {
@@ -15,6 +15,24 @@ func loadProject(t *testing.T, yamlPath string) *types.Project {
 		[]string{yamlPath},
 		cli.WithOsEnv,
 		cli.WithDotEnv,
+	)
+	if err != nil {
+		t.Fatalf("failed to create project options from %s: %v", yamlPath, err)
+	}
+	project, err := opts.LoadProject(context.Background())
+	if err != nil {
+		t.Fatalf("failed to load project from %s: %v", yamlPath, err)
+	}
+	return project
+}
+
+func loadProjectWithProfiles(t *testing.T, yamlPath string, profiles []string) *types.Project {
+	t.Helper()
+	opts, err := cli.NewProjectOptions(
+		[]string{yamlPath},
+		cli.WithOsEnv,
+		cli.WithDotEnv,
+		cli.WithDefaultProfiles(profiles...),
 	)
 	if err != nil {
 		t.Fatalf("failed to create project options from %s: %v", yamlPath, err)

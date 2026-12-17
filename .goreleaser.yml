@@ -2,7 +2,6 @@ version: 2
 
 before:
   hooks:
-    - go mod tidy
     - ./scripts/completions.sh
 
 snapshot:
@@ -39,9 +38,6 @@ archives:
       {{- if eq .Arch "amd64" }}x86_64
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
-    format_overrides:
-      - goos: windows
-        formats: [zip]
     builds_info:
       group: root
       owner: root
@@ -103,6 +99,30 @@ nfpms:
       lintian_overrides:
         - statically-linked-binary
         - changelog-file-missing-in-native-package
+    overrides:
+      # BLD-11: Debian and Fedora use different zsh completion directories.
+      rpm:
+        contents:
+          - src: ./completions/comquad.bash
+            dst: /usr/share/bash-completion/completions/comquad
+            file_info:
+              mode: 0644
+              mtime: "{{ .CommitDate }}"
+          - src: ./completions/comquad.zsh
+            dst: /usr/share/zsh/site-functions/_comquad
+            file_info:
+              mode: 0644
+              mtime: "{{ .CommitDate }}"
+          - src: ./completions/comquad.fish
+            dst: /usr/share/fish/vendor_completions.d/comquad.fish
+            file_info:
+              mode: 0644
+              mtime: "{{ .CommitDate }}"
+          - src: ./LICENSE
+            dst: /usr/share/doc/comquad/copyright
+            file_info:
+              mode: 0644
+              mtime: "{{ .CommitDate }}"
 
   - id: cockpit-comquad
     package_name: cockpit-comquad
@@ -110,7 +130,7 @@ nfpms:
     homepage: https://github.com/Inoriol/comquad
     maintainer: Comquad Maintainers
     description: Cockpit UI plugin for comquad
-    license: MIT
+    license: LGPL-2.1-or-later
     formats:
       - deb
       - rpm
@@ -120,11 +140,17 @@ nfpms:
     contents:
       - src: ./cockpit-dist/
         dst: /usr/share/cockpit/comquad/
+      - src: ./cockpit-comquad/LICENSE
+        dst: /usr/share/doc/cockpit-comquad/copyright
+        file_info:
+          mode: 0644
+          mtime: "{{ .CommitDate }}"
     recommends:
       - cockpit
     overrides:
       rpm:
-        file_name_template: "cockpit-comquad-{{ .Version }}-1.{{ .Arch }}"
+        # .Arch renders "amd64"/"arm64"; RPM uses x86_64/aarch64.
+        file_name_template: "cockpit-comquad-{{ .Version }}-1.{{ if eq .Arch \"amd64\" }}x86_64{{ else if eq .Arch \"arm64\" }}aarch64{{ else }}{{ .Arch }}{{ end }}"
         recommends: []
         suggests:
           - cockpit
@@ -140,22 +166,23 @@ homebrew_casks:
     homepage: https://github.com/Inoriol/comquad
     description: Docker Compose-like CLI for Podman Quadlets and systemd
     license: MIT
-    dependencies:
-      - formula: podman
     completions:
       bash: "completions/comquad.bash"
       zsh: "completions/comquad.zsh"
       fish: "completions/comquad.fish"
     caveats: |
       comquad requires Podman 4.4+ and systemd with Quadlet support.
-      Install Podman via your system package manager (dnf, apt, etc.).
+
+      If Podman is not installed, install it via:
+        brew install podman
+        Or your system package manager (dnf, apt, etc.)
 
 checksum:
   name_template: "checksums.txt"
   algorithm: sha256
 
 release:
-  draft: true
+  draft: false
   prerelease: auto
   header: |
     ## What's Changed

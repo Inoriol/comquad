@@ -75,6 +75,8 @@ The `--json` flag is set in `PersistentPreRun` of the root command, so it is ava
 
 Most conversion behavior belongs in `compose2quadlet`. The orchestration layer performs only the post-processing needed to integrate generated units with comquad's naming and lifecycle model.
 
+Profile filtering is handled by compose-go at load time. The `--profile` flag and `COMPOSE_PROFILES` env var are passed to `cli.WithDefaultProfiles()` which partitions services into `Services` (enabled) and `DisabledServices` (filtered out). Since `Transpile()` only iterates `project.Services`, profile-filtered services are automatically excluded from quadlet generation. The `include:` directive is similarly resolved by compose-go during loading.
+
 The `WithoutServiceName()` option suppresses `ServiceName=` on container units so systemd uses the generated filename, such as `cq-myproject-web.service`, instead of naming the unit only after the Compose service.
 
 The conversion layer also:
@@ -99,7 +101,7 @@ Compose `build:` blocks produce `.build` units. Dockerfile `FROM` references are
 
 Image pulling is delegated to systemd via `.image` quadlet units. The `--pull` flag value (`always`/`missing`/`never`) is applied as `Policy=` on `.image` units during the `up` lifecycle, allowing quadlet to enforce the pull behavior natively (requires podman >= 5.6). On older podman versions, a verbose-mode warning is emitted and the `Policy=` directive is ignored.
 
-The `comquad build` command provides explicit control over image building. It transpiles the compose file, reconciles quadlet files, and starts `.build` units via systemd without starting `.container` units. The default pull strategy is `always` to ensure base images are re-pulled during builds.
+The `comquad build` command provides explicit control over image building. It transpiles the compose file, reconciles quadlet files, and starts `.build` units via systemd without starting `.container` units. The default pull strategy is `always` to ensure base images are re-pulled during builds. The `--pull` strategy is applied to both `.image` units (`Policy=`) and `.build` units (`Pull=`, requires podman >= 5.2). Note: `.build` units are restarted on every `up`/`build`; detecting changed build contexts to skip unchanged builds is not implemented yet.
 
 ## Service Resolution
 
@@ -130,7 +132,7 @@ For running units, `logs` uses the unit's current invocation ID to avoid mixing 
 | Mode | Flag | Output |
 |---|---|---|
 | Normal | None | Operational messages, actions, warnings, and errors |
-| Verbose | `-v`, `--verbose` | Normal output plus pipeline and transformation details |
+| Verbose | `--verbose` | Normal output plus pipeline and transformation details |
 | Quiet | `-q`, `--quiet` | Errors only |
 
 Quiet mode takes precedence over verbose mode. Errors are not suppressed.
@@ -167,15 +169,15 @@ Note: `homebrew_casks` requires GoReleaser v2.10+. The CI workflow uses `~> v2` 
 The release is triggered by pushing a tag matching `v*`:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v0.5.5
+git push origin v0.5.5
 ```
 
 The GitHub Actions workflow (`.github/workflows/release.yml`):
 1. Builds cockpit-comquad and creates a tarball
 2. Runs GoReleaser to build binaries, packages, and Homebrew cask
 3. Publishes cask to `Inoriol/homebrew-tap` (requires `HOMEBREW_TAP_TOKEN` secret)
-4. Creates a draft release with all artifacts
+4. Publishes the release with all artifacts (no draft; the Homebrew cask's asset URLs must resolve immediately)
 
 ### Package Configuration
 
@@ -203,6 +205,23 @@ To include additional files in the packages:
 
 3. Test locally with `goreleaser release --snapshot --clean --skip=publish`.
 
+### Cockpit Plugin Tests
+
+```bash
+cd cockpit-comquad
+npm ci          # once
+npm test        # unit tests (vitest)
+npm run eslint  # lint
+npx tsc --noEmit
+node build.js   # must succeed
+```
+
+Browser integration tests need a rootful container (`make integration-cockpit`
+from the repository root); see `cockpit-comquad/TESTING.md` for details.
+Translations: `make po-pot` / `make po-update` / `make po-build` inside
+`cockpit-comquad/`, then `npm run build` to compile `po/*.po` to
+`dist/po.<lang>.js`.
+
 ## Testing Architecture
 
 The orchestrator uses injectable dependencies instead of constructing external clients inside every operation. Its factories include:
@@ -229,7 +248,12 @@ The integration test helpers cover:
 
 ## Local Verification
 
-The CI workflow runs build, vet, unit, race, and coverage checks. Equivalent Make targets are available:
+CI (`.github/workflows/test.yml`) runs: `go build`, `gofmt` check, `go vet`
+(plus `go vet -tags integration ./tests/...`), one `go test -race` run with
+a coverage profile, a `go mod tidy` drift check, a README/`go.mod` Go
+version check, and a Cockpit job (`npm ci`, eslint, `tsc --noEmit`,
+vitest, `node build.js`). An integration job is available on
+`workflow_dispatch`. Equivalent Make targets:
 
 ```bash
 make test-unit
@@ -247,3 +271,56 @@ go test -short ./...
 ```
 
 Integration tests require Podman, systemd, and the test container setup described in `tests/integration/Containerfile`.
+
+Running them locally:
+
+```bash
+make test-image          # build comquad-test:latest (container with Go, systemd, podman)
+make integration-root    # run the suite as root inside a privileged container
+make integration-rootless # run the suite as testuser (uid 1000) inside the same container
+make integration         # both variants
+```
+
+The containers must run via a rootful podman (`make` uses `sudo -n podman`
+when not running as root). A rootless-outer container cannot create nested
+user namespaces with multiple uid mappings — `newuidmap` fails with EPERM,
+which breaks the rootless variant. Hosts that invoke these targets
+interactively therefore need passwordless sudo for podman, for example:
+
+```
+# /etc/sudoers.d/<user>-podman
+<user> ALL=(ALL) NOPASSWD: /usr/bin/podman
+```
+
+The container boots systemd as PID 1; the suite is executed via
+`podman exec` with `CQ_REQUIRE_SYSTEMD=1`, so skipped systemd tests fail
+the run instead of silently passing. The binary for the container is
+cross-compiled with `make build-linux` (part of the integration targets).
+
+### Known rootless-variant limitations (nested containers)
+
+The root variant is fully green in a fresh container (~6 min). The rootless
+variant currently does **not** fully pass and the remaining failures are
+environmental, not comquad bugs:
+
+1. **Nested rootless namespace mapping** — rootless podman inside a
+   rootless-outer container cannot create user namespaces with multiple uid
+   mappings (`newuidmap: write to uid_map failed: Operation not permitted`).
+   This is why the integration containers are run rootful (`sudo -n podman`).
+2. **~30 s delay in the generated unit start path (rootless, nested)** —
+   with a rootful-outer container, testuser's podman works and is fast
+   (`podman run --rm alpine true` ≈ 0.5 s), but the comquad-generated
+   container unit takes ~30 s to reach active state. The unit *is* started
+   and runs (confirmed via journalctl — nginx active the whole time); it
+   misses the helper's 30 s `AssertUnitActive` window, so ~12 tests fail
+   with "did not reach state active within 30s". The delay is somewhere in
+   the unit path beyond a bare `podman run` — most likely the
+   `Network=`/published-port setup (pasta/netavark + aardvark-dns in
+   nested rootless mode); the root variant with the same compose file is
+   fast, so it is rootless-specific, not a general unit bug.
+
+If the rootless suite is needed, either raise the helper's 30 s poll
+deadline for rootless mode, or run the rootless variant on a host that
+supports rootless podman natively instead of inside a nested container.
+Bisecting the ~30 s unit-start delay (network/port setup vs unit
+dependencies) is a possible follow-up.

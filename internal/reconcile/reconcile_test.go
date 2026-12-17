@@ -387,7 +387,11 @@ func writeDisk(t *testing.T, target string, units ...c2q.QuadletUnit) {
 	t.Helper()
 	for _, u := range units {
 		filename := u.Name + "." + string(u.Type)
-		if err := writeFileAtomic(filepath.Join(target, filename), serialization.Marshal(u)); err != nil {
+		content, mErr := serialization.Marshal(u)
+		if mErr != nil {
+			t.Fatal(mErr)
+		}
+		if err := writeFileAtomic(filepath.Join(target, filename), content); err != nil {
 			t.Fatal(err)
 		}
 	}

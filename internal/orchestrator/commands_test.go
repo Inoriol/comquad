@@ -591,6 +591,29 @@ func TestEdit_NoReloadFlagSkipsSystemd(t *testing.T) {
 	}
 }
 
+// A missing EDITOR on a non-interactive stdin must fail fast instead of
+// launching an interactive editor (vi blocks forever waiting on a pipe).
+func TestEdit_NoEditorNonInteractiveFails(t *testing.T) {
+	dir := t.TempDir()
+	containerFile := filepath.Join(dir, "cq-myapp-web.container")
+	writeFile(t, containerFile, "[Container]\nImage=nginx\n")
+
+	state := newMockStateStore(map[string]deploy.ProjectState{
+		"myapp": makeProjectState("myapp", dir, []string{containerFile}),
+	})
+	o := newTestOrchestrator("myapp", dir, state, newMockSystemdClient())
+
+	t.Setenv("EDITOR", "")
+
+	err := o.Edit("", false)
+	if err == nil {
+		t.Fatal("expected error when EDITOR is unset on non-interactive stdin")
+	}
+	if !strings.Contains(err.Error(), "EDITOR") {
+		t.Errorf("expected error to mention EDITOR, got %v", err)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // verifyUnitsStopped / verifyUnitsStoppedByNames
 // ---------------------------------------------------------------------------

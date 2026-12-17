@@ -6,3 +6,10 @@ func resolveComposeProjectName() string {
 	}
 	return projectName
 }
+
+func resolveProfiles() []string {
+	if len(composeProfiles) > 0 {
+		return composeProfiles
+	}
+	return profiles
+}

@@ -1,14 +1,17 @@
 package mapper
 
 import (
-	"github.com/compose-spec/compose-go/v2/types"
+	"strings"
+
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func Timers(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
 
-	for name, job := range jobs {
+	for _, name := range sortedKeys(jobs) {
+		job := jobs[name]
 		if job.Triggers == nil || len(job.Triggers.Schedule) == 0 {
 			continue
 		}
@@ -36,10 +39,26 @@ func Timers(jobs types.Jobs, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 				continue
 			}
 
-			if schedule.Timezone != "" {
-				timerDirs = append(timerDirs, c2qtypes.Directive{Key: "OnCalendar", Values: []string{schedule.Timezone + " " + calendar}})
-			} else {
-				timerDirs = append(timerDirs, c2qtypes.Directive{Key: "OnCalendar", Values: []string{calendar}})
+			// @reboot maps to OnBootSec instead of OnCalendar (MAP-30).
+			if strings.EqualFold(strings.TrimSpace(schedule.Cron), "@reboot") {
+				timerDirs = append(timerDirs, c2qtypes.Directive{Key: "OnBootSec", Values: []string{"5s"}})
+				continue
+			}
+
+			// CronToSystemdCalendar may return two newline-separated
+			// expressions when cron's dom/dow OR semantics cannot be
+			// expressed in one AND-ed calendar expression (MAP-30).
+			for _, expr := range strings.Split(calendar, "\n") {
+				expr = strings.TrimSpace(expr)
+				if expr == "" {
+					continue
+				}
+				// D11: the timezone is the LAST component of OnCalendar.
+				if schedule.Timezone != "" {
+					timerDirs = append(timerDirs, c2qtypes.Directive{Key: "OnCalendar", Values: []string{expr + " " + schedule.Timezone}})
+				} else {
+					timerDirs = append(timerDirs, c2qtypes.Directive{Key: "OnCalendar", Values: []string{expr}})
+				}
 			}
 		}
 

@@ -13,12 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:
-          node-version: '18'
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: cockpit-comquad/package-lock.json
 
@@ -26,7 +24,7 @@ jobs:
         run: |
           cd cockpit-comquad
           npm ci
-          npm run build
+          NODE_ENV=production npm run build
 
       - name: Create tarball
         run: |
@@ -36,9 +34,8 @@ jobs:
           cp cockpit-comquad/src/manifest.json cockpit-comquad-${VERSION}/
           cp cockpit-comquad/Makefile cockpit-comquad-${VERSION}/
           cp cockpit-comquad/README.md cockpit-comquad-${VERSION}/
-          cp LICENSE cockpit-comquad-${VERSION}/
+          cp cockpit-comquad/LICENSE cockpit-comquad-${VERSION}/
           tar -czf cockpit-comquad-${VERSION}.tar.gz cockpit-comquad-${VERSION}
-          echo "TARBALL=cockpit-comquad-${VERSION}.tar.gz" >> $GITHUB_ENV
 
       - uses: actions/upload-artifact@v5
         with:
@@ -66,7 +63,8 @@ jobs:
       - name: Extract cockpit plugin for nFPM packaging
         run: |
           mkdir -p cockpit-dist
-          tar -xzf extra-dist/cockpit-comquad-*.tar.gz --wildcards --strip-components=1 -C cockpit-dist cockpit-comquad-*/dist
+          tar -xzf extra-dist/cockpit-comquad-*.tar.gz --wildcards --strip-components=2 -C cockpit-dist 'cockpit-comquad-*/dist/*'
+          test -f cockpit-dist/manifest.json
 
       - uses: goreleaser/goreleaser-action@v7
         with:
@@ -76,3 +74,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      # CKP-3/BLD-5: fail the release if the plugin files land in the wrong
+      # directory (manifest.json must be directly under /usr/share/cockpit/comquad).
+      - name: Verify package contents
+        run: |
+          set -e
+          rpm_file=$(ls dist/cockpit-comquad-*.rpm | head -1)
+          deb_file=$(ls dist/cockpit-comquad_*.deb | head -1)
+          rpm -qlp "$rpm_file" | grep -qx "/usr/share/cockpit/comquad/manifest.json" || {
+            echo "manifest.json missing from RPM at /usr/share/cockpit/comquad/"; rpm -qlp "$rpm_file"; exit 1; }
+          dpkg-deb -c "$deb_file" | grep -q "usr/share/cockpit/comquad/manifest.json" || {
+            echo "manifest.json missing from DEB at /usr/share/cockpit/comquad/"; dpkg-deb -c "$deb_file"; exit 1; }

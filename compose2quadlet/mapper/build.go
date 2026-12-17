@@ -12,7 +12,8 @@ import (
 
 func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
-	for name, svc := range services {
+	for _, name := range sortedKeys(services) {
+		svc := services[name]
 		if svc.Build == nil {
 			continue
 		}
@@ -27,7 +28,9 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 			})
 			continue
 		}
-		build := svc.Build
+		// Copy the build config: patching the Dockerfile path must not
+		// mutate the caller's project (MAP-32, C2Q-2).
+		build := *svc.Build
 		var dirs []c2qtypes.Directive
 
 		if build.Context != "" {
@@ -43,7 +46,14 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 				dockerfilePath = filepath.Join(cfg.WorkingDirectory, dockerfilePath)
 			}
 			content, err := os.ReadFile(dockerfilePath)
-			if err == nil {
+			if err != nil {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningDegraded,
+					Service: name,
+					Field:   "build.dockerfile",
+					Message: fmt.Sprintf("failed to read Dockerfile for normalization: %v", err),
+				})
+			} else {
 				patched, err := PatchDockerfileFROM(bytes.NewReader(content), cfg.SkipImageNormalization)
 				if err == nil {
 					patchedPath := filepath.Join(cfg.BuildCacheDir, name+".Dockerfile")
@@ -81,7 +91,16 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 		if build.Dockerfile != "" {
 			dirs = append(dirs, c2qtypes.Directive{Key: "File", Values: []string{build.Dockerfile}})
 		} else if build.DockerfileInline != "" {
-			dirs = append(dirs, c2qtypes.Directive{Key: "File", Values: []string{build.DockerfileInline}})
+			// MAP-12: dockerfile_inline is unsupported; writing the inline
+			// content as File=<contents> produces an invalid unit.
+			if cfg != nil {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: name,
+					Field:   "build.dockerfile_inline",
+					Message: "dockerfile_inline is not supported; use a Dockerfile file",
+				})
+			}
 		}
 		if build.Target != "" {
 			dirs = append(dirs, c2qtypes.Directive{Key: "Target", Values: []string{build.Target}})
@@ -99,15 +118,23 @@ func Builds(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 			dirs = append(dirs, c2qtypes.Directive{Key: "ImageTag", Values: []string{tag}})
 		}
 		if len(build.Tags) == 0 {
-			tag := name + ":latest"
-			if cfg.ProjectName != "" {
-				tag = cfg.ProjectName + "_" + name + ":latest"
+			// MAP-22: an explicit service image: names the built image.
+			var tag string
+			if svc.Image != "" {
+				tag = normalizeImageForBuild(svc.Image, cfg)
+			} else {
+				tag = name + ":latest"
+				if cfg.ProjectName != "" {
+					tag = cfg.ProjectName + "_" + name + ":latest"
+				}
 			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "ImageTag", Values: []string{tag}})
 		}
 		for _, secret := range build.Secrets {
 			if secret.Source != "" {
-				dirs = append(dirs, c2qtypes.Directive{Key: "Secret", Values: []string{secret.Source}})
+				// MAP-26: .build Secret= uses podman build's
+				// --secret id=<name>,src=<source> syntax.
+				dirs = append(dirs, c2qtypes.Directive{Key: "Secret", Values: []string{"id=" + secret.Source + ",src=" + secret.Source}})
 			}
 		}
 		if len(build.Args) > 0 {

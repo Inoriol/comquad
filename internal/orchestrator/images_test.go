@@ -438,3 +438,55 @@ func TestPrintDryRun_ShowsBuildUnits(t *testing.T) {
 		t.Errorf("expected image tag in output, got:\n%s", out)
 	}
 }
+
+// CLI-10: build --pull maps the strategy onto .build units' Pull= directive.
+func TestSetPolicyOnBuildUnits(t *testing.T) {
+	mkBuild := func() c2q.QuadletUnit {
+		return c2q.QuadletUnit{Type: c2q.UnitBuild, Name: "cq-myapp-web",
+			Sections: []c2q.Section{{Name: c2q.SectionBuild, Directives: []c2q.Directive{
+				{Key: "ImageTag", Values: []string{"myapp-web:latest"}},
+			}}}}
+	}
+
+	tests := []struct {
+		strategy PullStrategy
+		want     string
+	}{
+		{PullAlways, "always"},
+		{PullMissing, "true"},
+		{PullNever, "never"},
+	}
+	for _, tt := range tests {
+		units := []c2q.QuadletUnit{mkBuild(), {Type: c2q.UnitImage, Name: "x",
+			Sections: []c2q.Section{{Name: c2q.SectionImage, Directives: nil}}}}
+		setPolicyOnBuildUnits(units, tt.strategy)
+		var got string
+		for _, s := range units[0].Sections {
+			if s.Name != c2q.SectionBuild {
+				continue
+			}
+			for _, d := range s.Directives {
+				if d.Key == "Pull" {
+					got = d.Values[0]
+				}
+			}
+		}
+		if got != tt.want {
+			t.Errorf("strategy %s: Pull = %q, want %q", tt.strategy, got, tt.want)
+		}
+	}
+
+	// Existing Pull= (e.g. x-build extension) must not be overridden.
+	units := []c2q.QuadletUnit{{Type: c2q.UnitBuild, Name: "cq-myapp-web",
+		Sections: []c2q.Section{{Name: c2q.SectionBuild, Directives: []c2q.Directive{
+			{Key: "Pull", Values: []string{"never"}},
+		}}}}}
+	setPolicyOnBuildUnits(units, PullAlways)
+	for _, s := range units[0].Sections {
+		for _, d := range s.Directives {
+			if d.Key == "Pull" && d.Values[0] != "never" {
+				t.Errorf("existing Pull= overridden: %v", d.Values)
+			}
+		}
+	}
+}

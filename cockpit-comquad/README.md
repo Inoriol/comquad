@@ -51,7 +51,7 @@ cockpit-comquad provides a web-based interface for managing Docker Compose proje
 - **Stack Deployment**: Browse directories and deploy new compose.yaml projects
 - **Deploy Preview**: Preview changes before deploying with expandable file diffs
 - **Update Diff**: See what will change before applying updates
-- **Lifecycle Management**: Start, stop, restart, and remove stacks with confirmation dialogs
+- **Lifecycle Management**: Stop, remove, and update (redeploy) stacks with confirmation dialogs
 - **Resource Viewer**: Click resource names to view generated quadlet file content
 - **Clickable Ports**: Port mappings are clickable links with per-port http/https toggle
 - **Resource Overview**: View networks, volumes, and images managed by each project
@@ -60,7 +60,7 @@ cockpit-comquad provides a web-based interface for managing Docker Compose proje
 
 - Cockpit installed and running
 - comquad CLI installed
-- Node.js 18+ and npm for development
+- Node.js 20+ and npm for development
 
 ## Development
 
@@ -68,7 +68,7 @@ cockpit-comquad provides a web-based interface for managing Docker Compose proje
 
 ```bash
 cd cockpit-comquad
-npm install
+npm ci
 ```
 
 ### Build
@@ -109,9 +109,10 @@ Run the test suite:
 npm test
 ```
 
-This runs 60 tests across 7 test files covering:
-- Client API functions
+This runs 124 tests across 10 test files covering:
+- Client API functions, argument construction and error handling
 - All React components (App, ProjectsList, ProjectDetail, StackDeploy, DirectoryPicker, ErrorBoundary)
+- Translation infrastructure (i18n helpers, PO compiler, template completeness)
 - Error handling and edge cases
 
 Tests use mocked cockpit API for isolated testing without requiring a real cockpit environment.
@@ -162,11 +163,12 @@ The plugin includes translations for 20 core cockpit languages:
 
 ### Adding New Translations
 
-1. Copy the translation template:
+1. Initialize the `.po` file from the template (this creates the required
+   `Plural-Forms` header, which a plain `cp` would not):
    ```bash
-   cp po/comquad.pot po/<lang>.po
+   msginit -i po/comquad.pot -o po/<lang>.po -l <lang> --no-translator
    ```
-   (e.g., `cp po/comquad.pot po/es.po` for Spanish)
+   (e.g. `-l es` for Spanish)
 
 2. Edit the `.po` file and translate the `msgstr` values
 
@@ -177,7 +179,7 @@ The plugin includes translations for 20 core cockpit languages:
 
 4. Build the translations:
    ```bash
-   make po-build
+   npm run build
    ```
 
 This compiles `.po` files to JavaScript in `dist/po.<lang>.js`. The plugin automatically loads the appropriate translation file based on the browser's language.
@@ -234,11 +236,14 @@ The plugin relies on comquad's `--json` output mode for all commands:
 - `comquad ps --json` - List containers for a project
 - `comquad view --json` - View project details
 - `comquad view --json <resource>` - View individual resource unit file
-- `comquad start/stop/restart --json` - Lifecycle management
-- `comquad up --json --no-diff` - Deploy a stack
+- `comquad stop --json` - Stop a project
+- `comquad up --json --no-diff` - Deploy a stack (or redeploy/update one)
 - `comquad up --json --dry-run` - Preview changes before deploying
 - `comquad down --json -y` - Remove a stack
-- `comquad logs --json` - View logs (batch mode)
+- `comquad run --json <job>` - Run a job manually
+
+Project-scoped commands are invoked with `-n <project>` so the CLI resolves
+the right project even when it was deployed with a custom name.
 
 ## Design Decisions
 
@@ -246,7 +251,8 @@ The plugin relies on comquad's `--json` output mode for all commands:
 - **Manual refresh**: The UI does not auto-refresh. Users click the refresh button to update the view.
 - **Stateless**: The UI always reads fresh state from the comquad CLI.
 - **Directory browser**: The deploy interface uses a directory browser (not file picker) since compose projects are directory-based.
+- **Independent versioning**: The plugin's `package.json` version (0.1.x) is independent of the comquad CLI version; the plugin ships in the same RPM/DEB releases as the CLI.
 
 ## License
 
-MIT
+LGPL-2.1-or-later

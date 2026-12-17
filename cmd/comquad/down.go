@@ -7,8 +7,11 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
+	"github.com/Inoriol/comquad/internal/logger"
 	"github.com/Inoriol/comquad/internal/orchestrator"
+	"github.com/Inoriol/comquad/internal/output"
 )
 
 var downRemoveVolumes bool
@@ -27,11 +30,14 @@ var downCmd = &cobra.Command{
 			return err
 		}
 
-		if !downYes && !dryRun && isStdinTerminal() {
-			if downRemoveVolumes {
-				fmt.Printf("WARNING: This will permanently delete all named volumes for project %q.\n", o.ProjectName())
+		if !downYes && !dryRun && !output.IsJSONMode() && !logger.IsQuiet() {
+			if !isStdinTerminal() {
+				return fmt.Errorf("removing project %q requires confirmation; re-run with -y/--yes when stdin is not a terminal", o.ProjectName())
 			}
-			fmt.Printf("Are you sure you want to remove project %q? [y/N]: ", o.ProjectName())
+			if downRemoveVolumes {
+				fmt.Fprintf(os.Stderr, "WARNING: This will permanently delete all named volumes for project %q.\n", o.ProjectName())
+			}
+			fmt.Fprintf(os.Stderr, "Are you sure you want to remove project %q? [y/N]: ", o.ProjectName())
 			reader := bufio.NewReader(os.Stdin)
 			response, err := reader.ReadString('\n')
 			if err != nil {
@@ -55,7 +61,12 @@ func isStdinTerminal() bool {
 	if err != nil {
 		return false
 	}
-	return (fi.Mode() & os.ModeCharDevice) != 0
+	if fi.Mode()&os.ModeCharDevice == 0 {
+		return false
+	}
+	// ModeCharDevice is also true for /dev/null; a real TTY is a terminal
+	// per term.IsTerminal (CLI-17).
+	return term.IsTerminal(int(os.Stdin.Fd()))
 }
 
 func init() {

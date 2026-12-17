@@ -14,11 +14,19 @@ type ContainerInfo struct {
 	ExposedPorts []string   `json:"exposed_ports,omitempty"`
 	Networks     []string   `json:"networks,omitempty"`
 	Mounts       []string   `json:"mounts,omitempty"`
-	CreatedAt    time.Time  `json:"created_at"`
-	ExitedAt     time.Time  `json:"exited_at,omitempty"`
-	ExitCode     int        `json:"exit_code,omitempty"`
+	CreatedAt    *time.Time `json:"created_at,omitempty"`
+	ExitedAt     *time.Time `json:"exited_at,omitempty"`
+	ExitCode     *int       `json:"exit_code,omitempty"`
 	DBusActive   string     `json:"dbus_active,omitempty"`
 	DBusSub      string     `json:"dbus_sub,omitempty"`
+}
+
+// ExitTime returns the exit time as a value, zero when unknown.
+func (c *ContainerInfo) ExitTime() time.Time {
+	if c.ExitedAt == nil {
+		return time.Time{}
+	}
+	return *c.ExitedAt
 }
 
 // PortInfo holds published port mapping for a container.

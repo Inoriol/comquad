@@ -16,7 +16,7 @@ func TestPs_OutputFormat(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -65,7 +65,7 @@ func TestPs_AllIncludesExitedContainers(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.SimpleCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -79,9 +79,9 @@ func TestPs_AllIncludesExitedContainers(t *testing.T) {
 
 	// ps without -a should not show the stopped container
 	result := helpers.Comquad(t, dir, "ps", "--name", project)
-	if strings.Contains(result.Stdout, fmt.Sprintf("%s-web", project)) {
-		// Without -a, exited containers generally don't appear.
-		// podman ps without -a excludes exited containers.
+	containerName := fmt.Sprintf("%s-web", project)
+	if strings.Contains(result.Stdout, containerName) {
+		t.Errorf("ps without -a should not show exited container %q:\n%s", containerName, result.Stdout)
 	}
 
 	// ps -a should show the exited container

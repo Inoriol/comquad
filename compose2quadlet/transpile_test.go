@@ -425,3 +425,78 @@ func TestTranspile_SkipImageNormalization(t *testing.T) {
 		t.Fatal("expected unnormalized image name nginx:latest")
 	}
 }
+
+func TestTranspile_Profiles_NoProfile(t *testing.T) {
+	project := loadProjectWithProfiles(t, "testdata/profiles.yaml", nil)
+	units, err := c2q.Transpile(project,
+		c2q.WithProjectName("test"),
+		c2q.WithoutPrefix(),
+		c2q.WithoutDefaultNetwork(),
+		c2q.WithoutSELinux(),
+		c2q.WithoutNetworkAliases(),
+		c2q.WithoutInstallSection(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := findUnit(units, "test-web", c2q.UnitContainer); !ok {
+		t.Fatal("expected test-web.container (no profile, always enabled)")
+	}
+	if _, ok := findUnit(units, "test-debug", c2q.UnitContainer); ok {
+		t.Fatal("expected test-debug.container to be excluded (profile 'debug' not active)")
+	}
+	if _, ok := findUnit(units, "test-test", c2q.UnitContainer); ok {
+		t.Fatal("expected test-test.container to be excluded (profile 'test' not active)")
+	}
+}
+
+func TestTranspile_Profiles_SingleProfile(t *testing.T) {
+	project := loadProjectWithProfiles(t, "testdata/profiles.yaml", []string{"debug"})
+	units, err := c2q.Transpile(project,
+		c2q.WithProjectName("test"),
+		c2q.WithoutPrefix(),
+		c2q.WithoutDefaultNetwork(),
+		c2q.WithoutSELinux(),
+		c2q.WithoutNetworkAliases(),
+		c2q.WithoutInstallSection(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := findUnit(units, "test-web", c2q.UnitContainer); !ok {
+		t.Fatal("expected test-web.container (no profile, always enabled)")
+	}
+	if _, ok := findUnit(units, "test-debug", c2q.UnitContainer); !ok {
+		t.Fatal("expected test-debug.container (profile 'debug' is active)")
+	}
+	if _, ok := findUnit(units, "test-test", c2q.UnitContainer); ok {
+		t.Fatal("expected test-test.container to be excluded (profile 'test' not active)")
+	}
+}
+
+func TestTranspile_Profiles_MultipleProfiles(t *testing.T) {
+	project := loadProjectWithProfiles(t, "testdata/profiles.yaml", []string{"debug", "test"})
+	units, err := c2q.Transpile(project,
+		c2q.WithProjectName("test"),
+		c2q.WithoutPrefix(),
+		c2q.WithoutDefaultNetwork(),
+		c2q.WithoutSELinux(),
+		c2q.WithoutNetworkAliases(),
+		c2q.WithoutInstallSection(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := findUnit(units, "test-web", c2q.UnitContainer); !ok {
+		t.Fatal("expected test-web.container (no profile, always enabled)")
+	}
+	if _, ok := findUnit(units, "test-debug", c2q.UnitContainer); !ok {
+		t.Fatal("expected test-debug.container (profile 'debug' is active)")
+	}
+	if _, ok := findUnit(units, "test-test", c2q.UnitContainer); !ok {
+		t.Fatal("expected test-test.container (profile 'test' is active)")
+	}
+}

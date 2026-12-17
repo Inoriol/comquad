@@ -2,12 +2,11 @@ package pseudo
 
 import (
 	"fmt"
-	"strings"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
 
-func convertBuild(unit c2qtypes.QuadletUnit) c2qtypes.QuadletUnit {
+func convertBuild(unit c2qtypes.QuadletUnit, rec *warningRecorder, cfg *config) c2qtypes.QuadletUnit {
 	var buildSection *c2qtypes.Section
 	for i := range unit.Sections {
 		if unit.Sections[i].Name == c2qtypes.SectionBuild {
@@ -16,9 +15,10 @@ func convertBuild(unit c2qtypes.QuadletUnit) c2qtypes.QuadletUnit {
 		}
 	}
 
-	var workDir, dockerfile, imageTag string
-	var buildArgs []string
-	var noCache bool
+	var workDir, dockerfile string
+	var imageTags []string
+	var execFlags []string
+	var contextPath string
 
 	if buildSection != nil {
 		for _, d := range buildSection.Directives {
@@ -32,45 +32,59 @@ func convertBuild(unit c2qtypes.QuadletUnit) c2qtypes.QuadletUnit {
 					dockerfile = d.Values[0]
 				}
 			case "ImageTag":
-				if len(d.Values) > 0 {
-					if imageTag == "" {
-						imageTag = d.Values[0]
-					}
-				}
+				imageTags = append(imageTags, d.Values...)
 			case "BuildArg":
 				for _, v := range d.Values {
-					buildArgs = append(buildArgs, "--build-arg", v)
+					execFlags = append(execFlags, "--build-arg", v)
+				}
+			case "Target":
+				if len(d.Values) > 0 {
+					execFlags = append(execFlags, "--target="+d.Values[0])
+				}
+			case "Label":
+				for _, v := range d.Values {
+					execFlags = append(execFlags, "--label="+v)
+				}
+			case "Secret":
+				for _, v := range d.Values {
+					execFlags = append(execFlags, "--secret="+v)
+				}
+			case "Pull":
+				for _, v := range d.Values {
+					execFlags = append(execFlags, "--pull="+v)
 				}
 			case "PodmanArgs":
-				for _, v := range d.Values {
-					if strings.Contains(v, "--no-cache") {
-						noCache = true
-					}
-				}
+				execFlags = append(execFlags, d.Values...)
+			case "Network":
+				// C2Q-11: podman build --network only takes a network mode,
+				// not a quadlet .network reference, so it cannot be mapped
+				// faithfully here.
+				rec.warn(unit, "Network", fmt.Sprintf("pseudo-build cannot map [Build] Network= for unit %s; the directive is ignored (run steps use the default network)", unit.Name))
+			default:
+				rec.warn(unit, d.Key, fmt.Sprintf("pseudo-build ignores unknown [Build] directive %s= for unit %s", d.Key, unit.Name))
 			}
 		}
 	}
 
+	// C2Q-11: build the actual context path instead of the hard-coded ".".
+	contextPath = "."
+	if workDir != "" {
+		contextPath = workDir
+	}
+
 	var execArgs []string
-	execArgs = append(execArgs, "/usr/bin/podman", "build")
+	execArgs = append(execArgs, cfg.podmanPath, "build")
 
 	if dockerfile != "" {
 		execArgs = append(execArgs, "-f", dockerfile)
 	}
 
-	if imageTag != "" {
-		execArgs = append(execArgs, "-t", imageTag)
+	for _, tag := range imageTags {
+		execArgs = append(execArgs, "-t", tag)
 	}
 
-	if noCache {
-		execArgs = append(execArgs, "--no-cache")
-	}
-
-	for _, arg := range buildArgs {
-		execArgs = append(execArgs, arg)
-	}
-
-	execArgs = append(execArgs, ".")
+	execArgs = append(execArgs, execFlags...)
+	execArgs = append(execArgs, contextPath)
 
 	serviceDirs := []c2qtypes.Directive{
 		{Key: "Type", Values: []string{"oneshot"}},
@@ -86,12 +100,19 @@ func convertBuild(unit c2qtypes.QuadletUnit) c2qtypes.QuadletUnit {
 
 	serviceDirs = append(serviceDirs, c2qtypes.Directive{
 		Key:    "ExecStart",
-		Values: []string{strings.Join(execArgs, " ")},
+		Values: []string{systemdQuoteArgs(execArgs)},
 	})
 
 	unitDirs := []c2qtypes.Directive{
 		{Key: "Description", Values: []string{fmt.Sprintf("comquad image build: %s", unit.Name)}},
 	}
+
+	// C2Q-12: the build runs at boot via default.target, so it needs
+	// network-online ordering.
+	unitDirs = append(unitDirs,
+		c2qtypes.Directive{Key: "Wants", Values: []string{"network-online.target"}},
+		c2qtypes.Directive{Key: "After", Values: []string{"network-online.target"}},
+	)
 
 	installDirs := []c2qtypes.Directive{
 		{Key: "WantedBy", Values: []string{"default.target"}},

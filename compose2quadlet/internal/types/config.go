@@ -7,29 +7,30 @@ import (
 )
 
 type Config struct {
-	SelinuxContext      bool
-	FilePrefix          string
-	DefaultNetwork      bool
-	PortOffset          int
-	ProjectName         string
-	Labels              map[string]string
-	AutoUpdate          bool
-	InstallSection      bool
-	NetworkAliases      bool
-	ServiceName         bool
-	PodmanVersion       Version
-	Warnings            []Warning
-	ImageRetry          int
-	ImageRetryDelay     int
-	WorkingDirectory    string
-	SecretsDir          string
-	RuntimeSecretsDir   string
-	DryRun              bool
+	SelinuxContext         bool
+	FilePrefix             string
+	DefaultNetwork         bool
+	PortOffset             int
+	ProjectName            string
+	Labels                 map[string]string
+	AutoUpdate             bool
+	InstallSection         bool
+	NetworkAliases         bool
+	ServiceName            bool
+	PodmanVersion          Version
+	Warnings               []Warning
+	ImageRetry             int
+	ImageRetryDelay        int
+	WorkingDirectory       string
+	SecretsDir             string
+	RuntimeSecretsDir      string
+	DryRun                 bool
 	BuildCacheDir          string
 	NormalizeDockerfile    bool
 	SkipImageNormalization bool
 	SystemdSpecifiers      bool
 	SharedVolumes          map[string]bool
+	ContainerNames         map[string]string
 	Info                   func(string)
 	PatchedDockerfiles     map[string]string
 	ExternalNetworks       map[string]string
@@ -37,6 +38,7 @@ type Config struct {
 	PseudoQuadlet          bool
 	AutoNS                 *AutoNSConfig
 	JobNames               map[string]bool
+	Profiles               []string
 }
 
 type AutoNSConfig struct {
@@ -182,6 +184,10 @@ func WithAutoNS(baseUID int, anchor string) Option {
 			AnchorService: anchor,
 		}
 	}
+}
+
+func WithProfiles(profiles []string) Option {
+	return func(c *Config) { c.Profiles = profiles }
 }
 
 func (c *Config) Warn(w Warning) {

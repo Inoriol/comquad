@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestExtractContainerExtensions(t *testing.T) {
@@ -330,9 +330,9 @@ func TestExtractExtensions_NumericValues(t *testing.T) {
 
 func TestExtractSystemdExtensions_PartialService(t *testing.T) {
 	tests := []struct {
-		name         string
-		extensions   types.Extensions
-		wantSvcCount int
+		name          string
+		extensions    types.Extensions
+		wantSvcCount  int
 		wantUnitCount int
 	}{
 		{
@@ -443,8 +443,8 @@ func TestExtractExtensions_InvalidSectionFormat(t *testing.T) {
 
 func TestContainerExtensions_OverrideBehavior(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:            "web",
-		ContainerSpec:   types.ContainerSpec{PidsLimit: 100},
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{PidsLimit: 100},
 		Extensions: types.Extensions{
 			"x-container": map[string]interface{}{
 				"PidsLimit": 200,
@@ -472,8 +472,8 @@ func TestContainerExtensions_OverrideBehavior(t *testing.T) {
 
 func TestServiceExtensions_OverrideBehavior(t *testing.T) {
 	svc := types.ServiceConfig{
-		Name:            "web",
-		ContainerSpec:   types.ContainerSpec{MemLimit: 536870912},
+		Name:          "web",
+		ContainerSpec: types.ContainerSpec{MemLimit: 536870912},
 		Extensions: types.Extensions{
 			"x-systemd": map[string]interface{}{
 				"Service": map[string]interface{}{
@@ -498,5 +498,90 @@ func TestServiceExtensions_OverrideBehavior(t *testing.T) {
 	}
 	if memoryMaxValues[0] != "1G" {
 		t.Fatalf("expected MemoryMax=1G (from x-extension), got %s", memoryMaxValues[0])
+	}
+}
+
+// MAP-29: extension values convert with an explicit type switch; nil,
+// nested maps and newline values are rejected with a warning, never
+// rendered as "<nil>" or "%v".
+func TestFormatExtensionValue(t *testing.T) {
+	if got, ok := formatExtensionValue(nil); ok {
+		t.Errorf("nil should be rejected, got %v", got)
+	}
+	if got, ok := formatExtensionValue(map[string]interface{}{"a": "b"}); ok {
+		t.Errorf("nested map should be rejected, got %v", got)
+	}
+	if got, ok := formatExtensionValue("multi\nline"); ok {
+		t.Errorf("newline value should be rejected, got %v", got)
+	}
+	if got, ok := formatExtensionValue(uint(42)); !ok || got[0] != "42" {
+		t.Errorf("uint = %v (ok=%v), want 42", got, ok)
+	}
+	if got, ok := formatExtensionValue(3.5); !ok || got[0] != "3.5" {
+		t.Errorf("float = %v (ok=%v), want 3.5", got, ok)
+	}
+	if got, ok := formatExtensionValue(true); !ok || got[0] != "true" {
+		t.Errorf("bool = %v (ok=%v), want true", got, ok)
+	}
+	if got, ok := formatExtensionValue([]interface{}{"a", "b"}); !ok || len(got) != 2 {
+		t.Errorf("list = %v (ok=%v), want 2 items", got, ok)
+	}
+}
+
+// MAP-1: repeated base keys must survive an x-extension override; only the
+// overridden key is replaced.
+func TestMergeDirectives_PreservesRepeatedKeys(t *testing.T) {
+	base := []c2qtypes.Directive{
+		{Key: "Label", Values: []string{"a=1"}},
+		{Key: "Label", Values: []string{"b=2"}},
+		{Key: "Label", Values: []string{"c=3"}},
+		{Key: "Environment", Values: []string{"A=1"}},
+		{Key: "Environment", Values: []string{"B=2"}},
+		{Key: "PublishPort", Values: []string{"8080:80"}},
+		{Key: "PublishPort", Values: []string{"8443:443"}},
+		{Key: "PublishPort", Values: []string{"9090:90"}},
+		{Key: "PublishPort", Values: []string{"9091:91"}},
+		{Key: "Timezone", Values: []string{"UTC"}},
+	}
+	override := []c2qtypes.Directive{
+		{Key: "Timezone", Values: []string{"Europe/Berlin"}},
+		{Key: "Notify", Values: []string{"healthy"}},
+	}
+
+	out := MergeDirectives(base, override)
+
+	count := func(key string) int {
+		n := 0
+		for _, d := range out {
+			if d.Key == key {
+				n++
+			}
+		}
+		return n
+	}
+	if got := count("Label"); got != 3 {
+		t.Errorf("Label count = %d, want 3", got)
+	}
+	if got := count("Environment"); got != 2 {
+		t.Errorf("Environment count = %d, want 2", got)
+	}
+	if got := count("PublishPort"); got != 4 {
+		t.Errorf("PublishPort count = %d, want 4", got)
+	}
+	// Overridden key replaced once with the override value.
+	found := false
+	for _, d := range out {
+		if d.Key == "Timezone" {
+			if d.Values[0] != "Europe/Berlin" {
+				t.Errorf("Timezone not replaced: %v", d.Values)
+			}
+			found = true
+		}
+	}
+	if !found {
+		t.Error("Timezone directive missing")
+	}
+	if got := count("Notify"); got != 1 {
+		t.Errorf("override-only key missing: Notify count = %d", got)
 	}
 }

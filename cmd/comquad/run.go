@@ -1,13 +1,13 @@
 package main
 
 import (
-	"fmt"
-
-	"github.com/Inoriol/comquad/internal/logger"
-	"github.com/Inoriol/comquad/internal/orchestrator"
-	"github.com/Inoriol/comquad/internal/output"
 	"github.com/spf13/cobra"
+
+	"github.com/Inoriol/comquad/internal/orchestrator"
 )
+
+var runFollow bool
+var runDryRun bool
 
 var runCmd = &cobra.Command{
 	Use:   "run JOB",
@@ -27,10 +27,6 @@ Examples:
   comquad run cleanup --dry-run`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		projectName, _ := cmd.Flags().GetString("project-name")
-		follow, _ := cmd.Flags().GetBool("follow")
-		dryRun, _ := cmd.Flags().GetBool("dry-run")
-
 		orch, err := orchestrator.NewOrchestrator(projectName)
 		if err != nil {
 			return err
@@ -38,27 +34,16 @@ Examples:
 
 		runOpts := orchestrator.RunOptions{
 			JobName: args[0],
-			Follow:  follow,
-			DryRun:  dryRun,
+			Follow:  runFollow,
+			DryRun:  runDryRun,
 		}
 
-		if err := orch.Run(runOpts); err != nil {
-			if output.IsJSONMode() {
-				return output.PrintError("run_failed", err.Error())
-			}
-			return err
-		}
-
-		if !output.IsJSONMode() && !follow {
-			logger.Success(fmt.Sprintf("Job %s completed", args[0]))
-		}
-
-		return nil
+		return orch.Run(runOpts)
 	},
 }
 
 func init() {
-	runCmd.Flags().BoolP("follow", "f", false, "Follow job logs after starting")
-	runCmd.Flags().Bool("dry-run", false, "Preview without running the job")
-	rootCmd.AddCommand(runCmd)
+	runCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
+	runCmd.Flags().BoolVarP(&runFollow, "follow", "f", false, "Follow job logs after starting")
+	runCmd.Flags().BoolVar(&runDryRun, "dry-run", false, "Preview without running the job")
 }

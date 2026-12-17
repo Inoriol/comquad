@@ -5,14 +5,20 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func Images(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUnit {
 	var units []c2qtypes.QuadletUnit
-	for name, svc := range services {
+	for _, name := range sortedKeys(services) {
+		svc := services[name]
 		if svc.Image == "" {
+			continue
+		}
+		// MAP-22: services with a build: block get their image from the
+		// build, not from a registry pull.
+		if svc.Build != nil {
 			continue
 		}
 		var dirs []c2qtypes.Directive
@@ -94,9 +100,13 @@ func Images(services types.Services, cfg *c2qtypes.Config) []c2qtypes.QuadletUni
 	return units
 }
 
+// composePolicyToQuadlet maps compose pull_policy values to podman's
+// --pull/--policy vocabulary (MAP-21). Unsupported values (build, custom
+// intervals like daily/weekly/every_*) return "" so callers warn instead of
+// passing them through raw.
 func composePolicyToQuadlet(policy string) string {
 	switch policy {
-	case "always", "missing", "never":
+	case "always", "missing", "never", "newer":
 		return policy
 	case "if_not_present":
 		return "missing"

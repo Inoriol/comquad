@@ -4,3 +4,4 @@ src/ProjectDetail.tsx
 src/StackDeploy.tsx
 src/DirectoryPicker.tsx
 src/ErrorBoundary.tsx
+src/utils.ts

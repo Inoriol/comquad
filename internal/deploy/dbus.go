@@ -19,9 +19,16 @@ import (
 const (
 	unitStartTimeout   = 5 * time.Minute
 	unitStopTimeout    = 30 * time.Second
-	unitRestartTimeout = 30 * time.Second
+	unitRestartTimeout = 5 * time.Minute
 	waitForUnitTimeout = 15 * time.Second
 	waitForUnitPoll    = 500 * time.Millisecond
+)
+
+// Timeouts are package variables so tests can shorten or override them.
+var (
+	UnitStartTimeout   = unitStartTimeout
+	UnitStopTimeout    = unitStopTimeout
+	UnitRestartTimeout = unitRestartTimeout
 )
 
 // SystemdManager handles direct communication with the systemd D-Bus
@@ -55,7 +62,9 @@ func (s *SystemdManager) Close() error {
 }
 
 // ReloadDaemon triggers a systemd daemon-reload and waits for quadlet
-// generators to produce units for the given file paths.
+// generators to produce units for the given file paths. systemd's Manager
+// Reload call blocks until the generators have run, so the wait below is
+// effectively an existence poll for the generated units.
 func (s *SystemdManager) ReloadDaemon(filePaths ...string) error {
 	if err := s.conn.Reload(); err != nil {
 		return fmt.Errorf("failed to reload systemd daemon: %w", err)
@@ -67,10 +76,13 @@ func (s *SystemdManager) ReloadDaemon(filePaths ...string) error {
 
 	// Wait for quadlet-generated units to appear
 	for _, f := range filePaths {
-		if !strings.HasSuffix(f, ".container") && !strings.HasSuffix(f, ".image") && !strings.HasSuffix(f, ".build") {
+		base := filepath.Base(f)
+		if !strings.HasSuffix(base, ".container") && !strings.HasSuffix(base, ".image") &&
+			!strings.HasSuffix(base, ".build") && !strings.HasSuffix(base, ".network") &&
+			!strings.HasSuffix(base, ".volume") {
 			continue
 		}
-		unitName := fileToServiceName(filepath.Base(f))
+		unitName := fileToServiceName(base)
 		if err := s.WaitForUnit(unitName, waitForUnitTimeout); err != nil {
 			return fmt.Errorf("quadlet generator did not produce unit %s after reload: %w", unitName, err)
 		}
@@ -104,7 +116,7 @@ func (s *SystemdManager) WaitForUnit(unitName string, timeout time.Duration) err
 // StartUnit starts a specific systemd unit and waits for the job to complete.
 // Returns an error if the unit fails to start or the job does not complete with "done".
 func (s *SystemdManager) StartUnit(unitName string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), unitStartTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), UnitStartTimeout)
 	defer cancel()
 
 	ch := make(chan string, 1)
@@ -130,7 +142,7 @@ func (s *SystemdManager) StartUnit(unitName string) error {
 // StopUnit stops a specific systemd unit and waits for the job to complete.
 // Returns an error if the unit fails to stop or the job does not complete with "done".
 func (s *SystemdManager) StopUnit(unitName string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), unitStopTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), UnitStopTimeout)
 	defer cancel()
 
 	ch := make(chan string, 1)
@@ -154,8 +166,10 @@ func (s *SystemdManager) StopUnit(unitName string) error {
 
 // RestartUnit restarts a specific systemd unit and waits for the job to complete.
 // Unlike StartUnit, this always tears down and recreates the unit even if already active.
+// The timeout matches StartUnit: restarting a unit whose ExecStartPre pulls or
+// builds an image can take minutes (INT-8).
 func (s *SystemdManager) RestartUnit(unitName string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), unitRestartTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), UnitRestartTimeout)
 	defer cancel()
 
 	ch := make(chan string, 1)
@@ -227,8 +241,8 @@ func (s *SystemdManager) DisableUnit(unitName string) error {
 }
 
 // removePodmanResources lists and removes Podman resources of the given type
-// (network or volume) that match the cq-<projectName>- prefix pattern and
-// carry the com.comquad.managed label.
+// (network or volume) that carry the com.comquad.managed=true label and the
+// com.comquad.project=<projectName> label.
 func removePodmanResources(resourceType, projectName string) error {
 	var cmd *exec.Cmd
 	switch resourceType {
@@ -267,10 +281,17 @@ func removePodmanResources(resourceType, projectName string) error {
 	for _, name := range names {
 		logger.Action(fmt.Sprintf("Removing %s: %s", resourceType, name))
 		rmCmd := exec.Command("podman", resourceType, "rm", name)
-		if err := rmCmd.Run(); err != nil {
+		outBytes, err := rmCmd.CombinedOutput()
+		if err != nil {
 			rmErr := fmt.Errorf("failed to remove %s %s: %w", resourceType, name, err)
-			errs = append(errs, rmErr)
-			logger.Error(rmErr.Error())
+			// "In use" removals are reported as warnings, not errors: the
+			// resource stays until its consumer goes away (INT-15).
+			if strings.Contains(string(outBytes), "in use") {
+				logger.Warn(fmt.Sprintf("%s %s is in use and was not removed", resourceType, name))
+			} else {
+				errs = append(errs, rmErr)
+				logger.Error(rmErr.Error())
+			}
 		}
 	}
 
@@ -291,16 +312,20 @@ func RemoveVolumes(projectName string) error {
 
 // fileToServiceName derives the systemd unit name from a quadlet file path.
 func fileToServiceName(base string) string {
-	if strings.HasSuffix(base, ".container") {
+	switch {
+	case strings.HasSuffix(base, ".container"):
 		return strings.TrimSuffix(base, ".container") + ".service"
-	}
-	if strings.HasSuffix(base, ".image") {
+	case strings.HasSuffix(base, ".image"):
 		return strings.TrimSuffix(base, ".image") + "-image.service"
-	}
-	if strings.HasSuffix(base, ".build") {
+	case strings.HasSuffix(base, ".build"):
 		return strings.TrimSuffix(base, ".build") + "-build.service"
+	case strings.HasSuffix(base, ".network"):
+		return strings.TrimSuffix(base, ".network") + "-network.service"
+	case strings.HasSuffix(base, ".volume"):
+		return strings.TrimSuffix(base, ".volume") + "-volume.service"
+	default:
+		return strings.TrimSuffix(base, filepath.Ext(base)) + ".service"
 	}
-	return strings.TrimSuffix(base, filepath.Ext(base)) + ".service"
 }
 
 // PodmanResource represents a discovered Podman resource with its project label
@@ -311,23 +336,36 @@ type PodmanResource struct {
 }
 
 // RegenerateState scans Podman for managed resources and reconstructs the state file.
+// It starts from an empty state and carries over fields it cannot rebuild
+// (SourcePath, AutoNSRange, secrets, timers) from the previous state file when
+// it is readable. A corrupt state file is backed up to projects.json.bak and
+// regeneration continues from scratch (INT-2).
 func RegenerateState() (*StateManager, error) {
-	stateMgr, err := NewStateManager()
+	statePath, err := stateFilePath()
 	if err != nil {
-		return nil, fmt.Errorf("failed to initialize state manager: %w", err)
+		return nil, fmt.Errorf("failed to resolve state file path: %w", err)
 	}
+
+	// Start from an empty manager; the previous state is only used for
+	// field carryover so lost resources are not silently inherited.
+	stateMgr := &StateManager{
+		StateFilePath: statePath,
+		Projects:      make(map[string]ProjectState),
+	}
+
+	prev := readPreviousProjects(statePath)
 
 	var errs []error
 
-	containers, err := discoverResources("container", "com.comquad.managed")
+	containers, err := discoverResources("container", ManagedLabelKey)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	networks, err := discoverResources("network", "com.comquad.managed")
+	networks, err := discoverResources("network", ManagedLabelKey)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	volumes, err := discoverResources("volume", "com.comquad.managed")
+	volumes, err := discoverResources("volume", ManagedLabelKey)
 	if err != nil {
 		errs = append(errs, err)
 	}
@@ -336,75 +374,174 @@ func RegenerateState() (*StateManager, error) {
 		return nil, fmt.Errorf("failed to discover podman resources: %w", errors.Join(errs...))
 	}
 
-	// Group by project
-	projects := make(map[string]*ResourceInfo)
-	allResources := []PodmanResource{}
+	projects := make(map[string]*ProjectState)
 
+	ensure := func(projectName string) *ProjectState {
+		ps, ok := projects[projectName]
+		if !ok {
+			ps = &ProjectState{ProjectName: projectName}
+			// Preserve fields regenerate cannot rebuild.
+			if old, ok := prev[projectName]; ok {
+				ps.SourcePath = old.SourcePath
+				ps.AutoNSRange = old.AutoNSRange
+				ps.Jobs = old.Jobs
+				if old.Resources != nil {
+					if ps.Resources == nil {
+						ps.Resources = &ResourceInfo{}
+					}
+					ps.Resources.Secrets = old.Resources.Secrets
+					ps.Resources.Timers = old.Resources.Timers
+				}
+			}
+			if ps.Resources == nil {
+				ps.Resources = &ResourceInfo{}
+			}
+			projects[projectName] = ps
+		}
+		if ps.Resources == nil {
+			ps.Resources = &ResourceInfo{}
+		}
+		return ps
+	}
+
+	// Group podman resources by project
 	for _, r := range containers {
-		allResources = append(allResources, r)
-		if _, ok := projects[r.ProjectName]; !ok {
-			projects[r.ProjectName] = &ResourceInfo{}
-		}
-		projects[r.ProjectName].Containers = append(projects[r.ProjectName].Containers, r.Name)
+		ensure(r.ProjectName).Resources.Containers = append(projects[r.ProjectName].Resources.Containers, r.Name)
 	}
-
 	for _, r := range networks {
-		allResources = append(allResources, r)
-		if _, ok := projects[r.ProjectName]; !ok {
-			projects[r.ProjectName] = &ResourceInfo{}
-		}
-		projects[r.ProjectName].Networks = append(projects[r.ProjectName].Networks, r.Name)
+		ensure(r.ProjectName).Resources.Networks = append(projects[r.ProjectName].Resources.Networks, r.Name)
 	}
-
 	for _, r := range volumes {
-		allResources = append(allResources, r)
-		if _, ok := projects[r.ProjectName]; !ok {
-			projects[r.ProjectName] = &ResourceInfo{}
-		}
-		projects[r.ProjectName].Volumes = append(projects[r.ProjectName].Volumes, r.Name)
+		ensure(r.ProjectName).Resources.Volumes = append(projects[r.ProjectName].Resources.Volumes, r.Name)
 	}
 
-	// Resolve quadlet files for each project
+	// Resolve quadlet files for each project, including files-only projects.
 	resolver := NewTargetDirResolver()
-	targetDir, err := resolver.GetSystemdPath()
+	quadletDir, err := resolver.GetSystemdPath()
 	if err != nil {
 		return nil, fmt.Errorf("failed to resolve systemd path: %w", err)
 	}
 
-	for projectName, resources := range projects {
-		var files []string
-		entries, err := os.ReadDir(targetDir)
-		if err != nil {
-			logger.Warn(fmt.Sprintf("Failed to read target directory %s: %v", targetDir, err))
-			continue
+	if entries, err := os.ReadDir(quadletDir); err != nil {
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("failed to read quadlet directory %s: %w", quadletDir, err)
 		}
-
-		prefix := "cq-" + projectName + "-"
+	} else {
 		for _, f := range entries {
-			if strings.HasPrefix(f.Name(), prefix) && (strings.HasSuffix(f.Name(), ".container") ||
-				strings.HasSuffix(f.Name(), ".network") || strings.HasSuffix(f.Name(), ".volume") ||
-				strings.HasSuffix(f.Name(), ".image") || strings.HasSuffix(f.Name(), ".build")) {
-				files = append(files, filepath.Join(targetDir, f.Name()))
-
-				name := strings.TrimSuffix(strings.TrimPrefix(f.Name(), prefix), filepath.Ext(f.Name()))
-				switch {
-				case strings.HasSuffix(f.Name(), ".image"):
-					resources.Images = append(resources.Images, name)
-				case strings.HasSuffix(f.Name(), ".build"):
-					resources.Builds = append(resources.Builds, name)
-				}
+			name := f.Name()
+			if !isUnitFile(name) {
+				continue
+			}
+			path := filepath.Join(quadletDir, name)
+			projectName := ProjectFromUnitFile(path)
+			if projectName == "" {
+				projectName = ownerFromPreviousState(name, prev)
+			}
+			if projectName == "" {
+				continue
+			}
+			ps := ensure(projectName)
+			ps.Files = append(ps.Files, path)
+			short := strings.TrimSuffix(strings.TrimPrefix(name, "cq-"+projectName+"-"), filepath.Ext(name))
+			switch {
+			case strings.HasSuffix(name, ".image") || strings.HasSuffix(name, ".cq-image"):
+				ps.Resources.Images = append(ps.Resources.Images, short)
+			case strings.HasSuffix(name, ".build") || strings.HasSuffix(name, ".cq-build"):
+				ps.Resources.Builds = append(ps.Resources.Builds, short)
+			case strings.HasSuffix(name, ".cq-secret"):
+				ps.Resources.Secrets = append(ps.Resources.Secrets, short)
 			}
 		}
+	}
 
-		stateMgr.SetProject(projectName, ProjectState{
-			ProjectName: projectName,
-			SourcePath:  "",
-			Files:       files,
-			Resources:   resources,
-		})
+	// Walk timer files in the systemd unit directory.
+	unitDir, err := resolver.GetSystemdUnitPath()
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve systemd unit path: %w", err)
+	}
+	if entries, err := os.ReadDir(unitDir); err != nil {
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("failed to read systemd unit directory %s: %w", unitDir, err)
+		}
+	} else {
+		for _, f := range entries {
+			name := f.Name()
+			if !strings.HasSuffix(name, ".timer") {
+				continue
+			}
+			projectName := ownerFromPreviousState(name, prev)
+			if projectName == "" {
+				continue
+			}
+			ps := ensure(projectName)
+			path := filepath.Join(unitDir, name)
+			ps.Files = append(ps.Files, path)
+			short := strings.TrimSuffix(strings.TrimPrefix(name, "cq-"+projectName+"-"), ".timer")
+			ps.Resources.Timers = append(ps.Resources.Timers, short)
+		}
+	}
+
+	for name, ps := range projects {
+		stateMgr.SetProject(name, *ps)
 	}
 
 	return stateMgr, nil
+}
+
+// isUnitFile reports whether the file name is a quadlet unit file comquad
+// could have generated (native types plus pseudo-quadlet types).
+func isUnitFile(name string) bool {
+	for _, ext := range []string{".container", ".network", ".volume", ".image", ".build", ".cq-secret", ".cq-image", ".cq-build"} {
+		if strings.HasSuffix(name, ext) {
+			return true
+		}
+	}
+	return false
+}
+
+// readPreviousProjects loads the existing state for carryover. A corrupt file
+// is backed up to <statePath>.bak and treated as empty.
+func readPreviousProjects(statePath string) map[string]ProjectState {
+	prev := make(map[string]ProjectState)
+	data, err := os.ReadFile(statePath)
+	if err != nil {
+		return prev
+	}
+	if err := json.Unmarshal(data, &prev); err != nil {
+		backup := statePath + ".bak"
+		if copyErr := os.WriteFile(backup, data, 0600); copyErr != nil {
+			logger.Warn(fmt.Sprintf("Corrupt state file %s could not be backed up: %v", statePath, copyErr))
+		} else {
+			logger.Warn(fmt.Sprintf("Corrupt state file backed up to %s; regenerating from scratch", backup))
+		}
+		return prev
+	}
+	if prev == nil {
+		prev = make(map[string]ProjectState)
+	}
+	return prev
+}
+
+// ownerFromPreviousState attributes a label-less file (timer, pseudo-quadlet)
+// to a project using the previous state: exact Files match first, then the
+// longest registered name prefix (so "app-db" wins over "app" for cq-app-db-*).
+func ownerFromPreviousState(name string, prev map[string]ProjectState) string {
+	for _, ps := range prev {
+		for _, f := range ps.Files {
+			if filepath.Base(f) == name {
+				return ps.ProjectName
+			}
+		}
+	}
+	best := ""
+	for projectName := range prev {
+		if strings.HasPrefix(name, "cq-"+projectName+"-") {
+			if best == "" || len(projectName) > len(best) {
+				best = projectName
+			}
+		}
+	}
+	return best
 }
 
 // discoverResources queries Podman for resources of a given type with the managed label

@@ -1,10 +1,82 @@
 package pseudo
 
 import (
+	"strings"
 	"testing"
 
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
 )
+
+// sectionOf returns the named section of a unit, failing the test if absent.
+func sectionOf(t *testing.T, unit c2qtypes.QuadletUnit, name string) *c2qtypes.Section {
+	t.Helper()
+	for i := range unit.Sections {
+		if unit.Sections[i].Name == name {
+			return &unit.Sections[i]
+		}
+	}
+	t.Fatalf("unit %s has no [%s] section", unit.Name, name)
+	return nil
+}
+
+// C2Q-13: the plaintext staging file for an environment secret is removed
+// right after podman secret create consumed it.
+func TestConvertSecret_EnvironmentRemovesPlaintextFile(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQSecret,
+		Name: "db_password",
+		Sections: []c2qtypes.Section{
+			{
+				Name: c2qtypes.SectionSecret,
+				Directives: []c2qtypes.Directive{
+					{Key: "Source", Values: []string{"environment"}},
+					{Key: "Environment", Values: []string{"DB_PASSWORD"}},
+				},
+			},
+		},
+	}
+
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
+	serviceSection := sectionOf(t, result, c2qtypes.SectionService)
+
+	found := false
+	for _, d := range serviceSection.Directives {
+		if d.Key == "ExecStartPost" && len(d.Values) > 0 &&
+			strings.Contains(d.Values[0], "/usr/bin/rm -f") &&
+			strings.Contains(d.Values[0], "/run/comquad/secrets/db_password.env") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected ExecStartPost removing the plaintext staging file")
+	}
+}
+
+// C2Q-13: file and driver secrets have no staging file, so no cleanup line.
+func TestConvertSecret_FileHasNoPlaintextCleanup(t *testing.T) {
+	unit := c2qtypes.QuadletUnit{
+		Type: c2qtypes.UnitCQSecret,
+		Name: "cert",
+		Sections: []c2qtypes.Section{
+			{
+				Name: c2qtypes.SectionSecret,
+				Directives: []c2qtypes.Directive{
+					{Key: "Source", Values: []string{"file"}},
+					{Key: "Path", Values: []string{"/etc/pki/cert.pem"}},
+				},
+			},
+		},
+	}
+
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
+	serviceSection := sectionOf(t, result, c2qtypes.SectionService)
+
+	for _, d := range serviceSection.Directives {
+		if d.Key == "ExecStartPost" {
+			t.Errorf("file secrets must not remove files: %v", d.Values)
+		}
+	}
+}
 
 func TestConvertSecret_Environment(t *testing.T) {
 	unit := c2qtypes.QuadletUnit{
@@ -21,7 +93,7 @@ func TestConvertSecret_Environment(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
 
 	if result.Type != c2qtypes.UnitCQSecret {
 		t.Fatalf("expected cq-secret type, got %s", result.Type)
@@ -48,7 +120,7 @@ func TestConvertSecret_Environment(t *testing.T) {
 	for _, d := range serviceSection.Directives {
 		if d.Key == "ExecStart" && len(d.Values) > 0 {
 			hasExecStart = true
-			expected := "/bin/sh -c '/usr/bin/podman secret create --replace db_password /run/comquad/secrets/db_password.env'"
+			expected := "/usr/bin/podman secret create --replace db_password /run/comquad/secrets/db_password.env" // C2Q-10: direct exec
 			if d.Values[0] != expected {
 				t.Errorf("expected ExecStart=%s, got %s", expected, d.Values[0])
 			}
@@ -95,7 +167,7 @@ func TestConvertSecret_File(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
 
 	if result.Type != c2qtypes.UnitCQSecret {
 		t.Fatalf("expected cq-secret type, got %s", result.Type)
@@ -156,7 +228,7 @@ func TestConvertSecret_WithDriver(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -199,7 +271,7 @@ func TestConvertSecret_WithDriverOpts(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -241,7 +313,7 @@ func TestConvertSecret_EnvironmentWithDriver(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -257,7 +329,7 @@ func TestConvertSecret_EnvironmentWithDriver(t *testing.T) {
 
 	for _, d := range serviceSection.Directives {
 		if d.Key == "ExecStart" && len(d.Values) > 0 {
-			expected := "/bin/sh -c '/usr/bin/podman secret create --driver=pass --replace env_secret /run/comquad/secrets/env_secret.env'"
+			expected := "/usr/bin/podman secret create --driver=pass --replace env_secret /run/comquad/secrets/env_secret.env"
 			if d.Values[0] != expected {
 				t.Errorf("expected ExecStart=%s, got %s", expected, d.Values[0])
 			}
@@ -283,7 +355,7 @@ func TestConvertSecret_DriverOnly(t *testing.T) {
 		},
 	}
 
-	result := convertSecret(unit, "/run/comquad/secrets")
+	result := convertSecret(unit, "/run/comquad/secrets", nil, defaultConfig())
 
 	var serviceSection *c2qtypes.Section
 	for i := range result.Sections {
@@ -299,7 +371,7 @@ func TestConvertSecret_DriverOnly(t *testing.T) {
 
 	for _, d := range serviceSection.Directives {
 		if d.Key == "ExecStart" && len(d.Values) > 0 {
-			expected := "/bin/sh -c '/usr/bin/podman secret create --driver=shell --driver-opts=list=/bin/list.sh,lookup=/bin/lookup.sh --replace shell_secret -'"
+			expected := "/bin/sh -c " + `"` + `printf '%%s' ` + `\"` + `$$COMQUAD_SECRET_VALUE` + `\"` + ` | /usr/bin/podman secret create --driver=shell --driver-opts=list=/bin/list.sh,lookup=/bin/lookup.sh --replace shell_secret -` + `"`
 			if d.Values[0] != expected {
 				t.Errorf("expected ExecStart=%s, got %s", expected, d.Values[0])
 			}

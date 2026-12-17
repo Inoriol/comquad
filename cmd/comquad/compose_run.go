@@ -22,6 +22,9 @@ Jobs are one-shot containers that run to completion.`,
 		if len(args) == 0 {
 			return fmt.Errorf("requires a job name")
 		}
+		if composeRunDetach && composeRunFollow {
+			return fmt.Errorf("--detach and --follow cannot be combined")
+		}
 
 		o, err := orchestrator.NewOrchestrator(resolveComposeProjectName())
 		if err != nil {
@@ -49,4 +52,5 @@ Jobs are one-shot containers that run to completion.`,
 func init() {
 	composeRunCmd.Flags().BoolVarP(&composeRunDetach, "detach", "d", false, "Run in background")
 	composeRunCmd.Flags().BoolVar(&composeRunFollow, "follow", false, "Follow job logs")
+	composeRunCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without running the job")
 }

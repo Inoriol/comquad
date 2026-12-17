@@ -15,7 +15,7 @@ func TestNetworkIsolation_DifferentNetworks(t *testing.T) {
 	dir, _ := helpers.WriteCompose(t, helpers.MultiNetworkCompose(project))
 
 	t.Cleanup(func() {
-		helpers.Comquad(t, dir, "down", "--name", project)
+		helpers.Comquad(t, dir, "down", "-y", "--name", project)
 	})
 
 	helpers.MustSucceed(t, dir, "up", "--name", project)
@@ -27,8 +27,8 @@ func TestNetworkIsolation_DifferentNetworks(t *testing.T) {
 	helpers.AssertUnitActive(t, betaUnit, false)
 
 	// Each service should be on its own network
-	alphaNetwork := fmt.Sprintf("cq-%s-alpha-net", project)
-	betaNetwork := fmt.Sprintf("cq-%s-beta-net", project)
+	alphaNetwork := fmt.Sprintf("%s_alpha-net", project)
+	betaNetwork := fmt.Sprintf("%s_beta-net", project)
 	if !helpers.NetworkExists(t, alphaNetwork) {
 		t.Errorf("expected network %q to exist", alphaNetwork)
 	}
@@ -47,7 +47,7 @@ func TestNetworkIsolation_DifferentNetworks(t *testing.T) {
 	}
 
 	// Tear down
-	helpers.MustSucceed(t, dir, "down", "--name", project)
+	helpers.MustSucceed(t, dir, "down", "-y", "--name", project)
 
 	// Networks should be removed after down
 	helpers.AssertNetworkGone(t, alphaNetwork)

@@ -31,6 +31,7 @@ var editCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(editCmd)
 	editCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	editCmd.Flags().BoolVar(&noReload, "no-reload", false, "Open files in editor without reloading systemd")
 }

@@ -2,10 +2,11 @@ package mapper
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func ExtractContainerExtensions(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
@@ -91,7 +92,16 @@ func extractDirectivesFromMap(ext interface{}, section, serviceName string, cfg 
 			})
 		}
 
-		values := formatExtensionValue(value)
+		values, ok := formatExtensionValue(value)
+		if !ok {
+			cfg.Warn(c2qtypes.Warning{
+				Level:   c2qtypes.WarningSkipped,
+				Service: serviceName,
+				Field:   directiveKey,
+				Message: fmt.Sprintf("x-extension value for %s= cannot be represented as a directive value (nil, nested map, or unsupported type)", directiveKey),
+			})
+			continue
+		}
 		dirs = append(dirs, c2qtypes.Directive{
 			Key:    directiveKey,
 			Values: values,
@@ -101,34 +111,77 @@ func extractDirectivesFromMap(ext interface{}, section, serviceName string, cfg 
 	return dirs
 }
 
-func formatExtensionValue(value interface{}) []string {
+// formatExtensionValue converts an x-extension YAML value into directive
+// values with an explicit type switch (MAP-29). nil and nested maps cannot
+// be represented; newlines are rejected (D12). The ok return is false when
+// the value must be dropped with a warning.
+func formatExtensionValue(value interface{}) ([]string, bool) {
 	switch v := value.(type) {
+	case nil:
+		return nil, false
 	case string:
-		return []string{v}
+		if strings.ContainsAny(v, "\n\r") {
+			return nil, false
+		}
+		return []string{v}, true
 	case bool:
 		if v {
-			return []string{"true"}
+			return []string{"true"}, true
 		}
-		return []string{"false"}
-	case int, int32, int64:
-		return []string{fmt.Sprintf("%d", v)}
-	case float32, float64:
-		return []string{fmt.Sprintf("%v", v)}
+		return []string{"false"}, true
+	case int:
+		return []string{strconv.Itoa(v)}, true
+	case int32:
+		return []string{strconv.FormatInt(int64(v), 10)}, true
+	case int64:
+		return []string{strconv.FormatInt(v, 10)}, true
+	case uint:
+		return []string{strconv.FormatUint(uint64(v), 10)}, true
+	case uint32:
+		return []string{strconv.FormatUint(uint64(v), 10)}, true
+	case uint64:
+		return []string{strconv.FormatUint(v, 10)}, true
+	case float32:
+		return []string{strconv.FormatFloat(float64(v), 'g', -1, 32)}, true
+	case float64:
+		return []string{strconv.FormatFloat(v, 'g', -1, 64)}, true
 	case []interface{}:
 		var result []string
 		for _, item := range v {
-			if s, ok := item.(string); ok {
-				result = append(result, s)
-			} else {
-				result = append(result, fmt.Sprintf("%v", item))
+			switch it := item.(type) {
+			case string:
+				if strings.ContainsAny(it, "\n\r") {
+					return nil, false
+				}
+				result = append(result, it)
+			case bool:
+				if it {
+					result = append(result, "true")
+				} else {
+					result = append(result, "false")
+				}
+			case int:
+				result = append(result, strconv.Itoa(it))
+			case float64:
+				result = append(result, strconv.FormatFloat(it, 'g', -1, 64))
+			default:
+				return nil, false
 			}
 		}
-		return result
+		return result, true
 	default:
-		return []string{fmt.Sprintf("%v", v)}
+		// Nested maps and unknown types cannot be represented as directive
+		// values.
+		return nil, false
 	}
 }
 
+// MergeDirectives merges x-extension overrides into the compose-generated
+// directives (MAP-1). For each key present in override, ALL base directives
+// with that key are replaced by the override ones (documented replace
+// semantics; multi-value keys like Environment= are replaced wholesale, not
+// appended). Keys only in base stay as-is, in base order; override-only keys
+// are appended in override order.
 func MergeDirectives(base, override []c2qtypes.Directive) []c2qtypes.Directive {
 	if len(override) == 0 {
 		return base
@@ -137,29 +190,31 @@ func MergeDirectives(base, override []c2qtypes.Directive) []c2qtypes.Directive {
 		return override
 	}
 
-	directiveMap := make(map[string]*c2qtypes.Directive)
-	var order []string
-
-	for i := range base {
-		key := base[i].Key
-		if _, exists := directiveMap[key]; !exists {
-			order = append(order, key)
+	overrideByKey := make(map[string][]c2qtypes.Directive)
+	var overrideKeys []string
+	for _, d := range override {
+		if _, ok := overrideByKey[d.Key]; !ok {
+			overrideKeys = append(overrideKeys, d.Key)
 		}
-		directiveMap[key] = &base[i]
-	}
-
-	for i := range override {
-		key := override[i].Key
-		if _, exists := directiveMap[key]; !exists {
-			order = append(order, key)
-		}
-		directiveMap[key] = &override[i]
+		overrideByKey[d.Key] = append(overrideByKey[d.Key], d)
 	}
 
 	var result []c2qtypes.Directive
-	for _, key := range order {
-		result = append(result, *directiveMap[key])
+	emitted := make(map[string]bool)
+	for _, d := range base {
+		if repl, ok := overrideByKey[d.Key]; ok {
+			if !emitted[d.Key] {
+				result = append(result, repl...)
+				emitted[d.Key] = true
+			}
+			continue
+		}
+		result = append(result, d)
 	}
-
+	for _, k := range overrideKeys {
+		if !emitted[k] {
+			result = append(result, overrideByKey[k]...)
+		}
+	}
 	return result
 }

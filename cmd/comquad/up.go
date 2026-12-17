@@ -24,6 +24,7 @@ var upCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		o.WithProfiles(profiles)
 
 		pullStr := pullStrategy
 		if pullStr == "" {

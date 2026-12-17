@@ -92,6 +92,12 @@ var checkCmd = &cobra.Command{
 						}
 					}
 				}
+				gidEntries, err := deploy.ParseSubgid()
+				if err != nil {
+					warnings = append(warnings, "AutoNS: failed to parse /etc/subgid: "+err.Error())
+				} else if deploy.FindContainersEntry(gidEntries) == nil {
+					warnings = append(warnings, "AutoNS: /etc/subgid missing 'containers' entry (required for AutoNS)")
+				}
 			}
 		}
 
@@ -100,10 +106,11 @@ var checkCmd = &cobra.Command{
 			for _, w := range warnings {
 				logger.Printf("  - %s\n", w)
 			}
-		} else {
-			logger.Print("\nAll system checks passed.")
+			// A failed check exits non-zero so scripts and CI can react
+			// (CLI-26); in JSON mode main prints the error envelope.
+			return fmt.Errorf("%d system check(s) failed: %s", len(warnings), strings.Join(warnings, "; "))
 		}
-
+		logger.Print("\nAll system checks passed.")
 		return nil
 	},
 }

@@ -3,8 +3,8 @@ package mapper
 import (
 	"fmt"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func Unit(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
@@ -80,11 +80,21 @@ func dependsOnHealth(deps types.DependsOnConfig, cfg *c2qtypes.Config) []c2qtype
 		if dep.Condition != "service_healthy" {
 			continue
 		}
+		// MAP-27: the poll must target the actual container name. The
+		// dependency's ContainerName= (from compose container_name:) wins
+		// over the default <project>-<service>; the opinionated
+		// ApplyContainerName transform uses the same default. The poll
+		// gives up after 120s instead of blocking the boot forever, and
+		// falls back to 'podman inspect' when the dependency has no
+		// healthcheck.
 		containerName := name
 		if cfg.ProjectName != "" {
 			containerName = cfg.ProjectName + "-" + name
 		}
-		cmd := fmt.Sprintf("/bin/sh -c 'while ! /usr/bin/podman healthcheck run %s; do sleep 1; done'", containerName)
+		if depService, ok := cfg.ContainerNames[name]; ok && depService != "" {
+			containerName = depService
+		}
+		cmd := fmt.Sprintf("/bin/sh -c 'for i in $(seq 1 120); do /usr/bin/podman healthcheck run %s && exit 0; sleep 1; done; /usr/bin/podman inspect -f {{.State.Healthcheck.Status}} %s || true'", containerName, containerName)
 		dirs = append(dirs, c2qtypes.Directive{Key: "ExecStartPre", Values: []string{cmd}})
 	}
 	return dirs

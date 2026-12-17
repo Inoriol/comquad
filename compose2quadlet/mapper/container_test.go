@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestContainer_Image(t *testing.T) {
@@ -149,21 +149,21 @@ func TestContainer_SecurityOpt_NoNewPrivileges(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{SecurityOpt: []string{"no-new-privileges"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "NoNewPrivileges", "")
+	assertDirective(t, dirs, "NoNewPrivileges", "true") // MAP-9: empty value means false in systemd
 }
 
 func TestContainer_SecurityOpt_LabelDisable(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{SecurityOpt: []string{"label=disable"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "SecurityLabelDisable", "")
+	assertDirective(t, dirs, "SecurityLabelDisable", "true")
 }
 
 func TestContainer_SecurityOpt_LabelNested(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{SecurityOpt: []string{"label=nested"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "SecurityLabelNested", "")
+	assertDirective(t, dirs, "SecurityLabelNested", "true")
 }
 
 func TestContainer_SecurityOpt_Seccomp(t *testing.T) {
@@ -286,7 +286,7 @@ func TestContainer_StopGracePeriod(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{StopGracePeriod: durationPtr(types.Duration(30_000_000_000))}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "StopTimeout", "30s")
+	assertDirective(t, dirs, "StopTimeout", "30") // MAP-7: integer seconds
 }
 
 func TestContainer_StopSignal(t *testing.T) {
@@ -344,7 +344,7 @@ func TestContainer_Command(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Command: types.ShellCommand{"npm", "start", "--port", "3000"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "Exec", "'npm' 'start' '--port' '3000'")
+	assertDirective(t, dirs, "Exec", "npm start --port 3000") // MAP-24: no per-arg single quotes
 }
 
 func TestContainer_Environment(t *testing.T) {
@@ -562,15 +562,16 @@ func TestContainer_NetworkAliases(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Networks: map[string]*types.ServiceNetworkConfig{"frontend": {Aliases: []string{"app", "www"}}}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "NetworkAlias", "app:frontend")
-	assertDirective(t, dirs, "NetworkAlias", "www:frontend")
+	// MAP-25: per-network aliases use the per-network option form, since
+	// NetworkAlias= would apply to all networks.
+	assertDirective(t, dirs, "Network", "frontend.network:alias=app:alias=www")
 }
 
 func TestContainer_Entrypoint_P1(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Entrypoint: types.ShellCommand{"npm", "start"}}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "Entrypoint", "npm start")
+	assertDirective(t, dirs, "Entrypoint", `["npm","start"]`) // MAP-8: JSON array
 }
 
 func TestContainer_Entrypoint_P3Fallback(t *testing.T) {
@@ -579,7 +580,7 @@ func TestContainer_Entrypoint_P3Fallback(t *testing.T) {
 	cfg.PodmanVersion = c2qtypes.Version{Major: 4, Minor: 8}
 	dirs := Container(svc, cfg)
 
-	assertDirective(t, dirs, "PodmanArgs", "--entrypoint /custom-init --verbose")
+	assertDirective(t, dirs, "PodmanArgs", `--entrypoint ["/custom-init","--verbose"]`)
 	if !hasWarning(cfg, "web", "entrypoint") {
 		t.Fatal("expected WarningDegraded for entrypoint at 4.8")
 	}
@@ -615,20 +616,17 @@ func TestContainer_Cgroup_Host(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Cgroup: "host"}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "CgroupsMode", "host")
+	// MAP-11: cgroup is the cgroup namespace mode.
+	assertDirective(t, dirs, "PodmanArgs", "--cgroupns host")
 }
 
-func TestContainer_Cgroup_Host_Unavailable(t *testing.T) {
+func TestContainer_Cgroup_Host_OldVersion(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{Cgroup: "host"}}
 	cfg := c2qtypes.DefaultConfig()
 	cfg.PodmanVersion = c2qtypes.Version{Major: 5, Minor: 2}
 	dirs := Container(svc, cfg)
-	if hasDirective(dirs, "CgroupsMode", "host") {
-		t.Fatal("should not emit CgroupsMode before 5.3")
-	}
-	if !hasWarning(cfg, "web", "cgroup") {
-		t.Fatal("expected WarningSkipped for cgroup host at 5.2")
-	}
+	// --cgroupns is a plain podman run flag with no version gate.
+	assertDirective(t, dirs, "PodmanArgs", "--cgroupns host")
 }
 
 func TestContainer_Cgroup_Private(t *testing.T) {
@@ -815,7 +813,11 @@ func TestContainer_CgroupParent_P3(t *testing.T) {
 	svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{CgroupParent: "myapp.slice"}}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := Container(svc, cfg)
-	assertDirective(t, dirs, "PodmanArgs", "--cgroup-parent myapp.slice")
+	// MAP-11: cgroup_parent maps to Slice= in [Service] instead of a
+	// PodmanArgs pass-through.
+	if hasDirective(dirs, "PodmanArgs", "--cgroup-parent myapp.slice") {
+		t.Fatal("cgroup_parent should not be a PodmanArgs pass-through")
+	}
 }
 
 func TestContainer_PseudoImage_ActualImageRef(t *testing.T) {
@@ -867,4 +869,24 @@ func TestContainer_PseudoBuild_DefaultTag(t *testing.T) {
 	cfg.ProjectName = "myapp"
 	dirs := Container(svc, cfg)
 	assertDirective(t, dirs, "Image", "myapp_app:latest")
+}
+
+// MAP-7: stop_grace_period renders as integer seconds; 90s → "1m30s" Go
+// duration strings are invalid for Podman's StopTimeout.
+func TestContainer_StopGracePeriod_IntegerSeconds(t *testing.T) {
+	tests := []struct {
+		nanos int64
+		want  string
+	}{
+		{30_000_000_000, "30"},
+		{90_500_000_000, "91"}, // rounds up
+		{1_500_000_000, "2"},
+		{500_000_000, "1"},
+	}
+	for _, tt := range tests {
+		d := types.Duration(tt.nanos)
+		svc := types.ServiceConfig{Name: "web", ContainerSpec: types.ContainerSpec{StopGracePeriod: &d}}
+		dirs := Container(svc, c2qtypes.DefaultConfig())
+		assertDirective(t, dirs, "StopTimeout", tt.want)
+	}
 }

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-FileCopyrightText: 2026 Inoriol
+
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Alert, Page, PageSection, Button } from '@patternfly/react-core';
 import { _ } from './i18n';
@@ -42,15 +45,15 @@ export class ErrorBoundary extends Component<Props, State> {
                                 <Button
                                     variant='link'
                                     onClick={() => this.setState({ hasError: false, error: null })}
-                              >
+                                >
                                     {_('Try again')}
-                              </Button>
+                                </Button>
                             }
-                      >
+                        >
                             {this.state.error?.message || _('An unexpected error occurred')}
-                      </Alert>
-                  </PageSection>
-              </Page>
+                        </Alert>
+                    </PageSection>
+                </Page>
             );
         }
 

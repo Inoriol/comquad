@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/Inoriol/comquad/internal/deploy"
@@ -32,26 +33,28 @@ func (o *Orchestrator) resolveSystemdUnitDir() (string, error) {
 
 func (o *Orchestrator) collectProjectFiles(quadletDir, systemdUnitDir string) ([]string, error) {
 	var projectFiles []string
-	prefix := "cq-" + o.projectName + "-"
-	
+	owned := o.ownershipCheck()
+
 	// Collect from quadlet directory
 	entries, err := os.ReadDir(quadletDir)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read quadlet directory: %w", err)
 	}
 	for _, f := range entries {
-		if strings.HasPrefix(f.Name(), prefix) {
+		if owned(f.Name()) {
 			projectFiles = append(projectFiles, filepath.Join(quadletDir, f.Name()))
 		}
 	}
-	
-	// Collect timer files from systemd unit directory
+
+	// Collect timer files from the systemd unit directory. A fresh user
+	// account may not have the directory yet (nothing to collect, and the
+	// deploy itself creates it when needed).
 	entries, err = os.ReadDir(systemdUnitDir)
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
 		return nil, fmt.Errorf("failed to read systemd unit directory: %w", err)
 	}
 	for _, f := range entries {
-		if strings.HasPrefix(f.Name(), prefix) && strings.HasSuffix(f.Name(), ".timer") {
+		if strings.HasSuffix(f.Name(), ".timer") && owned(f.Name()) {
 			projectFiles = append(projectFiles, filepath.Join(systemdUnitDir, f.Name()))
 		}
 	}
@@ -67,6 +70,15 @@ func (o *Orchestrator) registerState(projectFiles []string, autoNSRange *deploy.
 
 	resources := &deploy.ResourceInfo{}
 	prefix := "cq-" + o.projectName + "-"
+
+	var jobNames []string
+	if composeProject, err := o.loadComposeProject(o.resolveComposeFileLenient()); err == nil {
+		for name := range composeProject.Jobs {
+			jobNames = append(jobNames, name)
+		}
+		sort.Strings(jobNames)
+	}
+
 	for _, f := range projectFiles {
 		base := filepath.Base(f)
 		if strings.HasSuffix(base, ".container") {
@@ -108,8 +120,9 @@ func (o *Orchestrator) registerState(projectFiles []string, autoNSRange *deploy.
 
 	return stateMgr.RegisterProject(deploy.ProjectState{
 		ProjectName: o.projectName,
-		SourcePath:  o.cwd,
+		SourcePath:  o.sourcePath(),
 		Files:       projectFiles,
+		Jobs:        jobNames,
 		Resources:   resources,
 		AutoNSRange: autoNSRange,
 	})
@@ -205,13 +218,7 @@ func (o *Orchestrator) startContainers(projectFiles []string, res reconcile.Resu
 	}
 
 	// Start service container units (skip jobs and anchor if already started)
-	composeProject, _ := loadComposeProject(o.resolveComposeFile())
-	jobNames := make(map[string]bool)
-	if composeProject != nil {
-		for name := range composeProject.Jobs {
-			jobNames[name] = true
-		}
-	}
+	jobNames := o.jobNamesForState(o.jobState())
 	prefix := "cq-" + o.projectName + "-"
 
 	for _, f := range projectFiles {
@@ -358,10 +365,13 @@ func (o *Orchestrator) processSecretFile(content []byte, filename string, runtim
 					envVarName := extractEnvVarNameFromServiceUnit(string(content))
 					if envVarName != "" {
 						envValue := os.Getenv(envVarName)
-						if envValue != "" {
-							if err := os.WriteFile(secretPath, []byte(envValue), 0600); err != nil {
-								return nil, fmt.Errorf("failed to write secret file: %w", err)
-							}
+						if envValue == "" {
+							// podman secret create would later fail with
+							// no hint about the missing variable (CLI-22).
+							return nil, fmt.Errorf("environment secret variable %q is unset or empty; set it before deploying", envVarName)
+						}
+						if err := os.WriteFile(secretPath, []byte(envValue), 0600); err != nil {
+							return nil, fmt.Errorf("failed to write secret file: %w", err)
 						}
 					}
 				}

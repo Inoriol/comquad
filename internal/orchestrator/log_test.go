@@ -242,3 +242,60 @@ func TestFlushEntries_SortsByTimestamp(t *testing.T) {
 		t.Errorf("entries not sorted by timestamp, got: %q", output)
 	}
 }
+
+// CLI-19: journal fields can be arrays; parseJournalEntry must not panic.
+func TestParseJournalEntry_ArrayValuedFields(t *testing.T) {
+	line := `{"__REALTIME_TIMESTAMP":"1700000000000000","SYSTEMD_UNIT":["cq-myapp-web.service","extra"],"MESSAGE":"hello","PRIORITY":"6"}`
+	entry, ok := parseJournalEntry(line)
+	if !ok {
+		t.Fatal("entry not parsed")
+	}
+	if entry.unit != "cq-myapp-web.service" {
+		t.Errorf("unit = %q", entry.unit)
+	}
+	if entry.message != "hello" {
+		t.Errorf("message = %q", entry.message)
+	}
+	if entry.timestamp != 1700000000000000 {
+		t.Errorf("timestamp = %d", entry.timestamp)
+	}
+}
+
+// CLI-19: a 200 KB log line must not break the batch reader.
+func TestCollectJournalEntries_LongLine(t *testing.T) {
+	longMsg := strings.Repeat("x", 200*1024)
+	journalJSON := `{"__REALTIME_TIMESTAMP":"1700000000000000","SYSTEMD_UNIT":"u.service","MESSAGE":"` + longMsg + `","PRIORITY":6}` + "\n"
+
+	bindir := t.TempDir()
+	stub := "#!/bin/sh\ncat <<'EOFJ'\n" + journalJSON + "EOFJ\n"
+	writeFile(t, filepath.Join(bindir, "journalctl"), stub)
+	os.Chmod(filepath.Join(bindir, "journalctl"), 0755)
+	t.Setenv("PATH", bindir+string(filepath.ListSeparator)+os.Getenv("PATH"))
+
+	state := newMockStateStore(map[string]deploy.ProjectState{
+		"myapp": makeProjectState("myapp", t.TempDir(), []string{}),
+	})
+	o := newTestOrchestrator("myapp", t.TempDir(), state, newMockSystemdClient())
+
+	entries, err := o.collectJournalEntries([]string{"u.service"}, "", "", "")
+	if err != nil {
+		t.Fatalf("long line broke collection: %v", err)
+	}
+	if len(entries) != 1 || len(entries[0].message) != 200*1024 {
+		t.Fatalf("entry not fully read: %v", err)
+	}
+}
+
+// CLI-20: --tail validation.
+func TestValidateTail(t *testing.T) {
+	for _, ok := range []string{"", "all", "10", "200"} {
+		if err := validateTail(ok); err != nil {
+			t.Errorf("validateTail(%q) = %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"-5", "abc", "1.5"} {
+		if err := validateTail(bad); err == nil {
+			t.Errorf("validateTail(%q) should fail", bad)
+		}
+	}
+}

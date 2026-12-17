@@ -13,7 +13,7 @@ func ApplyDefaultNetwork(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c
 		return units
 	}
 
-	prefix := cfg.FilePrefix + cfg.ProjectName + "-"
+	prefix := unitPrefix(cfg)
 
 	needsDefault := false
 	for _, u := range units {
@@ -45,12 +45,7 @@ func ApplyDefaultNetwork(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c
 
 	netName := defaultNetworkName
 	refName := defaultNetworkName + ".network"
-	var pfx string
-	if cfg.ProjectName != "" {
-		pfx = cfg.FilePrefix + cfg.ProjectName + "-"
-	} else {
-		pfx = cfg.FilePrefix
-	}
+	pfx := unitPrefix(cfg)
 	if pfx != "" {
 		netName = pfx + netName
 		refName = pfx + refName

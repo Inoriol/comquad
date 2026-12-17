@@ -152,6 +152,8 @@ func TestPs_EmptyProject(t *testing.T) {
 	}
 }
 
+func intPtr(i int) *int { return &i }
+
 func TestPs_ExitedContainersShowExitCode(t *testing.T) {
 	dir := t.TempDir()
 	state := newMockStateStore(map[string]deploy.ProjectState{
@@ -171,7 +173,7 @@ func TestPs_ExitedContainersShowExitCode(t *testing.T) {
 				Service:  "worker",
 				State:    "exited",
 				Status:   "Exited",
-				ExitCode: 1,
+				ExitCode: intPtr(1),
 			},
 		}, nil
 	}
@@ -563,10 +565,10 @@ func TestParseContainer_ExitedContainer(t *testing.T) {
 	if c.State != "exited" {
 		t.Errorf("expected state 'exited', got %q", c.State)
 	}
-	if c.ExitCode != 0 {
-		t.Errorf("expected exit code 0, got %d", c.ExitCode)
+	if c.ExitCode == nil || *c.ExitCode != 0 {
+		t.Errorf("expected exit code 0, got %v", c.ExitCode)
 	}
-	if c.ExitedAt.IsZero() {
+	if c.ExitedAt == nil || c.ExitTime().IsZero() {
 		t.Error("expected non-zero exited at time")
 	}
 }

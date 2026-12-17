@@ -5,9 +5,18 @@
             "order": 55,
             "keywords": [
                 {
-                    "matches": ["comquad", "stack", "compose", "project", "quadlet"]
+                    "matches": [
+                        "comquad",
+                        "stack",
+                        "compose",
+                        "project",
+                        "quadlet"
+                    ]
                 }
             ]
         }
+    },
+    "requires": {
+        "cockpit": "200"
     }
 }

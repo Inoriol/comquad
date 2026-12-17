@@ -3,17 +3,18 @@ package types
 type WarningLevel int
 
 const (
-	WarningSkipped  WarningLevel = iota
+	WarningSkipped WarningLevel = iota
 	WarningDegraded
+	WarningInfo
 	WarningFatal
 )
 
 type Warning struct {
-	Level    WarningLevel
-	Service  string
-	Field    string
-	Message  string
-	Since    string
+	Level   WarningLevel
+	Service string
+	Field   string
+	Message string
+	Since   string
 }
 
 type UnitType string

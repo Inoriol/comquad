@@ -19,6 +19,7 @@ var startCmd = &cobra.Command{
 }
 
 func init() {
+	registerServiceCompletion(startCmd)
 	startCmd.Flags().StringVarP(&projectName, "name", "n", "", "Override project name (default: current directory name)")
 	startCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show which units would be started without actually starting them")
 }

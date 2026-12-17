@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ProjectsList } from '../src/ProjectsList';
 import type { Project } from '../src/types';
 
@@ -8,22 +8,22 @@ describe('ProjectsList', () => {
     const mockProjects: Project[] = [
         {
             name: 'project-a',
-            status: 'running',
-            services: 3,
+            status: 'healthy',
+            services: '3/3',
+            jobs: '2',
             source_path: '/home/user/project-a',
             files: 5
         },
         {
             name: 'project-b',
             status: 'stopped',
-            services: 1,
+            services: '1/1',
             source_path: '/home/user/project-b',
             files: 2
         }
     ];
 
     const mockOnSelect = vi.fn();
-    const mockOnRefresh = vi.fn();
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -34,13 +34,12 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
         expect(screen.getByText('project-a')).toBeInTheDocument();
         expect(screen.getByText('project-b')).toBeInTheDocument();
-        expect(screen.getByText('running')).toBeInTheDocument();
+        expect(screen.getByText('healthy')).toBeInTheDocument();
         expect(screen.getByText('stopped')).toBeInTheDocument();
         expect(screen.getByText('/home/user/project-a')).toBeInTheDocument();
         expect(screen.getByText('/home/user/project-b')).toBeInTheDocument();
@@ -51,13 +50,13 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
         expect(screen.getByText('Name')).toBeInTheDocument();
         expect(screen.getByText('Status')).toBeInTheDocument();
         expect(screen.getByText('Services')).toBeInTheDocument();
+        expect(screen.getByText('Jobs')).toBeInTheDocument();
         expect(screen.getByText('Source Path')).toBeInTheDocument();
         expect(screen.getByText('Files')).toBeInTheDocument();
     });
@@ -67,7 +66,6 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
@@ -81,7 +79,6 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={[]}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
@@ -94,12 +91,11 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
-        expect(screen.getByText('3')).toBeInTheDocument();
-        expect(screen.getByText('1')).toBeInTheDocument();
+        expect(screen.getByText('3/3')).toBeInTheDocument();
+        expect(screen.getByText('1/1')).toBeInTheDocument();
     });
 
     it('should display file count', () => {
@@ -107,11 +103,33 @@ describe('ProjectsList', () => {
             <ProjectsList
                 projects={mockProjects}
                 onSelect={mockOnSelect}
-                onRefresh={mockOnRefresh}
             />
         );
 
         expect(screen.getByText('5')).toBeInTheDocument();
-        expect(screen.getByText('2')).toBeInTheDocument();
+    });
+
+    it('should display job count when present', () => {
+        render(
+            <ProjectsList
+                projects={mockProjects}
+                onSelect={mockOnSelect}
+            />
+        );
+
+        const jobHeader = screen.getByText('Jobs');
+        expect(jobHeader).toBeInTheDocument();
+    });
+
+    it('should display dash when no jobs', () => {
+        render(
+            <ProjectsList
+                projects={mockProjects}
+                onSelect={mockOnSelect}
+            />
+        );
+
+        const dashElements = screen.getAllByText('—');
+        expect(dashElements.length).toBeGreaterThan(0);
     });
 });

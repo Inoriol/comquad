@@ -1,6 +1,13 @@
 #!/bin/bash
 set -eu
 
+# Create a real cockpit login user (CKP-36: cockpit rejects empty passwords).
+id -u cqtest >/dev/null 2>&1 || useradd -m -s /bin/bash cqtest
+echo 'cqtest:cqtestpass' | chpasswd
+grep -q '^cqtest:100000:65536$' /etc/subuid 2>/dev/null || echo "cqtest:100000:65536" >> /etc/subuid
+grep -q '^cqtest:100000:65536$' /etc/subgid 2>/dev/null || echo "cqtest:100000:65536" >> /etc/subgid
+mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/cqtest
+
 # Install comquad binary
 if [ -f /workspace/comquad ]; then
     cp /workspace/comquad /usr/local/bin/comquad
@@ -17,7 +24,7 @@ fi
 systemctl enable --now cockpit.socket
 
 # Wait for cockpit to be ready
-for i in $(seq 1 30); do
+for i in $(seq 1 60); do
     if curl -s http://localhost:9090 >/dev/null 2>&1; then
         echo "Cockpit is ready"
         exit 0

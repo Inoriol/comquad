@@ -11,7 +11,7 @@ func ApplyNetworkAliases(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c
 		return units
 	}
 
-	prefix := cfg.FilePrefix + cfg.ProjectName + "-"
+	prefix := unitPrefix(cfg)
 
 	for ui := range units {
 		if units[ui].Type != c2qtypes.UnitContainer {

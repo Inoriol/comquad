@@ -74,9 +74,9 @@ func parseJournalEntry(line string) (journalEntry, bool) {
 	}
 
 	if unit, ok := raw["SYSTEMD_UNIT"]; ok {
-		entry.unit = unit.(string)
+		entry.unit = asJournalString(unit)
 	} else if unit, ok := raw["_SYSTEMD_USER_UNIT"]; ok {
-		entry.unit = unit.(string)
+		entry.unit = asJournalString(unit)
 	}
 
 	if msg, ok := raw["MESSAGE"]; ok {
@@ -99,6 +99,22 @@ func parseJournalEntry(line string) (journalEntry, bool) {
 	return entry, true
 }
 
+// asJournalString extracts a string from a journal JSON field, handling both
+// plain strings and array-valued fields (CLI-19).
+func asJournalString(v interface{}) string {
+	switch val := v.(type) {
+	case string:
+		return val
+	case []interface{}:
+		for _, item := range val {
+			if s, ok := item.(string); ok && s != "" {
+				return s
+			}
+		}
+	}
+	return ""
+}
+
 // renderEntry formats a journal entry for output.
 func renderEntry(entry journalEntry, showTime bool) string {
 	var parts []string
@@ -119,7 +135,7 @@ func renderEntry(entry journalEntry, showTime bool) string {
 
 // flushEntries sorts entries by timestamp and renders them.
 func flushEntries(entries []journalEntry, showTime bool) {
-	sort.Slice(entries, func(i, j int) bool {
+	sort.SliceStable(entries, func(i, j int) bool {
 		return entries[i].timestamp < entries[j].timestamp
 	})
 	var buf strings.Builder
@@ -130,8 +146,59 @@ func flushEntries(entries []journalEntry, showTime bool) {
 	logger.Printf("%s", buf.String())
 }
 
+// validateTail checks the --tail argument: a positive integer or "all".
+func validateTail(tail string) error {
+	if tail == "" || tail == "all" {
+		return nil
+	}
+	n, err := strconv.Atoi(tail)
+	if err != nil || n <= 0 {
+		return fmt.Errorf("invalid --tail value %q: expected a positive integer or \"all\"", tail)
+	}
+	return nil
+}
+
+// buildBatchTail returns the -n argument for batch mode: journalctl's
+// implicit default is 10 lines, but batch mode documents "all".
+func buildBatchTail(tail string) string {
+	if tail == "" {
+		return "all"
+	}
+	return tail
+}
+
+// flushEntriesJSONOrText routes follow-mode flushes to the right output:
+// JSON mode emits one JSON object per line (logger output is suppressed
+// there, so text flushing would print nothing, CLI-20).
+func flushEntriesJSONOrText(entries []journalEntry, showTime bool) {
+	if output.IsJSONMode() {
+		sort.SliceStable(entries, func(i, j int) bool {
+			return entries[i].timestamp < entries[j].timestamp
+		})
+		for _, e := range entries {
+			sec := e.timestamp / 1e6
+			nsec := (e.timestamp % 1e6) * 1e6
+			line, err := json.Marshal(output.LogEntryJSON{
+				Timestamp: time.Unix(sec, nsec).UTC().Format(time.RFC3339Nano),
+				Unit:      e.unit,
+				Priority:  e.priority,
+				Message:   e.message,
+			})
+			if err != nil {
+				continue
+			}
+			fmt.Println(string(line))
+		}
+		return
+	}
+	flushEntries(entries, showTime)
+}
+
 // Logs prints logs for a deployed project's services via journalctl.
 func (o *Orchestrator) Logs(services []string, follow bool, tail, since string, showTime bool) error {
+	if err := validateTail(tail); err != nil {
+		return err
+	}
 	if since != "" {
 		normalized, err := normalizeSince(since)
 		if err != nil {
@@ -148,7 +215,11 @@ func (o *Orchestrator) Logs(services []string, follow bool, tail, since string, 
 	var unitNames []string
 	seen := make(map[string]bool)
 	for _, s := range services {
-		for _, f := range MatchAllContainers(o.projectName, state, s) {
+		matched := MatchAllContainers(o.projectName, state, s)
+		if len(matched) == 0 {
+			return fmt.Errorf("no service matching %q found in project %s", s, o.projectName)
+		}
+		for _, f := range matched {
 			unitName := ContainerFileToUnitName(f)
 			if !seen[unitName] {
 				seen[unitName] = true
@@ -226,7 +297,7 @@ func (o *Orchestrator) Logs(services []string, follow bool, tail, since string, 
 	var allEntries []journalEntry
 
 	for invocationID, units := range invocationGroups {
-		entries, err := o.collectJournalEntries(units, invocationID, tail, since)
+		entries, err := o.collectJournalEntries(units, invocationID, buildBatchTail(tail), since)
 		if err != nil {
 			return err
 		}
@@ -234,7 +305,7 @@ func (o *Orchestrator) Logs(services []string, follow bool, tail, since string, 
 	}
 
 	if len(nonRunningUnits) > 0 {
-		entries, err := o.collectJournalEntries(nonRunningUnits, "", tail, since)
+		entries, err := o.collectJournalEntries(nonRunningUnits, "", buildBatchTail(tail), since)
 		if err != nil {
 			return err
 		}
@@ -302,19 +373,24 @@ func (o *Orchestrator) collectJournalEntries(unitNames []string, invocationID, t
 	}
 
 	var entries []journalEntry
-	scanner := bufio.NewScanner(stdout)
-	for scanner.Scan() {
-		line := scanner.Text()
-		if line == "" {
-			continue
+	// bufio.Reader has no line-length cap, unlike bufio.Scanner's 64 KB
+	// default buffer: one long log line must not kill the whole logs
+	// command (CLI-19).
+	reader := bufio.NewReader(stdout)
+	for {
+		line, err := reader.ReadString('\n')
+		line = strings.TrimRight(line, "\n")
+		if line != "" {
+			if entry, ok := parseJournalEntry(line); ok {
+				entries = append(entries, entry)
+			}
 		}
-		if entry, ok := parseJournalEntry(line); ok {
-			entries = append(entries, entry)
+		if err != nil {
+			if err == io.EOF {
+				break
+			}
+			return nil, fmt.Errorf("failed reading journalctl output: %w", err)
 		}
-	}
-
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("failed reading journalctl output: %w", err)
 	}
 
 	if err := cmd.Wait(); err != nil {
@@ -406,7 +482,7 @@ func (o *Orchestrator) runJournalctlFollow(cmds []*exec.Cmd, showTime bool) erro
 		case <-ticker.C:
 			mu.Lock()
 			if len(entries) > 0 {
-				flushEntries(entries, showTime)
+				flushEntriesJSONOrText(entries, showTime)
 				entries = nil
 			}
 			mu.Unlock()
@@ -414,7 +490,7 @@ func (o *Orchestrator) runJournalctlFollow(cmds []*exec.Cmd, showTime bool) erro
 	}
 
 	mu.Lock()
-	flushEntries(entries, showTime)
+	flushEntriesJSONOrText(entries, showTime)
 	mu.Unlock()
 
 	if firstErr != nil {
@@ -423,9 +499,10 @@ func (o *Orchestrator) runJournalctlFollow(cmds []*exec.Cmd, showTime bool) erro
 	return nil
 }
 
-// FollowLogs streams all journalctl logs for every unit in the project
-// from the given timestamp onward.
-func (o *Orchestrator) FollowLogs(since, tail string, showTime bool) error {
+// FollowLogs streams journalctl logs for the project's units from the given
+// timestamp onward. When unitFilter is non-empty, only those units are
+// followed (used by `run --follow` to follow a single job, CLI-5).
+func (o *Orchestrator) FollowLogs(since, tail string, showTime bool, unitFilter ...string) error {
 	if since != "" {
 		normalized, err := normalizeSince(since)
 		if err != nil {
@@ -437,6 +514,11 @@ func (o *Orchestrator) FollowLogs(since, tail string, showTime bool) error {
 	_, state, err := o.ensureProjectDeployed()
 	if err != nil {
 		return err
+	}
+
+	filter := make(map[string]bool, len(unitFilter))
+	for _, u := range unitFilter {
+		filter[u] = true
 	}
 
 	var unitNames []string
@@ -460,9 +542,13 @@ func (o *Orchestrator) FollowLogs(since, tail string, showTime bool) error {
 		case strings.HasSuffix(f, ".cq-build"):
 			unitName = CQBuildFileToUnitName(f)
 		}
-		if unitName != "" {
-			unitNames = append(unitNames, unitName)
+		if unitName == "" {
+			continue
 		}
+		if len(filter) > 0 && !filter[unitName] {
+			continue
+		}
+		unitNames = append(unitNames, unitName)
 	}
 
 	if len(unitNames) == 0 {

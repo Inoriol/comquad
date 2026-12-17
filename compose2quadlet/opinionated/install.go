@@ -8,6 +8,11 @@ func ApplyInstallSection(units []c2qtypes.QuadletUnit, cfg *c2qtypes.Config) []c
 	}
 
 	for ui := range units {
+		// D10: job containers are started by timers or `comquad run`,
+		// never at boot (C2Q-7).
+		if isJobUnit(units[ui], cfg) {
+			continue
+		}
 		hasInstall := false
 		for _, s := range units[ui].Sections {
 			if s.Name == c2qtypes.SectionInstall {

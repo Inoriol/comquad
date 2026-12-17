@@ -93,7 +93,7 @@ func main() {
 - **`pseudo/`** — Pseudo-quadlet generator: converts `.cq-secret`, `.cq-image`, `.cq-build` units to `.service` units for features not natively supported by older Podman versions
 - **`serialization/`** — `Marshal()`, `Write()`, `WriteUnits()`, `Unmarshal()` for ini-format serialization
 
-Warnings from degraded or skipped mappings are sent through the `WithInfo` callback when configured. Fatal mappings still return an error. Environment-secret and patched-Dockerfile write failures are reported as degraded warnings.
+Warnings from degraded or skipped mappings are sent through the `WithInfo` callback when configured. Fatal mappings still return an error. Environment-secret and patched-Dockerfile write failures are reported as degraded warnings. Without `WithInfo`, warnings are only accessible through `TranspileWithWarnings()`, which returns a `TranspileResult` with the units and the collected warnings — plain `Transpile` returns just the units. Values containing newlines are rejected by the serializer.
 
 ## X-Extensions
 
@@ -186,7 +186,15 @@ Pseudo-quadlet services follow the same naming convention as native quadlet serv
 units, _ := c2q.Transpile(project,
     c2q.WithPodmanVersion(c2q.Version{Major: 4, Minor: 6}),
 )
-units = pseudo.ConvertPseudoUnits(units)  // Converts .cq-* → .service (preserving type for state tracking)
+units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir)  // Converts .cq-* → .service (preserving type for state tracking)
+```
+
+**Custom binary paths:** generated services hard-code `/usr/bin/podman` and
+`/bin/sh` by default. On layouts where they live elsewhere (NixOS, Homebrew),
+pass `pseudo.WithPodmanPath(...)` / `pseudo.WithShellPath(...)`:
+```go
+units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir,
+    pseudo.WithPodmanPath("/run/current-system/sw/bin/podman"))
 ```
 
 **Disable fallback:**
@@ -297,6 +305,26 @@ jobs:
           timezone: "Europe/Paris"
           missed_fires: one
 ```
+
+## Profiles
+
+The library supports Compose profiles for selective service activation. Profile filtering is handled at load time by compose-go — services with a `profiles:` attribute are only included in `project.Services` when their profile is active; otherwise they land in `project.DisabledServices`. Since `Transpile()` only iterates `project.Services`, profile-filtered services produce no quadlet units.
+
+**Load with profiles:**
+```go
+project, _ := c2q.LoadProject("compose.yaml", "debug", "test")
+units, _ := c2q.Transpile(project, c2q.WithProjectName("myapp"))
+```
+
+**Or via `TranspileFile`:**
+```go
+units, _ := c2q.TranspileFile("compose.yaml",
+    c2q.WithProjectName("myapp"),
+    c2q.WithProfiles([]string{"debug"}),
+)
+```
+
+`LoadProject` passes profiles to compose-go's `cli.WithDefaultProfiles()`, which also honors the `COMPOSE_PROFILES` environment variable when no profiles are explicitly provided.
 
 ## AutoNS (User Namespace Isolation)
 

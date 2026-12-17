@@ -14,7 +14,10 @@ func TestMarshal_EmptyUnit(t *testing.T) {
 		Type: c2q.UnitContainer,
 		Name: "empty",
 	}
-	out := Marshal(unit)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if out != "" {
 		t.Fatalf("expected empty string, got %q", out)
 	}
@@ -34,7 +37,10 @@ func TestMarshal_SingleSection(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
 	expected := "[Container]\nImage=nginx\nPublishPort=8080:80\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
@@ -54,7 +60,10 @@ func TestMarshal_MultiValueDirective(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
 	expected := "[Container]\nVolume=/data:/data:Z\nVolume=/tmp:/tmp\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
@@ -74,7 +83,10 @@ func TestMarshal_BooleanFlag(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
 	expected := "[Container]\nNoNewPrivileges=\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
@@ -106,14 +118,20 @@ func TestMarshal_MultipleSections(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
 	expected := "[Unit]\nRequires=db.service\n\n[Container]\nImage=nginx\n\n[Install]\nWantedBy=default.target\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
 	}
 }
 
-func TestMarshal_EmptySectionsOmitted(t *testing.T) {
+// C2Q-20: empty sections render their bare header. Quadlet accepts a
+// .network file with only a [Network] header (verified against podman
+// 6.2.0), which keeps generated default network units valid.
+func TestMarshal_EmptySectionsRenderHeader(t *testing.T) {
 	unit := c2q.QuadletUnit{
 		Type: c2q.UnitContainer,
 		Name: "web",
@@ -128,10 +146,32 @@ func TestMarshal_EmptySectionsOmitted(t *testing.T) {
 			{Name: c2q.SectionInstall},
 		},
 	}
-	out := Marshal(unit)
-	expected := "[Container]\nImage=nginx\n"
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := "[Unit]\n\n[Container]\nImage=nginx\n\n[Install]\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
+	}
+}
+
+// C2Q-20: a default network unit with an empty [Network] section
+// serializes to a bare header, not to nothing.
+func TestMarshal_EmptyNetworkSectionKeepsHeader(t *testing.T) {
+	unit := c2q.QuadletUnit{
+		Type: c2q.UnitNetwork,
+		Name: "cq-proj-default",
+		Sections: []c2q.Section{
+			{Name: c2q.SectionNetwork},
+		},
+	}
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "[Network]\n" {
+		t.Fatalf("expected %q, got %q", "[Network]\n", out)
 	}
 }
 
@@ -203,8 +243,14 @@ func TestRoundTrip_Container(t *testing.T) {
 		},
 	}
 
-	out := Marshal(unit)
-	parsed := Unmarshal(out, c2q.UnitContainer, "web")
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := Unmarshal(out, c2q.UnitContainer, "web")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if len(parsed.Sections) != len(unit.Sections) {
 		t.Fatalf("section count mismatch: %d != %d", len(parsed.Sections), len(unit.Sections))
@@ -248,7 +294,10 @@ func TestMarshal_NetworkUnit(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
 	expected := "[Network]\nSubnet=10.0.0.0/24\nGateway=10.0.0.1\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
@@ -266,9 +315,12 @@ func TestMarshal_VolumeUnit(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
-	if out != "" {
-		t.Fatalf("expected empty output for empty section, got %q", out)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "[Volume]\n" {
+		t.Fatalf("expected %q for empty section, got %q", "[Volume]\n", out)
 	}
 }
 
@@ -285,7 +337,10 @@ func TestMarshal_ImageUnit(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
 	expected := "[Image]\nImage=docker.io/library/nginx:latest\n"
 	if out != expected {
 		t.Fatalf("expected:\n%q\ngot:\n%q", expected, out)
@@ -297,7 +352,10 @@ func TestMarshal_IgnoresCommentLines(t *testing.T) {
 [Container]
 Image=nginx
 `
-	parsed := Unmarshal(data, c2q.UnitContainer, "web")
+	parsed, err := Unmarshal(data, c2q.UnitContainer, "web")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(parsed.Sections) != 1 {
 		t.Fatalf("expected 1 section, got %d", len(parsed.Sections))
 	}
@@ -418,7 +476,10 @@ func TestGoldenFiles(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out := Marshal(tt.unit)
+			out, err := Marshal(tt.unit)
+			if err != nil {
+				t.Fatal(err)
+			}
 			goldenPath := filepath.Join("..", "testdata", "serialization", tt.name+".golden")
 			want, err := os.ReadFile(goldenPath)
 			if err != nil {
@@ -446,8 +507,14 @@ func TestRoundTrip_Network(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
-	parsed := Unmarshal(out, c2q.UnitNetwork, "backend")
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := Unmarshal(out, c2q.UnitNetwork, "backend")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -465,8 +532,14 @@ func TestRoundTrip_Volume(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
-	parsed := Unmarshal(out, c2q.UnitVolume, "data")
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := Unmarshal(out, c2q.UnitVolume, "data")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -484,8 +557,14 @@ func TestRoundTrip_Image(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
-	parsed := Unmarshal(out, c2q.UnitImage, "nginx")
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := Unmarshal(out, c2q.UnitImage, "nginx")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -506,8 +585,14 @@ func TestRoundTrip_Build(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
-	parsed := Unmarshal(out, c2q.UnitBuild, "myapp")
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := Unmarshal(out, c2q.UnitBuild, "myapp")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 
@@ -525,8 +610,14 @@ func TestRoundTrip_EmptyDirective(t *testing.T) {
 			},
 		},
 	}
-	out := Marshal(unit)
-	parsed := Unmarshal(out, c2q.UnitContainer, "web")
+	out, err := Marshal(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := Unmarshal(out, c2q.UnitContainer, "web")
+	if err != nil {
+		t.Fatal(err)
+	}
 	roundTripCheck(t, unit, parsed)
 }
 

@@ -31,10 +31,10 @@ func TestVersion_Entrypoint_P3toP1(t *testing.T) {
 		if !ok {
 			t.Fatal("expected [Container] section")
 		}
-		if !hasDirectiveValue(sec.Directives, "PodmanArgs", "--entrypoint /custom-init --verbose") {
+		if !hasDirectiveValue(sec.Directives, "PodmanArgs", `--entrypoint ["/custom-init","--verbose"]`) {
 			t.Fatal("expected PodmanArgs fallback for entrypoint at 4.8")
 		}
-		if hasDirectiveValue(sec.Directives, "Entrypoint", "/custom-init --verbose") {
+		if hasDirectiveValue(sec.Directives, "Entrypoint", `["/custom-init","--verbose"]`) {
 			t.Fatal("expected no P1 Entrypoint at 4.8")
 		}
 	})
@@ -60,10 +60,10 @@ func TestVersion_Entrypoint_P3toP1(t *testing.T) {
 		if !ok {
 			t.Fatal("expected [Container] section")
 		}
-		if !hasDirectiveValue(sec.Directives, "Entrypoint", "/custom-init --verbose") {
+		if !hasDirectiveValue(sec.Directives, "Entrypoint", `["/custom-init","--verbose"]`) {
 			t.Fatal("expected P1 Entrypoint at 5.0")
 		}
-		if hasDirectiveValue(sec.Directives, "PodmanArgs", "--entrypoint /custom-init --verbose") {
+		if hasDirectiveValue(sec.Directives, "PodmanArgs", `--entrypoint ["/custom-init","--verbose"]`) {
 			t.Fatal("expected no PodmanArgs fallback at 5.0")
 		}
 	})
@@ -88,7 +88,7 @@ func TestVersion_Entrypoint_P3toP1(t *testing.T) {
 		if !ok {
 			t.Fatal("expected [Container] section")
 		}
-		if !hasDirectiveValue(sec.Directives, "Entrypoint", "/custom-init --verbose") {
+		if !hasDirectiveValue(sec.Directives, "Entrypoint", `["/custom-init","--verbose"]`) {
 			t.Fatal("expected P1 Entrypoint at latest")
 		}
 	})
@@ -174,8 +174,8 @@ func TestVersion_NetworkAliases_Gate(t *testing.T) {
 		if !ok {
 			t.Fatal("expected [Container] section")
 		}
-		if hasDirectiveValue(sec.Directives, "NetworkAlias", "www:frontend") {
-			t.Fatal("expected no NetworkAlias before 5.2")
+		if hasDirectiveValue(sec.Directives, "Network", "test-frontend.network:alias=www:alias=api") {
+			t.Fatal("expected no per-network aliases before 5.2 (MAP-25)")
 		}
 	})
 
@@ -200,8 +200,8 @@ func TestVersion_NetworkAliases_Gate(t *testing.T) {
 		if !ok {
 			t.Fatal("expected [Container] section")
 		}
-		if !hasDirectiveValue(sec.Directives, "NetworkAlias", "www:frontend") {
-			t.Fatal("expected NetworkAlias at 5.2")
+		if !hasDirectiveValue(sec.Directives, "Network", "test-frontend.network:alias=www:alias=api") {
+			t.Fatal("expected per-network aliases at 5.2 (MAP-25)")
 		}
 	})
 }

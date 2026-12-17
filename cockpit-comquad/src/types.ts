@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-FileCopyrightText: 2026 Inoriol
+
 // TypeScript types matching comquad JSON API schemas
 
 export interface Envelope<T> {
@@ -55,9 +58,9 @@ export interface Container {
     exposed_ports?: string[];
     networks?: string[];
     mounts?: string[];
-    created_at: string;
-    exited_at?: string;
-    exit_code?: number;
+    created_at?: string;
+    exited_at?: string | null;
+    exit_code?: number | null;
     dbus_active?: string;
     dbus_sub?: string;
 }

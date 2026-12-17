@@ -105,7 +105,17 @@ func MergeUnit(base, disk, new c2q.QuadletUnit) (c2q.QuadletUnit, []Conflict) {
 // Compute builds a Plan describing the changes needed without touching disk.
 // quadletDir is for quadlet units (containers, networks, volumes, images, builds).
 // systemdUnitDir is for native systemd units (timers).
+// Stale-file detection uses bare name prefix matching; use ComputeOwned when
+// an ownership predicate is available (D8).
 func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q.QuadletUnit) (Plan, error) {
+	return ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix, units, nil)
+}
+
+// ComputeOwned is Compute with an ownership predicate: a stale candidate is
+// only reported as removed when owned(name) is true. This prevents deleting
+// files that belong to sibling projects (e.g. project "app" deleting files of
+// project "app-db"). When owned is nil, the bare prefix match applies.
+func ComputeOwned(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q.QuadletUnit, owned func(name string) bool) (Plan, error) {
 	var plan Plan
 	expected := make(map[string]bool, len(units))
 
@@ -113,8 +123,11 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		filename := u.Name + "." + string(u.Type)
 		expected[filename] = true
 
-		newContent := serialization.Marshal(u)
-		
+		newContent, err := serialization.Marshal(u)
+		if err != nil {
+			return plan, err
+		}
+
 		// Timer files go to systemd unit directory, others go to quadlet directory
 		var targetDir string
 		if u.Type == "timer" {
@@ -122,7 +135,7 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		} else {
 			targetDir = quadletDir
 		}
-		
+
 		fp := FilePlan{
 			Name:            filename,
 			TargetPath:      filepath.Join(targetDir, filename),
@@ -154,11 +167,21 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 				fp.NoBaseline = true
 			}
 		default:
-			base := serialization.Unmarshal(baseContent, u.Type, u.Name)
-			disk := serialization.Unmarshal(diskContent, u.Type, u.Name)
+			base, err := serialization.Unmarshal(baseContent, u.Type, u.Name)
+			if err != nil {
+				return plan, err
+			}
+			disk, err := serialization.Unmarshal(diskContent, u.Type, u.Name)
+			if err != nil {
+				return plan, err
+			}
 			merged, conflicts := MergeUnit(base, disk, u)
 			fp.Conflicts = conflicts
-			fp.NewContent = serialization.Marshal(merged)
+			mergedContent, err := serialization.Marshal(merged)
+			if err != nil {
+				return plan, err
+			}
+			fp.NewContent = mergedContent
 			if fp.NewContent != diskContent {
 				fp.Status = StatusChanged
 			}
@@ -171,9 +194,9 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		}
 	}
 
-	stale := findStaleNames(quadletDir, prefix, expected)
-	stale = append(stale, findStaleNames(systemdUnitDir, prefix, expected)...)
-	stale = append(stale, findStaleNames(baselineDir, prefix, expected)...)
+	stale := findStaleNames(quadletDir, prefix, expected, owned)
+	stale = append(stale, findStaleNames(systemdUnitDir, prefix, expected, owned)...)
+	stale = append(stale, findStaleNames(baselineDir, prefix, expected, owned)...)
 	for _, name := range dedupe(stale) {
 		// Determine which directory this stale file is in
 		var staleDir string
@@ -182,22 +205,24 @@ func Compute(quadletDir, systemdUnitDir, baselineDir, prefix string, units []c2q
 		} else {
 			staleDir = quadletDir
 		}
-		
-		old, _, err := readFile(filepath.Join(staleDir, name))
+
+		old, oldExists, err := readFile(filepath.Join(staleDir, name))
 		if err != nil {
 			return plan, err
 		}
-		oldBaseline, _, err := readFile(filepath.Join(baselineDir, name))
+		oldBaseline, baselineExists, err := readFile(filepath.Join(baselineDir, name))
 		if err != nil {
 			return plan, err
 		}
 		plan.Files = append(plan.Files, FilePlan{
-			Name:        name,
-			TargetPath:  filepath.Join(staleDir, name),
-			BasePath:    filepath.Join(baselineDir, name),
-			Status:      StatusRemoved,
-			OldContent:  old,
-			OldBaseline: oldBaseline,
+			Name:              name,
+			TargetPath:        filepath.Join(staleDir, name),
+			BasePath:          filepath.Join(baselineDir, name),
+			Status:            StatusRemoved,
+			OldContent:        old,
+			OldTargetExists:   oldExists,
+			OldBaseline:       oldBaseline,
+			OldBaselineExists: baselineExists,
 		})
 	}
 
@@ -213,15 +238,46 @@ func Apply(quadletDir, systemdUnitDir, baselineDir string, plan Plan) (Result, e
 	if err := os.MkdirAll(quadletDir, 0755); err != nil {
 		return res, err
 	}
-	if err := os.MkdirAll(systemdUnitDir, 0755); err != nil {
-		return res, err
+	// The systemd unit directory is only needed for timer files; don't
+	// create it when the plan has none (INT-13).
+	needsSystemdUnitDir := false
+	for _, fp := range plan.Files {
+		if strings.HasSuffix(fp.Name, ".timer") {
+			needsSystemdUnitDir = true
+			break
+		}
+	}
+	if needsSystemdUnitDir {
+		if err := os.MkdirAll(systemdUnitDir, 0755); err != nil {
+			return res, err
+		}
 	}
 	if err := os.MkdirAll(baselineDir, 0755); err != nil {
 		return res, err
 	}
+	cleanupStaleTempFiles(quadletDir)
+	cleanupStaleTempFiles(baselineDir)
+	if needsSystemdUnitDir {
+		cleanupStaleTempFiles(systemdUnitDir)
+	}
 
 	var applied []FilePlan
 	for _, fp := range plan.Files {
+		// Re-read the target before writing: the plan was computed earlier
+		// and the file may have changed in between (TOCTOU, INT-13). Only
+		// creations and removals are affected (changed/removed targets must
+		// still exist with the planned old content).
+		if fp.Status == StatusChanged || fp.Status == StatusRemoved {
+			if fp.OldTargetExists {
+				current, exists, err := readFile(fp.TargetPath)
+				if err != nil {
+					return res, err
+				}
+				if !exists || current != fp.OldContent {
+					return res, fmt.Errorf("target file %s changed since the plan was computed; re-run to regenerate the plan", fp.TargetPath)
+				}
+			}
+		}
 		var err error
 		switch fp.Status {
 		case StatusCreated:
@@ -479,6 +535,20 @@ func directivesFrom(keys []string, vals map[string][]string) []c2q.Directive {
 	return dirs
 }
 
+// cleanupStaleTempFiles removes .comquad-*.tmp leftovers from interrupted
+// runs so they do not accumulate in the quadlet directory.
+func cleanupStaleTempFiles(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".comquad-") && strings.HasSuffix(e.Name(), ".tmp") {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
+}
+
 func readFile(path string) (string, bool, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -491,29 +561,51 @@ func readFile(path string) (string, bool, error) {
 }
 
 func writeFileAtomic(path, content string) error {
+	return writeFileAtomicMode(path, content, 0644)
+}
+
+// writeFileAtomicMode writes content to path atomically via a temp file and
+// rename with the given mode. The file is fsynced and the parent directory is
+// fsynced best effort, so a crash cannot leave an empty or partial file.
+// Runtime secret and state callers use 0600; quadlet and baseline files use
+// 0644 so rootful units under /etc are readable (INT-11).
+func writeFileAtomicMode(path, content string, mode os.FileMode) error {
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, ".comquad-*.tmp")
 	if err != nil {
 		return err
 	}
 	tmpName := tmp.Name()
-	if _, err := tmp.WriteString(content); err != nil {
+	fail := func(err error) error {
 		tmp.Close()
 		os.Remove(tmpName)
 		return err
 	}
+	if err := tmp.Chmod(mode); err != nil {
+		return fail(err)
+	}
+	if _, err := tmp.WriteString(content); err != nil {
+		return fail(err)
+	}
+	if err := tmp.Sync(); err != nil {
+		return fail(err)
+	}
 	if err := tmp.Close(); err != nil {
-		os.Remove(tmpName)
-		return err
+		return fail(err)
 	}
 	if err := os.Rename(tmpName, path); err != nil {
 		os.Remove(tmpName)
 		return err
 	}
+	// Best-effort directory fsync so the rename is durable.
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		d.Close()
+	}
 	return nil
 }
 
-func findStaleNames(dir, prefix string, expected map[string]bool) []string {
+func findStaleNames(dir, prefix string, expected map[string]bool, owned func(name string) bool) []string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
@@ -522,6 +614,9 @@ func findStaleNames(dir, prefix string, expected map[string]bool) []string {
 	for _, e := range entries {
 		name := e.Name()
 		if !strings.HasPrefix(name, prefix) || expected[name] || !isQuadletFile(name) {
+			continue
+		}
+		if owned != nil && !owned(name) {
 			continue
 		}
 		names = append(names, name)
@@ -542,7 +637,7 @@ func dedupe(names []string) []string {
 }
 
 func isQuadletFile(name string) bool {
-	for _, ext := range []string{".container", ".network", ".volume", ".image", ".build", ".cq-secret", ".cq-image", ".cq-build"} {
+	for _, ext := range []string{".container", ".network", ".volume", ".image", ".build", ".cq-secret", ".cq-image", ".cq-build", ".timer"} {
 		if strings.HasSuffix(name, ext) {
 			return true
 		}

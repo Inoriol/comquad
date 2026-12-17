@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestTimers_Basic(t *testing.T) {
@@ -80,28 +80,28 @@ func TestTimers_WithTimezone(t *testing.T) {
 	if timerSec == nil {
 		t.Fatal("expected [Timer] section")
 	}
-	assertDirective(t, timerSec.Directives, "OnCalendar", "Europe/Paris *-*-* 00:00:00")
+	assertDirective(t, timerSec.Directives, "OnCalendar", "*-*-* 00:00:00 Europe/Paris") // D11: timezone last
 }
 
 func TestTimers_WithMissedFires(t *testing.T) {
 	tests := []struct {
-		name           string
-		missedFires    string
+		name             string
+		missedFires      string
 		expectPersistent bool
 	}{
 		{
-			name:           "missed_fires=one",
-			missedFires:    "one",
+			name:             "missed_fires=one",
+			missedFires:      "one",
 			expectPersistent: true,
 		},
 		{
-			name:           "missed_fires=skip",
-			missedFires:    "skip",
+			name:             "missed_fires=skip",
+			missedFires:      "skip",
 			expectPersistent: false,
 		},
 		{
-			name:           "missed_fires empty defaults to one",
-			missedFires:    "",
+			name:             "missed_fires empty defaults to one",
+			missedFires:      "",
 			expectPersistent: true,
 		},
 	}

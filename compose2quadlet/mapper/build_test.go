@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestBuilds_Basic(t *testing.T) {
@@ -73,8 +73,26 @@ func TestBuilds_DockerfileInline(t *testing.T) {
 	}
 	cfg := c2qtypes.DefaultConfig()
 	units := Builds(services, cfg)
-	dirs := units[0].Sections[0].Directives
-	assertDirective(t, dirs, "File", "FROM scratch")
+	// MAP-12: dockerfile_inline is unsupported and warned, never written
+	// as File=<contents>.
+	if len(units) != 0 {
+		for _, s := range units[0].Sections {
+			for _, d := range s.Directives {
+				if d.Key == "File" && d.Values[0] == "FROM scratch" {
+					t.Fatal("dockerfile_inline must not be written as File=")
+				}
+			}
+		}
+	}
+	found := false
+	for _, w := range cfg.Warnings {
+		if w.Field == "build.dockerfile_inline" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected a warning for dockerfile_inline")
+	}
 }
 
 func TestBuilds_Target(t *testing.T) {
@@ -131,20 +149,20 @@ func TestBuilds_Tags(t *testing.T) {
 func TestBuilds_Secrets(t *testing.T) {
 	services := types.Services{
 		"web": types.ServiceConfig{
-			Name:        "web",
+			Name:         "web",
 			WorkloadSpec: types.WorkloadSpec{Build: &types.BuildConfig{Context: "/app", Secrets: []types.ServiceSecretConfig{{Source: "mysecret"}}}},
 		},
 	}
 	cfg := c2qtypes.DefaultConfig()
 	units := Builds(services, cfg)
 	dirs := units[0].Sections[0].Directives
-	assertDirective(t, dirs, "Secret", "mysecret")
+	assertDirective(t, dirs, "Secret", "id=mysecret,src=mysecret") // MAP-26: --secret syntax
 }
 
 func TestBuilds_Args(t *testing.T) {
 	services := types.Services{
 		"web": types.ServiceConfig{
-			Name:        "web",
+			Name:         "web",
 			WorkloadSpec: types.WorkloadSpec{Build: &types.BuildConfig{Context: "/app", Args: types.MappingWithEquals{"NODE_ENV": strPtr("production"), "VERSION": nil}}},
 		},
 	}
@@ -158,7 +176,7 @@ func TestBuilds_Args(t *testing.T) {
 func TestBuilds_Args_Unavailable(t *testing.T) {
 	services := types.Services{
 		"web": types.ServiceConfig{
-			Name:        "web",
+			Name:         "web",
 			WorkloadSpec: types.WorkloadSpec{Build: &types.BuildConfig{Context: "/app", Args: types.MappingWithEquals{"NODE_ENV": strPtr("production")}}},
 		},
 	}

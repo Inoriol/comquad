@@ -60,6 +60,48 @@ func setPolicyOnImageUnits(units []c2q.QuadletUnit, strategy PullStrategy) {
 	}
 }
 
+// setPolicyOnBuildUnits maps the --pull strategy onto .build units' Pull=
+// directive (podman >= 5.2.0), so `build --pull` also controls base-image
+// pulling during builds (CLI-10). Existing Pull= directives (e.g. from
+// x-build extensions) are left untouched.
+func setPolicyOnBuildUnits(units []c2q.QuadletUnit, strategy PullStrategy) {
+	var value string
+	switch strategy {
+	case PullAlways:
+		value = "always"
+	case PullNever:
+		value = "never"
+	case PullMissing:
+		value = "true"
+	default:
+		return
+	}
+	for i := range units {
+		if units[i].Type != c2q.UnitBuild {
+			continue
+		}
+		for j := range units[i].Sections {
+			if units[i].Sections[j].Name != c2q.SectionBuild {
+				continue
+			}
+			dirs := units[i].Sections[j].Directives
+			found := false
+			for k := range dirs {
+				if dirs[k].Key == "Pull" {
+					found = true
+					break
+				}
+			}
+			if !found {
+				units[i].Sections[j].Directives = append(dirs, c2q.Directive{
+					Key:    "Pull",
+					Values: []string{value},
+				})
+			}
+		}
+	}
+}
+
 func (o *Orchestrator) handleImages(projectFiles []string, units []c2q.QuadletUnit, pullStrategy string) error {
 	strat, err := ParsePullStrategy(pullStrategy)
 	if err != nil {

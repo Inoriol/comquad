@@ -6,25 +6,28 @@ import (
 
 var composeFile string
 var composeProjectName string
+var composeProfiles []string
 
 var composeCmd = &cobra.Command{
-	Use:   "compose",
-	Short: "Docker Compose compatible commands",
+	Use:              "compose",
+	Short:            "Docker Compose compatible commands",
+	TraverseChildren: true,
 	Long: `Provides docker-compose compatible CLI syntax while using comquad's systemd-native workflow.
 
-This allows users to use familiar docker-compose commands while getting comquad's unique
-features like diffs, confirmations, and quadlet generation.
+This allows users to use familiar docker-compose commands while getting comquad's
+systemd-native workflow.
 
 Key differences from docker-compose:
   - 'up' without flags follows logs (like 'docker compose up'), use '-d' to detach
-  - Changes show a diff and ask for confirmation (use '--no-diff' to skip)
+  - Changes are applied without a diff or confirmation prompt
   - Service manager is systemd (via quadlet), not direct container ops`,
 }
 
 func init() {
-	composeCmd.PersistentFlags().StringVarP(&composeFile, "file", "f", "", "Compose file path (file or directory)")
-	composeCmd.PersistentFlags().StringVarP(&composeProjectName, "project-name", "p", "", "Project name")
-	composeCmd.PersistentFlags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
+	composeCmd.Flags().StringVarP(&composeFile, "file", "f", "", "Compose file path (file or directory)")
+	composeCmd.Flags().StringVarP(&composeProjectName, "project-name", "p", "", "Project name")
+	composeCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without applying changes")
+	composeCmd.Flags().StringArrayVar(&composeProfiles, "profile", []string{}, "Specify a profile to enable")
 
 	composeCmd.AddCommand(composeUpCmd)
 	composeCmd.AddCommand(composeDownCmd)
@@ -37,4 +40,12 @@ func init() {
 	composeCmd.AddCommand(composeBuildCmd)
 	composeCmd.AddCommand(composePullCmd)
 	composeCmd.AddCommand(composeRunCmd)
+
+	for _, cmd := range []*cobra.Command{
+		composeDownCmd, composePsCmd, composeLogsCmd,
+		composeStartCmd, composeStopCmd, composeRestartCmd,
+		composeExecCmd, composeRunCmd,
+	} {
+		cmd.Flags().MarkHidden("profile")
+	}
 }

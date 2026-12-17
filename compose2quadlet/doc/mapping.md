@@ -14,11 +14,11 @@ See [Pseudo-Quadlet Fallback](#pseudo-quadlet-fallback) section for details.
 
 Sources:
 - [Compose Specification](https://github.com/compose-spec/compose-spec/blob/main/spec.md)
-- [Quadlet podman-systemd.unit(5)](../podman-systemd.unit.5.md)
-- [systemd.resource-control(5)](../systemd.resource-control)
-- [systemd.service(5)](../systemd.service)
+- [Quadlet podman-systemd.unit(5)](https://github.com/containers/podman/blob/main/docs/source/markdown/podman-systemd.unit.5.md)
+- [systemd.resource-control(5)](https://www.freedesktop.org/software/systemd/man/systemd.resource-control.html)
+- [systemd.service(5)](https://www.freedesktop.org/software/systemd/man/systemd.service.html)
 - [systemd.exec(5)](https://www.freedesktop.org/software/systemd/man/systemd.exec.html)
-- [Podman Release Notes](../podman-RELEASE_NOTES.md)
+- [Podman Release Notes](https://github.com/containers/podman/blob/main/RELEASE_NOTES.md)
 
 ## Version Column Legend
 
@@ -286,10 +286,9 @@ The **Since** column tracks the minimum version required for each mapping:
 
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
-| `cgroup: host` | 1 | `CgroupsMode=host` | `[Container]` | 5.3.0 | `podman run --cgroups=host` |
-| `cgroup: private` | 3 | `PodmanArgs=--cgroupns private` | `[Container]` | 4.6.0 | `podman run --cgroupns private` |
+| `cgroup: host` | 3 | `PodmanArgs=--cgroupns host` | `[Container]` | 4.6.0 | `podman run --cgroupns=host` |
+| `cgroup: private` | 3 | `PodmanArgs=--cgroupns private` | `[Container]` | 4.6.0 | `podman run --cgroupns=private` |
 | `cgroup_parent` | 2 | `Slice=` | `[Service]` | sd 208 | `podman run --cgroup-parent <slice>` |
-| `cgroup_parent` (alt) | 3 | `PodmanArgs=--cgroup-parent ...` | `[Container]` | 4.6.0 | `podman run --cgroup-parent <path>` |
 
 ---
 
@@ -305,7 +304,7 @@ The **Since** column tracks the minimum version required for each mapping:
 | `healthcheck.timeout` | 1 | `HealthTimeout=` | `[Container]` | 4.5.0 | `podman run --health-timeout <timeout>` |
 | `healthcheck.retries` | 1 | `HealthRetries=` | `[Container]` | 4.5.0 | `podman run --health-retries <n>` |
 | `healthcheck.start_period` | 1 | `HealthStartPeriod=` | `[Container]` | 4.5.0 | `podman run --health-start-period <period>` |
-| `healthcheck.start_interval` | 1 | `HealthStartupInterval=` | `[Container]` | 4.5.0 | `podman run --health-startup-interval <interval>` |
+| `healthcheck.start_interval` | 1 | `HealthStartupInterval=` | `[Container]` | 5.0.0 | `podman run --health-startup-interval <interval>` |
 
 ---
 
@@ -394,7 +393,7 @@ Generated as companion unit for every service with `image:`.
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
 | `networks.<name>.driver` | 1 | `Driver=` | `[Network]` | 4.4.0 | `podman network create --driver <driver>` |
-| `networks.<name>.driver_opts` | 1 | `Options=` | `[Network]` | 4.4.0 | `podman network create --opt <key>=<value>` |
+| `networks.<name>.driver_opts` | 1 | `Options=` | `[Network]` | 6.0.0 | `podman network create --opt <key>=<value>` |
 | `networks.<name>.ipam.driver` | 1 | `IPAMDriver=` | `[Network]` | 4.4.0 | `podman network create --ipam-driver <driver>` |
 | `networks.<name>.ipam.config[].subnet` | 1 | `Subnet=` | `[Network]` | 4.4.0 | `podman network create --subnet <subnet>` |
 | `networks.<name>.ipam.config[].gateway` | 1 | `Gateway=` | `[Network]` | 4.4.0 | `podman network create --gateway <gateway>` |
@@ -405,11 +404,11 @@ Generated as companion unit for every service with `image:`.
 | `networks.<name>.external` | — | *(skip generation)* | — | — | — |
 | `networks.<name>.labels` | 1 | `Label=` | `[Network]` | 5.6.0 | `podman network create --label <key>=<value>` |
 | `networks.<name>.attachable` | 4 | — | — | — | — |
-| `networks.<name>.dns` | 1 | `DNS=` | `[Network]` | 4.7.0 | `podman network create --dns <server>` |
-| `networks.<name>.interface_name` | 1 | `InterfaceName=` | `[Network]` | 5.6.0 | `podman network create --interface-name <name>` |
-| `networks.<name>.disable_dns` | 1 | `DisableDNS=` | `[Network]` | 4.4.0 | `podman network create --disable-dns` |
-| `networks.<name>.delete_on_stop` | 1 | `NetworkDeleteOnStop=` | `[Network]` | 5.5.0 | — (quadlet lifecycle management) |
 | `networks.<name>.name` | 1 | `NetworkName=` | `[Network]` | 4.7.0 | `podman network create <name>` (positional) |
+
+Note: `dns`, `interface_name`, `disable_dns` and `delete_on_stop` are not
+Compose fields; they are Quadlet-only directives settable via `x-network`
+(see section 17).
 
 ---
 
@@ -418,15 +417,12 @@ Generated as companion unit for every service with `image:`.
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
 | `volumes.<name>.driver` | 1 | `Driver=` | `[Volume]` | 4.7.0 | `podman volume create --driver <driver>` |
-| `volumes.<name>.driver_opts` | 1 | `Options=` | `[Volume]` | 6.0.0 | `podman volume create --opt <key>=<value>` |
+| `volumes.<name>.driver_opts` | 1 | `Type=` / `Device=` / `Options=` | `[Volume]` | 6.0.0 | `type`→`Type=`, `device`→`Device=`, `o`→`Options=`, others → `Options=<key>=<value>` |
 | `volumes.<name>.external` | — | *(skip generation)* | — | — | — |
 | `volumes.<name>.labels` | 1 | `Label=` | `[Volume]` | 4.7.0 | `podman volume create --label <key>=<value>` |
 | `volumes.<name>.name` | 1 | `VolumeName=` | `[Volume]` | 4.7.0 | `podman volume create <name>` (positional) |
-| `volumes.<name>.uid` | 1 | `UID=` | `[Volume]` | 6.0.0 | `podman volume create --uid <uid>` |
-| `volumes.<name>.gid` | 1 | `GID=` | `[Volume]` | 6.0.0 | `podman volume create --gid <gid>` |
-| `volumes.<name>.copy` | 1 | `Copy=` | `[Volume]` | 4.7.0 | `podman volume create --opt o=copy` |
-| `volumes.<name>.device` | 1 | `Device=` | `[Volume]` | 4.7.0 | `podman volume create --opt device=<device>` |
-| `volumes.<name>.type` | 1 | `Type=` | `[Volume]` | 4.7.0 | `podman volume create --opt type=<type>` |
+Note: `uid`, `gid`, `copy`, `device` and `type` are not Compose fields;
+they are Quadlet-only directives settable via `x-volume` (see section 17).
 
 ---
 
@@ -435,7 +431,6 @@ Generated as companion unit for every service with `image:`.
 | Compose field | P | Target directive | Target section | Since | Command line equivalent |
 |---|---|---|---|---|---|
 | `labels` (map/list) | 1 | `Label=` | `[Container]` | 4.4.0 | `podman run --label <key>=<value>` |
-| `label_file` | 1 | `Label=` | `[Container]` | — | `podman run --label-file <file>` |
 | `annotations` (map/list) | 1 | `Annotation=` | `[Container]` | 4.4.0 | `podman run --annotation <key>=<value>` |
 | `container_name` | 1 | `ContainerName=` | `[Container]` | 4.4.0 | `podman run --name <name>` |
 | `service_name` (derived from svc.Name) | 1 | `ServiceName=` | `[Container]` | 5.3.0 | — (quadlet unit naming) |
@@ -455,11 +450,11 @@ Jobs share the same namespace as services and support most container configurati
 
 | Compose field | P | Target directive | Target section | Since | Notes |
 |---|---|---|---|---|---|
-| `jobs.<name>.profiles` | 4 | — | — | — | Runtime selection; comquad handles at orchestration level |
+| `jobs.<name>.profiles` | — | *(filtered at load time)* | — | — | Filtered by `--profile` flag / `COMPOSE_PROFILES` env var; disabled jobs produce no units |
 | `jobs.<name>.extends` | 4 | — | — | — | Multi-file composition; handled by compose-go loader |
 | `jobs.<name>.triggers.manual` | — | *(orchestration only)* | — | — | Controls whether `comquad run` is allowed |
 | `jobs.<name>.triggers.schedule` | — | `OnCalendar=` | `[Timer]` | — | Cron expression → systemd calendar |
-| `jobs.<name>.triggers.schedule[].timezone` | — | `OnCalendar=<tz> <calendar>` | `[Timer]` | — | Timezone prefix for OnCalendar |
+| `jobs.<name>.triggers.schedule[].timezone` | — | `OnCalendar=<calendar> <tz>` | `[Timer]` | — | Timezone is the trailing OnCalendar component (D11) |
 | `jobs.<name>.triggers.schedule[].missed_fires` | — | `Persistent=true` | `[Timer]` | — | When `one` (default), catch up missed runs |
 | `jobs.<name>.triggers.schedule[].concurrency` | 4 | — | — | — | `forbid` is default systemd behavior |
 
@@ -505,7 +500,7 @@ WantedBy=timers.target
 | Aspect | Service | Job |
 |---|---|---|
 | Lifecycle | Long-running | Runs to completion |
-| Restart policy | `Restart=always/on-failure` | `Restart=no` (oneshot) |
+| Restart policy | `Restart=always/on-failure` | none generated (jobs run to completion) |
 | Network aliases | Auto-injected | Not injected |
 | Default network | Auto-attached | Not auto-attached |
 | Timer | N/A | Generated if `triggers.schedule` present |
@@ -520,7 +515,6 @@ WantedBy=timers.target
 | `extends` | Multi-file composition; handled by compose-go loader at parse time |
 | `external_links` | Legacy Docker feature; not a podman concept |
 | `links` | Legacy Docker feature; use `depends_on` + `networks` |
-| `profiles` | Runtime selection; comquad handles at orchestration level |
 | `scale` | Orchestration concept (replaces `deploy.replicas`) |
 | `domainname` | Swarm legacy |
 | `credential_spec` | Windows-only |
@@ -698,31 +692,8 @@ Artifact quadlets manage OCI artifacts. Entirely Quadlet-specific (since 5.7.0).
 
 ## 18. Mapping Counts
 
-| Priority | Count | Min podman/systemd |
-|---|---|---|
-| **1** Direct Quadlet | ~77 fields | 4.4.0 baseline, ~15 later additions |
-| **2** Systemd `[Service]`/`[Unit]` | ~30 fields | sd 208 baseline, ~5 later additions |
-| **3** PodmanArgs passthrough | ~15 fields | 4.6.0 (PodmanArgs added) |
-| **4** Unsupported | ~52 fields | — |
-| **—** Structural | ~15 fields | 4.4.0 baseline + jobs/timers |
-
-**Total: ~189 compose fields tracked.**
-
-### Quadlet-only directives (no Compose equivalent)
-
-| Section | Count | Notes |
-|---|---|---|
-| `[Container]` | 29 | User namespaces, health startup, reload, timezone, … |
-| `[Network]` | 1 | `ContainersConfModule=` |
-| `[Volume]` | 4 | `User=`/`Group=`/`Image=`/`ContainersConfModule=` |
-| `[Build]` | 15 | Registry auth, DNS, env, retry, … |
-| `[Image]` | 8 | Registry auth, TLS, all-tags, … |
-| `.pod` | 25 | Entire pod unit type |
-| `.kube` | 14 | Entire kube unit type |
-| `.artifact` | 13 | Entire artifact unit type |
-| `[Quadlet]` | 1 | `DefaultDependencies=` |
-
-**Total: ~110 quadlet-only directives**
+The counts in this section were hand-maintained and drifted from the code;
+they were removed. Derive counts from the tables above when needed.
 
 ## Version Requirement Summary
 
@@ -770,6 +741,8 @@ Image=docker.io/library/nginx:latest
 ```ini
 [Unit]
 Description=comquad image pull: nginx
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
@@ -782,16 +755,23 @@ WantedBy=default.target
 
 Container units reference the service via `After=<name>.service` instead of `Image=<name>.image`.
 
+The converter maps the remaining `[Image]` directives to `podman pull` flags:
+`Retry=`/`RetryDelay=` → `--retry=`/`--retry-delay=`, `TLSVerify=` →
+`--tls-verify=`, `AuthFile=` → `--authfile=`, `AllTags=true` → `--all-tags`.
+`Policy=` has no `podman pull` equivalent and is reported as a warning, as are
+unknown `[Image]` directives (nothing is silently dropped).
+
 ### `.cq-build` Fallback (Podman 4.4.0-5.1.x)
 
 For services with `build:` when Podman < 5.2.0:
 
-**Input:** Service with `build: ./app`
+**Input:** Service with `build:` (compose-go resolves the context to an
+absolute path, so the generated context is absolute):
 
 **Generated `.cq-build` unit:**
 ```ini
 [Build]
-SetWorkingDirectory=./app
+SetWorkingDirectory=/home/user/myapp/app
 ImageTag=myapp_app:latest
 ```
 
@@ -799,16 +779,24 @@ ImageTag=myapp_app:latest
 ```ini
 [Unit]
 Description=comquad image build: app
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=/path/to/app
-ExecStart=/usr/bin/podman build -t myapp_app:latest .
+WorkingDirectory=/home/user/myapp/app
+ExecStart=/usr/bin/podman build -t myapp_app:latest /home/user/myapp/app
 
 [Install]
 WantedBy=default.target
 ```
+
+The converter maps the remaining `[Build]` directives to `podman build` flags:
+`Target=` → `--target=`, `Label=` → `--label=`, `Secret=` → `--secret=`,
+`Pull=` → `--pull=`, `BuildArg=` → `--build-arg`, `PodmanArgs=` verbatim, and
+emits a warning for `Network=` (no faithful `podman build` equivalent) and for
+unknown directives (nothing is silently dropped).
 
 ### Disabling Fallback
 

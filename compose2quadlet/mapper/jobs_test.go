@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func boolPtrJob(b bool) *bool {
@@ -25,7 +25,7 @@ func TestJobContainer_Command(t *testing.T) {
 	}
 	cfg := c2qtypes.DefaultConfig()
 	dirs := JobContainer(job, cfg)
-	assertDirective(t, dirs, "Exec", "'python' 'manage.py' 'migrate'")
+	assertDirective(t, dirs, "Exec", "python manage.py migrate")
 }
 
 func TestJobContainer_Environment(t *testing.T) {

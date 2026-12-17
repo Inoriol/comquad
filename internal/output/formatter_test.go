@@ -9,6 +9,9 @@ import (
 )
 
 func TestSetJSONMode(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
+
 	SetJSONMode(true)
 	if !IsJSONMode() {
 		t.Error("expected JSONMode to be true")
@@ -20,6 +23,9 @@ func TestSetJSONMode(t *testing.T) {
 }
 
 func TestPrintJSON(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
+
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
@@ -57,6 +63,9 @@ func TestPrintJSON(t *testing.T) {
 }
 
 func TestPrintError(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
+
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
@@ -89,9 +98,14 @@ func TestPrintError(t *testing.T) {
 	}
 }
 
+func ptrTime(t time.Time) *time.Time {
+	return &t
+}
+
 func TestFormatPS(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
 	SetJSONMode(true)
-	defer SetJSONMode(false)
 
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
@@ -102,13 +116,13 @@ func TestFormatPS(t *testing.T) {
 			Name:      "test-container",
 			Image:     "nginx:latest",
 			State:     "running",
-			CreatedAt: time.Now(),
+			CreatedAt: ptrTime(time.Now()),
 		},
 	}
 
-	err := FormatPS(containers)
+	err := PrintJSON(&PSData{Containers: containers})
 	if err != nil {
-		t.Fatalf("FormatPS failed: %v", err)
+		t.Fatalf("PrintJSON failed: %v", err)
 	}
 
 	w.Close()
@@ -129,10 +143,12 @@ func TestFormatPS(t *testing.T) {
 }
 
 func TestFormatPS_NotJSONMode(t *testing.T) {
+	orig := JSONMode
+	defer func() { JSONMode = orig }()
 	SetJSONMode(false)
 
-	err := FormatPS([]ContainerJSON{})
+	err := PrintJSON(&PSData{Containers: []ContainerJSON{}})
 	if err != nil {
-		t.Errorf("FormatPS should return nil when not in JSON mode, got: %v", err)
+		t.Errorf("PrintJSON should succeed regardless of mode, got: %v", err)
 	}
 }

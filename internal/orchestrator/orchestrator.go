@@ -7,14 +7,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
-	c2q "github.com/Inoriol/comquad/compose2quadlet"
-	"github.com/Inoriol/comquad/compose2quadlet/mapper"
-	"github.com/Inoriol/comquad/compose2quadlet/pseudo"
 	"github.com/Inoriol/comquad/internal/deploy"
 	"github.com/Inoriol/comquad/internal/logger"
 	"github.com/Inoriol/comquad/internal/output"
@@ -29,9 +25,18 @@ const (
 )
 
 type Orchestrator struct {
-	projectName  string
-	cwd          string
-	composePath  string
+	projectName string
+	cwd         string
+	composePath string
+	profiles    []string
+
+	// resolvedComposeDir is set by prepareDeployment to the directory of the
+	// resolved compose file; SourcePath is recorded from it instead of the
+	// process cwd (CLI-6).
+	resolvedComposeDir string
+
+	removeNetworks func(projectName string) error
+	removeVolumes  func(projectName string) error
 
 	newState       func() (deploy.StateStore, error)
 	newSystemd     func() (deploy.SystemdClient, error)
@@ -44,6 +49,11 @@ func (o *Orchestrator) WithComposeFile(path string) *Orchestrator {
 	return o
 }
 
+func (o *Orchestrator) WithProfiles(profiles []string) *Orchestrator {
+	o.profiles = profiles
+	return o
+}
+
 func NewOrchestrator(projectName string) (*Orchestrator, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -51,11 +61,33 @@ func NewOrchestrator(projectName string) (*Orchestrator, error) {
 	}
 
 	if projectName == "" {
-		projectName = filepath.Base(cwd)
+		// Sanitize the cwd basename like docker-compose instead of failing
+		// on directories with dots or spaces (CLI-15).
+		projectName = sanitizeProjectName(filepath.Base(cwd))
 	}
 
 	if err := validateProjectName(projectName); err != nil {
 		return nil, err
+	}
+
+	return newOrchestratorRaw(projectName)
+}
+
+// NewInspectionOrchestrator builds an orchestrator for commands that do not
+// operate on a specific project (list, regenerate, check, completion); no
+// project name validation (CLI-15).
+func NewInspectionOrchestrator(projectName string) (*Orchestrator, error) {
+	return newOrchestratorRaw(projectName)
+}
+
+func newOrchestratorRaw(projectName string) (*Orchestrator, error) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get working directory: %w", err)
+	}
+
+	if projectName == "" {
+		projectName = sanitizeProjectName(filepath.Base(cwd))
 	}
 
 	return &Orchestrator{
@@ -70,6 +102,8 @@ func NewOrchestrator(projectName string) (*Orchestrator, error) {
 		listContainers: func(projectName string, all bool) ([]ContainerInfo, error) {
 			return listContainersFromPodman(projectName, all)
 		},
+		removeNetworks: deploy.RemoveNetworks,
+		removeVolumes:  deploy.RemoveVolumes,
 		newJournalCmd: func(name string, args ...string) *exec.Cmd {
 			return exec.Command(name, args...)
 		},
@@ -80,252 +114,65 @@ func (o *Orchestrator) ProjectName() string {
 	return o.projectName
 }
 
-func (o *Orchestrator) Up(upOpts UpOptions) error {
-	if !output.IsJSONMode() {
-		logger.Action("Reading compose file...")
-	}
-	composeFile := o.resolveComposeFile()
-	if composeFile == "" {
-		return fmt.Errorf("no compose file found in current directory (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)")
-	}
-
-	if !upOpts.DryRun && !deploy.StateFileExists() {
-		if !output.IsJSONMode() {
-			logger.Action("First deployment detected — checking prerequisites...")
-		}
-		if err := deploy.ValidatePodmanVersion(); err != nil {
-			return fmt.Errorf("prerequisite check failed: %w", err)
-		}
-	}
-
-	podmanVersion, versionErr := deploy.DetectPodmanVersion()
-	if versionErr != nil {
-		if !upOpts.DryRun && !output.IsJSONMode() {
-			logger.Warn("could not detect podman version, assuming latest: " + versionErr.Error())
-		}
-	}
-
-	targetDir, err := o.resolveTargetDir()
+// ListProjectNames returns the deployed project names for shell completion.
+func (o *Orchestrator) ListProjectNames() []string {
+	sm, err := o.newState()
 	if err != nil {
-		return err
+		return nil
 	}
+	var names []string
+	for _, p := range sm.ListProjects() {
+		names = append(names, p.ProjectName)
+	}
+	return names
+}
 
-	systemdUnitDir, err := o.resolveSystemdUnitDir()
+// ListServiceNames returns the deployed project's service and job short
+// names for shell completion.
+func (o *Orchestrator) ListServiceNames() []string {
+	sm, err := o.newState()
 	if err != nil {
-		return err
+		return nil
 	}
-
-	isRootless := deploy.IsRootless()
-	selinuxEnabled := deploy.IsSELinuxEnabled()
-
-	portOffset := 0
-	if isRootless {
-		portOffset = defaultPortOffset
-		if envOffset := os.Getenv("ROOTLESS_PORT_OFFSET"); envOffset != "" {
-			if parsed, err := strconv.Atoi(envOffset); err == nil && parsed > 0 {
-				portOffset = parsed
-			}
-		}
+	state, ok := sm.GetProject(o.projectName)
+	if !ok {
+		return nil
 	}
-
-	if selinuxEnabled && !output.IsJSONMode() {
-		logger.Action(fmt.Sprintf("SELinux detected, adding :z/:Z labels to volumes"))
-	}
-
-	secretsDir, err := resolveSecretsDir(o.projectName)
-	if err != nil {
-		return fmt.Errorf("failed to resolve secrets directory: %w", err)
-	}
-
-	buildCacheDir, err := resolveBuildCacheDir(o.projectName)
-	if err != nil {
-		return fmt.Errorf("failed to resolve build cache directory: %w", err)
-	}
-
-	autoNSEnabled := os.Getenv("COMQUAD_AUTONS") == "1"
-	var autoNSRange *deploy.AutoNSRange
-	if autoNSEnabled {
-		if isRootless {
-			return fmt.Errorf("COMQUAD_AUTONS=1 is only supported in rootful mode")
-		}
-		if versionErr == nil && !podmanVersion.AtLeast(4, 4) {
-			return fmt.Errorf("AutoNS requires podman >= 4.4.0 for idmap volume support")
-		}
-		if err := deploy.ValidateContainersEntry(); err != nil {
-			return err
-		}
-
-		subuidEntries, err := deploy.ParseSubuid()
-		if err != nil {
-			return fmt.Errorf("failed to parse /etc/subuid: %w", err)
-		}
-
-		stateMgr, stateErr := o.newState()
-		var usedBases []int
-		if stateErr == nil {
-			usedBases = deploy.CollectUsedBases(stateMgr.ListProjects())
-		}
-		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
-
-		composeProject, err := loadComposeProject(composeFile)
-		if err != nil {
-			return fmt.Errorf("failed to load compose project for AutoNS anchor selection: %w", err)
-		}
-		anchor := mapper.SelectAnchor(composeProject.Services)
-		if anchor == "" {
-			return fmt.Errorf("AutoNS: no services found in compose file for anchor selection")
-		}
-
-		autoNSRange = &deploy.AutoNSRange{
-			BaseUID: stackBase,
-			Size:    deploy.AutoNSRangeSize,
-			Anchor:  anchor,
-		}
-
-		if !output.IsJSONMode() {
-			logger.Action(fmt.Sprintf("AutoNS enabled: anchor=%s, uid_base=%d", anchor, stackBase))
-		}
-	}
-
-	opts := []c2q.TranspileOption{
-		c2q.WithProjectName(o.projectName),
-		c2q.WithLabels(map[string]string{
-			"com.comquad.managed": "true",
-			"com.comquad.project": o.projectName,
-		}),
-		c2q.WithAutoUpdate(),
-		c2q.WithSecretsDirectory(secretsDir),
-		c2q.WithBuildCacheDir(buildCacheDir),
-		c2q.WithDockerfileNormalization(),
-		c2q.WithoutServiceName(),
-	}
-
-	if autoNSEnabled {
-		opts = append(opts, c2q.WithAutoNS(autoNSRange.BaseUID, autoNSRange.Anchor))
-	}
-
-	if versionErr == nil {
-		opts = append(opts, c2q.WithPodmanVersion(podmanVersion))
-	}
-
-	if portOffset > 0 {
-		opts = append(opts, c2q.WithPortOffset(portOffset))
-		if !output.IsJSONMode() {
-			logger.Action(fmt.Sprintf("Applied port offset %d for rootless mode", portOffset))
-		}
-	}
-	if !output.IsJSONMode() {
-		opts = append(opts, c2q.WithInfo(logger.Action))
-	}
-	if !selinuxEnabled {
-		opts = append(opts, c2q.WithoutSELinux())
-	}
-	if upOpts.DryRun {
-		opts = append(opts, c2q.WithDryRun())
-	}
-	if os.Getenv("COMQUAD_SKIP_REGISTRY_NORMALIZATION") != "" {
-		opts = append(opts, c2q.WithoutImageNormalization())
-	}
-	if os.Getenv("COMQUAD_SYSTEMD_SPECIFIERS") != "" {
-		opts = append(opts, c2q.WithSystemdSpecifiers())
-	}
-
-	if !output.IsJSONMode() {
-		logger.Action("Transpiling compose configuration...")
-	}
-	units, err := c2q.TranspileFile(composeFile, opts...)
-	if err != nil {
-		return fmt.Errorf("transpilation failed: %w", err)
-	}
-
-	runtimeSecretsDir, err := deploy.ResolveRuntimeSecretsDir()
-	if err != nil {
-		return fmt.Errorf("failed to resolve runtime secrets directory: %w", err)
-	}
-	units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir)
-
-	strat, err := ParsePullStrategy(upOpts.PullStrategy)
-	if err != nil {
-		return err
-	}
-	setPolicyOnImageUnits(units, strat)
-	if versionErr == nil && !podmanVersion.AtLeast(5, 6) {
-		if !output.IsJSONMode() {
-			logger.Info("Policy= in .image units requires podman >= 5.6.0 — pull strategy may not be enforced")
-		}
-	}
-
-	baselineDir, err := resolveBaselineDir(o.projectName)
-	if err != nil {
-		return fmt.Errorf("failed to resolve baseline directory: %w", err)
-	}
-
 	prefix := "cq-" + o.projectName + "-"
-	plan, err := reconcile.Compute(targetDir, systemdUnitDir, baselineDir, prefix, units)
-	if err != nil {
-		return fmt.Errorf("computing changes: %w", err)
-	}
-
-	if upOpts.DryRun {
-		return o.printDryRun(units, targetDir, upOpts.PullStrategy, plan)
-	}
-
-	if !upOpts.NoDiff && o.projectDeployed() && plan.HasChanges() {
-		if output.IsJSONMode() {
-			// In JSON mode, skip diff and confirmation
-		} else {
-			fmt.Print(colorizeDiff(plan.Diff()))
-			if isTerminal(os.Stdin) {
-				proceed, err := confirmUpdate()
-				if err != nil {
-					return err
-				}
-				if !proceed {
-					logger.Print("Update cancelled — no changes applied.")
-					return nil
-				}
-			}
+	var names []string
+	for _, f := range state.Files {
+		base := filepath.Base(f)
+		if !strings.HasSuffix(base, ".container") {
+			continue
 		}
+		names = append(names, strings.TrimPrefix(strings.TrimSuffix(base, ".container"), prefix))
 	}
+	return names
+}
 
-	if !output.IsJSONMode() {
-		logger.Action("Reconciling quadlet files...")
-	}
-	result, err := reconcile.Apply(targetDir, systemdUnitDir, baselineDir, plan)
-	if err != nil {
-		return fmt.Errorf("reconciling quadlet files: %w", err)
-	}
-	o.reportReconcile(result)
-
-	projectFiles, err := o.collectProjectFiles(targetDir, systemdUnitDir)
+func (o *Orchestrator) Up(upOpts UpOptions) error {
+	prepared, err := o.prepareDeployment(upOpts.PullStrategy, upOpts.DryRun)
 	if err != nil {
 		return err
 	}
+	if prepared.dryRun {
+		return nil
+	}
 
-	if err := o.copyPseudoQuadlets(projectFiles); err != nil {
+	applied, err := o.applyDeployment(prepared, !upOpts.NoDiff)
+	if err != nil {
 		return err
 	}
-
-	priorState, hadPriorState := o.getProjectState()
-
-	if err := o.registerState(projectFiles, autoNSRange); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
-		return err
+	if applied == nil {
+		return nil // user declined the update
 	}
-
-	if !output.IsJSONMode() {
-		logger.Action("Preparing units...")
-	}
-	if err := o.prepareUnits(projectFiles, result); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
-		return err
-	}
+	result, projectFiles := applied.result, applied.projectFiles
 
 	if !output.IsJSONMode() {
 		logger.Action("Handling images...")
 	}
-	if err := o.handleImages(projectFiles, units, upOpts.PullStrategy); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
+	if err := o.handleImages(projectFiles, prepared.units, upOpts.PullStrategy); err != nil {
+		applied.rollback(o, prepared)
 		return err
 	}
 
@@ -334,7 +181,7 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 			logger.Action("Handling builds...")
 		}
 		if err := o.handleBuilds(projectFiles); err != nil {
-			o.rollbackDeploy(plan, priorState, hadPriorState)
+			applied.rollback(o, prepared)
 			return err
 		}
 	}
@@ -354,7 +201,7 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 
 	upData := &output.UpData{
 		Project:      o.projectName,
-		SourcePath:   composeFile,
+		SourcePath:   prepared.composeFile,
 		FilesWritten: baseNames(filesWritten),
 		FilesRemoved: baseNames(result.Removed),
 		UnitsStarted: unitsStarted,
@@ -376,11 +223,11 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 			logger.Action("Starting services...")
 		}
 		anchorSvc := ""
-		if autoNSRange != nil {
-			anchorSvc = autoNSRange.Anchor
+		if prepared.autoNSRange != nil {
+			anchorSvc = prepared.autoNSRange.Anchor
 		}
 		if err := o.startContainers(projectFiles, result, anchorSvc); err != nil {
-			o.rollbackDeploy(plan, priorState, hadPriorState)
+			applied.rollback(o, prepared)
 			return fmt.Errorf("failed to start services: %w", err)
 		}
 
@@ -388,7 +235,6 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 			return output.PrintJSON(upData)
 		}
 
-		logger.Success("Successfully deployed project: " + o.projectName)
 		return <-logErrCh
 	}
 
@@ -396,11 +242,11 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 		logger.Action("Starting services...")
 	}
 	anchorSvc := ""
-	if autoNSRange != nil {
-		anchorSvc = autoNSRange.Anchor
+	if prepared.autoNSRange != nil {
+		anchorSvc = prepared.autoNSRange.Anchor
 	}
 	if err := o.startContainers(projectFiles, result, anchorSvc); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
+		applied.rollback(o, prepared)
 		return fmt.Errorf("failed to start services: %w", err)
 	}
 
@@ -413,232 +259,36 @@ func (o *Orchestrator) Up(upOpts UpOptions) error {
 }
 
 func (o *Orchestrator) Build(upOpts UpOptions) error {
-	logger.Action("Reading compose file...")
-	composeFile := o.resolveComposeFile()
-	if composeFile == "" {
-		return fmt.Errorf("no compose file found in current directory (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)")
-	}
-
-	if !upOpts.DryRun && !deploy.StateFileExists() {
-		logger.Action("First deployment detected — checking prerequisites...")
-		if err := deploy.ValidatePodmanVersion(); err != nil {
-			return fmt.Errorf("prerequisite check failed: %w", err)
-		}
-	}
-
-	podmanVersion, versionErr := deploy.DetectPodmanVersion()
-	if versionErr != nil {
-		if !upOpts.DryRun {
-			logger.Warn("could not detect podman version, assuming latest: " + versionErr.Error())
-		}
-	}
-
-	targetDir, err := o.resolveTargetDir()
+	prepared, err := o.prepareDeployment(upOpts.PullStrategy, upOpts.DryRun)
 	if err != nil {
 		return err
 	}
+	if prepared.dryRun {
+		return nil
+	}
 
-	systemdUnitDir, err := o.resolveSystemdUnitDir()
+	applied, err := o.applyDeployment(prepared, !upOpts.NoDiff)
 	if err != nil {
 		return err
 	}
-
-	isRootless := deploy.IsRootless()
-	selinuxEnabled := deploy.IsSELinuxEnabled()
-
-	portOffset := 0
-	if isRootless {
-		portOffset = defaultPortOffset
-		if envOffset := os.Getenv("ROOTLESS_PORT_OFFSET"); envOffset != "" {
-			if parsed, err := strconv.Atoi(envOffset); err == nil && parsed > 0 {
-				portOffset = parsed
-			}
-		}
+	if applied == nil {
+		return nil // user declined the update
 	}
+	projectFiles := applied.projectFiles
 
-	if selinuxEnabled {
-		logger.Action(fmt.Sprintf("SELinux detected, adding :z/:Z labels to volumes"))
+	if !output.IsJSONMode() {
+		logger.Action("Handling images...")
 	}
-
-	secretsDir, err := resolveSecretsDir(o.projectName)
-	if err != nil {
-		return fmt.Errorf("failed to resolve secrets directory: %w", err)
-	}
-
-	buildCacheDir, err := resolveBuildCacheDir(o.projectName)
-	if err != nil {
-		return fmt.Errorf("failed to resolve build cache directory: %w", err)
-	}
-
-	autoNSEnabled := os.Getenv("COMQUAD_AUTONS") == "1"
-	var autoNSRange *deploy.AutoNSRange
-	if autoNSEnabled {
-		if isRootless {
-			return fmt.Errorf("COMQUAD_AUTONS=1 is only supported in rootful mode")
-		}
-		if versionErr == nil && !podmanVersion.AtLeast(4, 4) {
-			return fmt.Errorf("AutoNS requires podman >= 4.4.0 for idmap volume support")
-		}
-		if err := deploy.ValidateContainersEntry(); err != nil {
-			return err
-		}
-
-		subuidEntries, err := deploy.ParseSubuid()
-		if err != nil {
-			return fmt.Errorf("failed to parse /etc/subuid: %w", err)
-		}
-
-		stateMgr, stateErr := o.newState()
-		var usedBases []int
-		if stateErr == nil {
-			usedBases = deploy.CollectUsedBases(stateMgr.ListProjects())
-		}
-		stackBase := deploy.AllocateStackRange(subuidEntries, usedBases)
-
-		composeProject, err := loadComposeProject(composeFile)
-		if err != nil {
-			return fmt.Errorf("failed to load compose project for AutoNS anchor selection: %w", err)
-		}
-		anchor := mapper.SelectAnchor(composeProject.Services)
-		if anchor == "" {
-			return fmt.Errorf("AutoNS: no services found in compose file for anchor selection")
-		}
-
-		autoNSRange = &deploy.AutoNSRange{
-			BaseUID: stackBase,
-			Size:    deploy.AutoNSRangeSize,
-			Anchor:  anchor,
-		}
-
-		logger.Action(fmt.Sprintf("AutoNS enabled: anchor=%s, uid_base=%d", anchor, stackBase))
-	}
-
-	opts := []c2q.TranspileOption{
-		c2q.WithProjectName(o.projectName),
-		c2q.WithLabels(map[string]string{
-			"com.comquad.managed": "true",
-			"com.comquad.project": o.projectName,
-		}),
-		c2q.WithSecretsDirectory(secretsDir),
-		c2q.WithBuildCacheDir(buildCacheDir),
-		c2q.WithDockerfileNormalization(),
-		c2q.WithoutServiceName(),
-	}
-
-	if autoNSEnabled {
-		opts = append(opts, c2q.WithAutoNS(autoNSRange.BaseUID, autoNSRange.Anchor))
-	}
-
-	if versionErr == nil {
-		opts = append(opts, c2q.WithPodmanVersion(podmanVersion))
-	}
-
-	if portOffset > 0 {
-		opts = append(opts, c2q.WithPortOffset(portOffset))
-		logger.Action(fmt.Sprintf("Applied port offset %d for rootless mode", portOffset))
-	}
-	opts = append(opts, c2q.WithInfo(logger.Action))
-	if !selinuxEnabled {
-		opts = append(opts, c2q.WithoutSELinux())
-	}
-	if upOpts.DryRun {
-		opts = append(opts, c2q.WithDryRun())
-	}
-	if os.Getenv("COMQUAD_SKIP_REGISTRY_NORMALIZATION") != "" {
-		opts = append(opts, c2q.WithoutImageNormalization())
-	}
-	if os.Getenv("COMQUAD_SYSTEMD_SPECIFIERS") != "" {
-		opts = append(opts, c2q.WithSystemdSpecifiers())
-	}
-
-	logger.Action("Transpiling compose configuration...")
-	units, err := c2q.TranspileFile(composeFile, opts...)
-	if err != nil {
-		return fmt.Errorf("transpilation failed: %w", err)
-	}
-
-	runtimeSecretsDir, err := deploy.ResolveRuntimeSecretsDir()
-	if err != nil {
-		return fmt.Errorf("failed to resolve runtime secrets directory: %w", err)
-	}
-	units = pseudo.ConvertPseudoUnits(units, runtimeSecretsDir)
-
-	strat, err := ParsePullStrategy(upOpts.PullStrategy)
-	if err != nil {
-		return err
-	}
-	setPolicyOnImageUnits(units, strat)
-	if versionErr == nil && !podmanVersion.AtLeast(5, 6) {
-		logger.Info("Policy= in .image units requires podman >= 5.6.0 — pull strategy may not be enforced")
-	}
-
-	baselineDir, err := resolveBaselineDir(o.projectName)
-	if err != nil {
-		return fmt.Errorf("failed to resolve baseline directory: %w", err)
-	}
-
-	prefix := "cq-" + o.projectName + "-"
-	plan, err := reconcile.Compute(targetDir, systemdUnitDir, baselineDir, prefix, units)
-	if err != nil {
-		return fmt.Errorf("computing changes: %w", err)
-	}
-
-	if upOpts.DryRun {
-		return o.printDryRun(units, targetDir, upOpts.PullStrategy, plan)
-	}
-
-	if !upOpts.NoDiff && o.projectDeployed() && plan.HasChanges() {
-		fmt.Print(colorizeDiff(plan.Diff()))
-		if isTerminal(os.Stdin) {
-			proceed, err := confirmUpdate()
-			if err != nil {
-				return err
-			}
-			if !proceed {
-				logger.Print("Update cancelled — no changes applied.")
-				return nil
-			}
-		}
-	}
-
-	logger.Action("Reconciling quadlet files...")
-	result, err := reconcile.Apply(targetDir, systemdUnitDir, baselineDir, plan)
-	if err != nil {
-		return fmt.Errorf("reconciling quadlet files: %w", err)
-	}
-	o.reportReconcile(result)
-
-	projectFiles, err := o.collectProjectFiles(targetDir, systemdUnitDir)
-	if err != nil {
+	if err := o.handleImages(projectFiles, prepared.units, upOpts.PullStrategy); err != nil {
+		applied.rollback(o, prepared)
 		return err
 	}
 
-	if err := o.copyPseudoQuadlets(projectFiles); err != nil {
-		return err
+	if !output.IsJSONMode() {
+		logger.Action("Handling builds...")
 	}
-
-	priorState, hadPriorState := o.getProjectState()
-
-	if err := o.registerState(projectFiles, autoNSRange); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
-		return err
-	}
-
-	logger.Action("Preparing units...")
-	if err := o.prepareUnits(projectFiles, result); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
-		return err
-	}
-
-	logger.Action("Handling images...")
-	if err := o.handleImages(projectFiles, units, upOpts.PullStrategy); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
-		return err
-	}
-
-	logger.Action("Handling builds...")
 	if err := o.handleBuilds(projectFiles); err != nil {
-		o.rollbackDeploy(plan, priorState, hadPriorState)
+		applied.rollback(o, prepared)
 		return err
 	}
 
@@ -661,9 +311,24 @@ func (o *Orchestrator) getProjectState() (deploy.ProjectState, bool) {
 	return sm.GetProject(o.projectName)
 }
 
+// ownershipCheck returns the D8 ownership predicate: a quadlet file belongs
+// to this project when the state file lists it, or its project label matches,
+// or (fallback) its name prefix matches and no registered sibling project
+// ("app" vs "app-db") claims it.
+func (o *Orchestrator) ownershipCheck() func(name string) bool {
+	var store deploy.StateStore
+	if sm, err := o.newState(); err == nil {
+		store = sm
+	}
+	return func(name string) bool {
+		return deploy.OwnedByProject(store, name, o.projectName)
+	}
+}
+
 // rollbackDeploy reverts the quadlet files and baseline touched by a reconcile
 // back to their pre-deploy state, so a failed deploy leaves the previous
-// deployment intact instead of tearing it down.
+// deployment intact instead of tearing it down. Every error is logged; units
+// that were already started are stopped best effort (CLI-21).
 func (o *Orchestrator) rollbackDeploy(plan reconcile.Plan, priorState deploy.ProjectState, hadPriorState bool) {
 	for _, fp := range plan.Files {
 		if fp.Status == reconcile.StatusUnchanged {
@@ -671,30 +336,55 @@ func (o *Orchestrator) rollbackDeploy(plan reconcile.Plan, priorState deploy.Pro
 		}
 		switch fp.Status {
 		case reconcile.StatusCreated:
-			os.Remove(fp.TargetPath)
+			if err := os.Remove(fp.TargetPath); err != nil && !os.IsNotExist(err) {
+				logger.Warn("rollback: failed to remove " + fp.TargetPath + ": " + err.Error())
+			}
 		case reconcile.StatusChanged:
-			os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644)
+			if err := os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644); err != nil {
+				logger.Warn("rollback: failed to restore " + fp.TargetPath + ": " + err.Error())
+			}
 		case reconcile.StatusRemoved:
 			if fp.OldContent != "" {
-				os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644)
+				if err := os.WriteFile(fp.TargetPath, []byte(fp.OldContent), 0644); err != nil {
+					logger.Warn("rollback: failed to restore " + fp.TargetPath + ": " + err.Error())
+				}
 			}
 		}
 		if fp.OldBaseline != "" {
-			os.WriteFile(fp.BasePath, []byte(fp.OldBaseline), 0644)
+			if err := os.WriteFile(fp.BasePath, []byte(fp.OldBaseline), 0644); err != nil {
+				logger.Warn("rollback: failed to restore baseline " + fp.BasePath + ": " + err.Error())
+			}
 		} else {
-			os.Remove(fp.BasePath)
+			if err := os.Remove(fp.BasePath); err != nil && !os.IsNotExist(err) {
+				logger.Warn("rollback: failed to remove baseline " + fp.BasePath + ": " + err.Error())
+			}
 		}
 	}
 	if sm, err := o.newState(); err == nil {
 		if hadPriorState {
-			sm.RegisterProject(priorState)
-		} else {
-			sm.UnregisterProject(o.projectName)
+			if err := sm.RegisterProject(priorState); err != nil {
+				logger.Warn("rollback: failed to restore project state: " + err.Error())
+			}
+		} else if err := sm.UnregisterProject(o.projectName); err != nil {
+			logger.Warn("rollback: failed to unregister project: " + err.Error())
 		}
+	} else {
+		logger.Warn("rollback: failed to access project state: " + err.Error())
 	}
+
+	// Stop container units that were started before the failure.
 	if dbusMgr, err := o.newSystemd(); err == nil {
 		defer dbusMgr.Close()
-		dbusMgr.ReloadDaemon()
+		for _, fp := range plan.Files {
+			if fp.Status == reconcile.StatusCreated && strings.HasSuffix(fp.TargetPath, ".container") {
+				if err := dbusMgr.StopUnit(ContainerFileToUnitName(fp.TargetPath)); err != nil {
+					logger.Warn("rollback: failed to stop started unit: " + err.Error())
+				}
+			}
+		}
+		if err := dbusMgr.ReloadDaemon(); err != nil {
+			logger.Warn("rollback: failed to reload systemd: " + err.Error())
+		}
 	}
 }
 
@@ -721,21 +411,13 @@ func (o *Orchestrator) projectDeployed() bool {
 	return exists
 }
 
-func isTerminal(f *os.File) bool {
-	fi, err := f.Stat()
-	if err != nil {
-		return false
-	}
-	return (fi.Mode() & os.ModeCharDevice) != 0
-}
-
 func noColorDisabled() bool {
 	_, found := os.LookupEnv("NO_COLOR")
 	return found
 }
 
 func colorizeDiff(diff string) string {
-	if !isTerminal(os.Stdout) || noColorDisabled() {
+	if !isStdoutInteractive() || noColorDisabled() {
 		return diff
 	}
 
@@ -842,17 +524,78 @@ func validateProjectName(name string) error {
 	return nil
 }
 
-func (o *Orchestrator) resolveComposeFile() string {
-	if o.composePath != "" {
-		info, err := os.Stat(o.composePath)
-		if err == nil {
-			if info.IsDir() {
-				return findComposeFile(o.composePath)
-			}
-			return o.composePath
+// sanitizeProjectName converts a directory basename to a compose-style
+// project name: lowercased, invalid characters replaced with '-' (CLI-15).
+func sanitizeProjectName(name string) string {
+	name = strings.ToLower(name)
+	var b strings.Builder
+	for _, r := range name {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '_' {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('-')
 		}
 	}
-	return findComposeFile(o.cwd)
+	return strings.Trim(b.String(), "-")
+}
+
+// resolveComposeFile resolves the compose file: an explicit -f path, then
+// COMPOSE_FILE (single path), then the current directory (CLI-6). An explicit
+// path that does not exist is an error, not a silent cwd fallback.
+func (o *Orchestrator) resolveComposeFile() (string, error) {
+	if o.composePath != "" {
+		info, err := os.Stat(o.composePath)
+		if err != nil {
+			return "", fmt.Errorf("compose file %q not found", o.composePath)
+		}
+		if info.IsDir() {
+			found := findComposeFile(o.composePath)
+			if found == "" {
+				return "", fmt.Errorf("no compose file found in %s (looked for compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml, podman-compose.yaml, podman-compose.yml)", o.composePath)
+			}
+			return found, nil
+		}
+		return o.composePath, nil
+	}
+
+	if envPath := os.Getenv("COMPOSE_FILE"); envPath != "" {
+		if strings.Contains(envPath, ":") {
+			return "", fmt.Errorf("multiple compose files in COMPOSE_FILE are not supported yet")
+		}
+		info, err := os.Stat(envPath)
+		if err != nil {
+			return "", fmt.Errorf("compose file %q from COMPOSE_FILE not found", envPath)
+		}
+		if info.IsDir() {
+			found := findComposeFile(envPath)
+			if found == "" {
+				return "", fmt.Errorf("no compose file found in %s (from COMPOSE_FILE)", envPath)
+			}
+			return found, nil
+		}
+		return envPath, nil
+	}
+
+	return findComposeFile(o.cwd), nil
+}
+
+// resolveComposeFileLenient is the old signature for inspection commands that
+// re-parse the compose file opportunistically and ignore errors (CLI-7).
+func (o *Orchestrator) resolveComposeFileLenient() string {
+	f, err := o.resolveComposeFile()
+	if err != nil {
+		return ""
+	}
+	return f
+}
+
+// sourcePath returns the directory recorded as the project source: the
+// resolved compose file's directory when a deployment ran, else the cwd.
+func (o *Orchestrator) sourcePath() string {
+	if o.resolvedComposeDir != "" {
+		return o.resolvedComposeDir
+	}
+	return o.cwd
 }
 
 func findComposeFile(dir string) string {
@@ -918,7 +661,7 @@ func resolveBuildCacheDir(projectName string) (string, error) {
 	return filepath.Join(cacheDir, "comquad", "builds", projectName), nil
 }
 
-func loadComposeProject(composePath string) (*composetypes.Project, error) {
+func (o *Orchestrator) loadComposeProject(composePath string) (*composetypes.Project, error) {
 	absPath, err := filepath.Abs(composePath)
 	if err != nil {
 		return nil, err
@@ -930,6 +673,7 @@ func loadComposeProject(composePath string) (*composetypes.Project, error) {
 		cli.WithOsEnv,
 		cli.WithDotEnv,
 		cli.WithWorkingDirectory(dir),
+		cli.WithDefaultProfiles(o.profiles...),
 	)
 	if err != nil {
 		return nil, err

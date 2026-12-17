@@ -8,7 +8,7 @@ vi.mock('../src/client');
 
 describe('App', () => {
     const mockProjects = [
-        { name: 'test-project', status: 'running', services: 2, source_path: '/home/user/test', files: 5 }
+        { name: 'test-project', status: 'healthy' as const, services: '2/2', source_path: '/home/user/test', files: 5 }
     ];
 
     beforeEach(() => {

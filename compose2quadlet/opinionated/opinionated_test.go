@@ -150,7 +150,7 @@ func TestApplyReferences_SecretVolume(t *testing.T) {
 	cfg.ProjectName = "myapp"
 
 	result := ApplyReferences(units, cfg)
-	
+
 	var containerSec, unitSec *c2qtypes.Section
 	for i := range result[0].Sections {
 		switch result[0].Sections[i].Name {
@@ -160,12 +160,12 @@ func TestApplyReferences_SecretVolume(t *testing.T) {
 			unitSec = &result[0].Sections[i]
 		}
 	}
-	
+
 	if containerSec == nil {
 		t.Fatal("Container section not found")
 	}
 	assertDirectiveValue(t, *containerSec, "Secret", "cq-myapp-db_password")
-	
+
 	if unitSec == nil {
 		t.Fatal("Unit section not found")
 	}
@@ -185,7 +185,7 @@ func TestApplyReferences_SecretWithOptions(t *testing.T) {
 	cfg.ProjectName = "myapp"
 
 	result := ApplyReferences(units, cfg)
-	
+
 	var containerSec, unitSec *c2qtypes.Section
 	for i := range result[0].Sections {
 		switch result[0].Sections[i].Name {
@@ -195,12 +195,12 @@ func TestApplyReferences_SecretWithOptions(t *testing.T) {
 			unitSec = &result[0].Sections[i]
 		}
 	}
-	
+
 	if containerSec == nil {
 		t.Fatal("Container section not found")
 	}
 	assertDirectiveValue(t, *containerSec, "Secret", "cq-myapp-db_password,target=/custom/path,uid=1000,gid=1000,mode=0400")
-	
+
 	if unitSec == nil {
 		t.Fatal("Unit section not found")
 	}
@@ -220,7 +220,7 @@ func TestApplyReferences_SecretWithTypeEnv(t *testing.T) {
 	cfg.ProjectName = "myapp"
 
 	result := ApplyReferences(units, cfg)
-	
+
 	var containerSec *c2qtypes.Section
 	for i := range result[0].Sections {
 		if result[0].Sections[i].Name == c2qtypes.SectionContainer {
@@ -318,7 +318,7 @@ func TestApplySELinux_Volume(t *testing.T) {
 
 	result := ApplySELinux(units, cfg)
 	sec := result[0].Sections[0]
-	assertDirectiveValue(t, sec, "Volume", "/data:/data,Z")
+	assertDirectiveValue(t, sec, "Volume", "/data:/data:Z") // C2Q-6: options field
 }
 
 func TestApplySELinux_Volume_Shared(t *testing.T) {
@@ -330,11 +330,12 @@ func TestApplySELinux_Volume_Shared(t *testing.T) {
 		}),
 	}
 	cfg := c2qtypes.DefaultConfig()
+	cfg.ProjectName = "myapp" // C2Q-5: the prefix is stripped exactly
 	cfg.SharedVolumes = map[string]bool{"data": true}
 
 	result := ApplySELinux(units, cfg)
 	sec := result[0].Sections[0]
-	assertDirectiveValue(t, sec, "Volume", "cq-myapp-data.volume:/data,z")
+	assertDirectiveValue(t, sec, "Volume", "cq-myapp-data.volume:/data:z") // C2Q-6
 }
 
 func TestApplySELinux_Mount(t *testing.T) {

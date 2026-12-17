@@ -2,17 +2,19 @@ package mapper
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Directive {
 	var dirs []c2qtypes.Directive
+	warnUnsupportedFields(svc, cfg)
 	dirs = append(dirs, t0Container(svc, cfg)...)
 	dirs = append(dirs, t1Container(svc, cfg)...)
 	dirs = append(dirs, t3Container(svc, cfg)...)
@@ -78,9 +80,9 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 	if len(svc.Entrypoint) > 0 {
 		if cfg.PodmanVersion.AtLeast(5, 0) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "Entrypoint", Values: []string{strings.Join(svc.Entrypoint, " ")}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "Entrypoint", Values: []string{formatEntrypoint(svc.Entrypoint)}})
 		} else {
-			dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--entrypoint " + strings.Join(svc.Entrypoint, " ")}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--entrypoint " + formatEntrypoint(svc.Entrypoint)}})
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningDegraded,
 				Service: svc.Name,
@@ -135,21 +137,10 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 			dirs = append(dirs, c2qtypes.Directive{Key: "Memory", Values: []string{strconv.FormatInt(int64(svc.MemLimit), 10)}})
 		}
 	}
-	if svc.Cgroup == "host" {
-		if cfg.PodmanVersion.AtLeast(5, 3) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "CgroupsMode", Values: []string{"host"}})
-		} else {
-			cfg.Warn(c2qtypes.Warning{
-				Level:   c2qtypes.WarningSkipped,
-				Service: svc.Name,
-				Field:   "cgroup",
-				Message: "requires podman >= 5.3.0",
-				Since:   "5.3.0",
-			})
-		}
-	}
-	if svc.Cgroup == "private" {
-		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--cgroupns private"}})
+	// MAP-11: compose cgroup (host|private) is the cgroup namespace mode,
+	// so it maps to podman's --cgroupns for both values.
+	if svc.Cgroup == "host" || svc.Cgroup == "private" {
+		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--cgroupns " + svc.Cgroup}})
 	}
 
 	if svc.UserNSMode != "" {
@@ -252,7 +243,7 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 	if svc.StopGracePeriod != nil {
 		if cfg.PodmanVersion.AtLeast(5, 0) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "StopTimeout", Values: []string{time.Duration(*svc.StopGracePeriod).String()}})
+			dirs = append(dirs, c2qtypes.Directive{Key: "StopTimeout", Values: []string{formatStopTimeout(time.Duration(*svc.StopGracePeriod))}})
 		} else {
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningSkipped,
@@ -278,7 +269,17 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 	if svc.PullPolicy != "" {
 		if cfg.PodmanVersion.AtLeast(4, 6) {
-			dirs = append(dirs, c2qtypes.Directive{Key: "Pull", Values: []string{svc.PullPolicy}})
+			// MAP-21: unsupported values warn, never pass through raw.
+			if policy := composePolicyToQuadlet(svc.PullPolicy); policy != "" {
+				dirs = append(dirs, c2qtypes.Directive{Key: "Pull", Values: []string{policy}})
+			} else if cfg != nil {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "pull_policy",
+					Message: fmt.Sprintf("pull_policy %q has no podman equivalent, skipped", svc.PullPolicy),
+				})
+			}
 		} else {
 			cfg.Warn(c2qtypes.Warning{
 				Level:   c2qtypes.WarningSkipped,
@@ -323,8 +324,10 @@ func t0Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 
 func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 	p4 := func(field, message string) {
+		// MAP-33: informational level — these fields are handled or
+		// intentionally unsupported, not degraded.
 		cfg.Warn(c2qtypes.Warning{
-			Level:   c2qtypes.WarningSkipped,
+			Level:   c2qtypes.WarningInfo,
 			Service: svc.Name,
 			Field:   field,
 			Message: message,
@@ -339,9 +342,6 @@ func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 	}
 	if len(svc.Links) > 0 {
 		p4("links", "legacy Docker field")
-	}
-	if len(svc.Profiles) > 0 {
-		p4("profiles", "handled by comquad at runtime")
 	}
 	if svc.Scale != nil && *svc.Scale > 0 {
 		p4("scale", "replaces deploy.replicas (Swarm orchestration)")
@@ -406,13 +406,13 @@ func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 
 	for _, v := range svc.Volumes {
 		if v.Consistency != "" {
-			p4("volumes." + v.Target + ".consistency", "inconsequential in podman")
+			p4("volumes."+v.Target+".consistency", "inconsequential in podman")
 		}
 		if v.Volume != nil && v.Volume.Subpath != "" {
-			p4("volumes." + v.Target + ".subpath", "Docker engine only (compose 2.27+)")
+			p4("volumes."+v.Target+".subpath", "Docker engine only (compose 2.27+)")
 		}
 		if v.Image != nil && v.Image.SubPath != "" {
-			p4("volumes." + v.Target + ".subpath", "Docker engine only")
+			p4("volumes."+v.Target+".subpath", "Docker engine only")
 		}
 	}
 
@@ -422,18 +422,18 @@ func warnP4Container(svc types.ServiceConfig, cfg *c2qtypes.Config) {
 			continue
 		}
 		if net.Priority != 0 {
-			p4("networks." + name + ".priority", "Swarm/compose concept")
+			p4("networks."+name+".priority", "Swarm/compose concept")
 		}
 		if len(net.DriverOpts) > 0 {
-			p4("networks." + name + ".driver_opts", "per-service network opts not supported")
+			p4("networks."+name+".driver_opts", "per-service network opts not supported")
 		}
 	}
 
 	if strings.HasPrefix(svc.Ipc, "service:") {
-		p4("ipc:" + svc.Ipc, "no container IPC sharing")
+		p4("ipc:"+svc.Ipc, "no container IPC sharing")
 	}
 	if strings.HasPrefix(svc.Pid, "service:") {
-		p4("pid:" + svc.Pid, "no container PID namespace sharing")
+		p4("pid:"+svc.Pid, "no container PID namespace sharing")
 	}
 }
 
@@ -441,11 +441,7 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	var dirs []c2qtypes.Directive
 
 	if len(svc.Command) > 0 {
-		var quoted []string
-		for _, cmd := range svc.Command {
-			quoted = append(quoted, "'"+cmd+"'")
-		}
-		dirs = append(dirs, c2qtypes.Directive{Key: "Exec", Values: []string{strings.Join(quoted, " ")}})
+		dirs = append(dirs, c2qtypes.Directive{Key: "Exec", Values: []string{formatCommand(svc.Command)}})
 	}
 
 	for _, k := range sortedKeys(svc.Environment) {
@@ -499,17 +495,17 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 		for _, k := range sortedKeys(svc.LogOpt) {
 			if cfg.PodmanVersion.AtLeast(5, 2) {
 				dirs = append(dirs, c2qtypes.Directive{Key: "LogOpt", Values: []string{k + "=" + svc.LogOpt[k]}})
-		} else {
-			cfg.Warn(c2qtypes.Warning{
-				Level:   c2qtypes.WarningSkipped,
-				Service: svc.Name,
-				Field:   "logging.options",
-				Message: "requires podman >= 5.2.0",
-				Since:   "5.2.0",
-			})
+			} else {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "logging.options",
+					Message: "requires podman >= 5.2.0",
+					Since:   "5.2.0",
+				})
+			}
 		}
 	}
-}
 
 	if svc.PidsLimit != 0 {
 		if cfg.PodmanVersion.AtLeast(4, 7) {
@@ -524,7 +520,6 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 			})
 		}
 	}
-
 
 	if len(svc.ExtraHosts) > 0 {
 		if cfg.PodmanVersion.AtLeast(5, 3) {
@@ -545,21 +540,76 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	}
 
 	for _, v := range svc.Volumes {
-		if v.Type == types.VolumeTypeBind {
+		switch v.Type {
+		case types.VolumeTypeBind:
+			if !cfg.PodmanVersion.AtLeast(4, 5) {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes.type=bind",
+					Message: "Mount= bind syntax requires podman >= 4.5.0",
+					Since:   "4.5.0",
+				})
+				continue
+			}
+			if v.Bind != nil && !bool(v.Bind.CreateHostPath) {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes.bind.create_host_path",
+					Message: "podman does not create missing host paths automatically; the deployment fails when the source is absent",
+				})
+			}
+			if strings.Contains(v.Source, ",") || strings.Contains(v.Target, ",") {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes",
+					Message: "paths containing commas cannot be expressed in Mount= syntax",
+				})
+				continue
+			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "Mount", Values: []string{formatBindMount(v, cfg.WorkingDirectory)}})
-		} else if v.Type == types.VolumeTypeTmpfs {
+		case types.VolumeTypeTmpfs:
+			if !cfg.PodmanVersion.AtLeast(4, 5) {
+				cfg.Warn(c2qtypes.Warning{
+					Level:   c2qtypes.WarningSkipped,
+					Service: svc.Name,
+					Field:   "volumes.type=tmpfs",
+					Message: "Tmpfs= requires podman >= 4.5.0",
+					Since:   "4.5.0",
+				})
+				continue
+			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "Tmpfs", Values: []string{formatTmpfsMount(v)}})
-		} else {
+		case types.VolumeTypeVolume, "":
+			if v.Source == "" {
+				// Anonymous volume: no source, no rw suffix needed (MAP-17).
+				vol := v.Target
+				if v.ReadOnly {
+					vol += ":ro"
+				}
+				dirs = append(dirs, c2qtypes.Directive{Key: "Volume", Values: []string{vol}})
+				continue
+			}
 			vol := v.String()
 			if colon := strings.IndexByte(vol, ':'); colon > 0 {
 				vol = vol[:colon] + ".volume" + vol[colon:]
 			}
 			dirs = append(dirs, c2qtypes.Directive{Key: "Volume", Values: []string{vol}})
+		default:
+			// image, npipe, cluster have no Quadlet equivalent (MAP-17).
+			cfg.Warn(c2qtypes.Warning{
+				Level:   c2qtypes.WarningSkipped,
+				Service: svc.Name,
+				Field:   "volumes.type=" + v.Type,
+				Message: "volume type " + v.Type + " has no Quadlet equivalent, skipped",
+			})
 		}
 	}
 
 	for _, p := range svc.Ports {
-		dirs = append(dirs, c2qtypes.Directive{Key: "PublishPort", Values: []string{formatPort(p)}})
+		dirs = append(dirs, c2qtypes.Directive{Key: "PublishPort", Values: []string{FormatPortWithConfig(p, svc.Name, cfg)}})
 	}
 
 	if svc.NetworkMode == "host" {
@@ -582,31 +632,34 @@ func t1Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	} else if svc.NetworkMode == "" || svc.NetworkMode == "bridge" {
 		for _, name := range sortedKeys(svc.Networks) {
 			net := svc.Networks[name]
-			dirs = append(dirs, c2qtypes.Directive{Key: "Network", Values: []string{name + ".network"}})
-			if net == nil {
-				continue
-			}
-			if net.Ipv4Address != "" {
-				dirs = append(dirs, c2qtypes.Directive{Key: "IP", Values: []string{net.Ipv4Address}})
-			}
-			if net.Ipv6Address != "" {
-				dirs = append(dirs, c2qtypes.Directive{Key: "IP6", Values: []string{net.Ipv6Address}})
-			}
-			if len(net.Aliases) > 0 {
-				if cfg.PodmanVersion.AtLeast(5, 2) {
-					for _, alias := range net.Aliases {
-						dirs = append(dirs, c2qtypes.Directive{Key: "NetworkAlias", Values: []string{alias + ":" + name}})
+			value := name + ".network"
+			if net != nil {
+				if net.Ipv4Address != "" {
+					dirs = append(dirs, c2qtypes.Directive{Key: "IP", Values: []string{net.Ipv4Address}})
+				}
+				if net.Ipv6Address != "" {
+					dirs = append(dirs, c2qtypes.Directive{Key: "IP6", Values: []string{net.Ipv6Address}})
+				}
+				// MAP-25: NetworkAlias= applies to ALL networks listed with
+				// Network=, so per-network aliases use the per-network
+				// option form Network=<name>.network:alias=<a>.
+				if len(net.Aliases) > 0 {
+					if cfg.PodmanVersion.AtLeast(5, 2) {
+						for _, alias := range net.Aliases {
+							value += ":alias=" + alias
+						}
+					} else {
+						cfg.Warn(c2qtypes.Warning{
+							Level:   c2qtypes.WarningSkipped,
+							Service: svc.Name,
+							Field:   "networks." + name + ".aliases",
+							Message: "per-network options require podman >= 5.2.0",
+							Since:   "5.2.0",
+						})
 					}
-				} else {
-					cfg.Warn(c2qtypes.Warning{
-						Level:   c2qtypes.WarningSkipped,
-						Service: svc.Name,
-						Field:   "networks." + name + ".aliases",
-						Message: "requires podman >= 5.2.0",
-						Since:   "5.2.0",
-					})
 				}
 			}
+			dirs = append(dirs, c2qtypes.Directive{Key: "Network", Values: []string{value}})
 		}
 	}
 
@@ -711,13 +764,15 @@ func t3Container(svc types.ServiceConfig, cfg *c2qtypes.Config) []c2qtypes.Direc
 	if svc.OomKillDisable {
 		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--oom-kill-disable"}})
 	}
-	if svc.CgroupParent != "" {
-		dirs = append(dirs, c2qtypes.Directive{Key: "PodmanArgs", Values: []string{"--cgroup-parent " + svc.CgroupParent}})
-	}
 	return dirs
 }
 
 func buildImageTag(svc types.ServiceConfig, cfg *c2qtypes.Config) string {
+	// MAP-22: an explicit image: names the built image; build.tags take
+	// precedence only when they are explicitly set.
+	if svc.Image != "" {
+		return normalizeImageForBuild(svc.Image, cfg)
+	}
 	if svc.Build != nil && len(svc.Build.Tags) > 0 {
 		return svc.Build.Tags[0]
 	}
@@ -726,4 +781,22 @@ func buildImageTag(svc types.ServiceConfig, cfg *c2qtypes.Config) string {
 		tag = cfg.ProjectName + "_" + svc.Name + ":latest"
 	}
 	return tag
+}
+
+func normalizeImageForBuild(img string, cfg *c2qtypes.Config) string {
+	if cfg.SkipImageNormalization {
+		return img
+	}
+	return normalizeImage(img)
+}
+
+// formatStopTimeout renders a compose stop_grace_period duration as the
+// integer seconds Podman's StopTimeout expects (MAP-7), rounding up
+// sub-second durations.
+func formatStopTimeout(d time.Duration) string {
+	secs := int(math.Ceil(d.Seconds()))
+	if secs < 1 {
+		secs = 1
+	}
+	return strconv.Itoa(secs)
 }

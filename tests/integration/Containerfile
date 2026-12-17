@@ -1,7 +1,31 @@
 FROM fedora:43
 
+# Pin the Go toolchain to the version in go.mod (BLD-8: Fedora's golang
+# package lags behind and GOTOOLCHAIN=local fails on a mismatch).
+# Checksums are from https://go.dev/dl/?mode=json&include=all.
+ARG GO_VERSION=1.26.11
+ARG GO_AMD64_SHA256=9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
+ARG GO_ARM64_SHA256=6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e
+
+RUN set -eu; \
+    dnf install -y curl tar; \
+    case "$(uname -m)" in \
+        x86_64)  goarch=amd64; sha="$GO_AMD64_SHA256" ;; \
+        aarch64) goarch=arm64; sha="$GO_ARM64_SHA256" ;; \
+        *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    file="go${GO_VERSION}.linux-${goarch}.tar.gz"; \
+    curl -fsSL -o "/tmp/${file}" "https://go.dev/dl/${file}"; \
+    echo "${sha}  /tmp/${file}" | sha256sum -c -; \
+    rm -rf /usr/local/go; \
+    tar -C /usr/local -xzf "/tmp/${file}"; \
+    rm -f "/tmp/${file}"; \
+    dnf clean all
+
+ENV GOTOOLCHAIN=local
+ENV PATH=/usr/local/go/bin:$PATH
+
 RUN dnf install -y \
-    golang \
     podman \
     systemd \
     sudo \
@@ -21,8 +45,10 @@ RUN useradd -m -s /bin/bash testuser \
 
 RUN mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/testuser
 
-COPY tests/integration/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+# Rootless podman inside the container needs newuidmap/newgidmap to be
+# able to map the subuid ranges (observed on podman 6.x images where the
+# rpm file caps are not applied).
+RUN chmod u+s /usr/bin/newuidmap /usr/bin/newgidmap
 
 STOPSIGNAL SIGRTMIN+3
 VOLUME ["/sys/fs/cgroup"]

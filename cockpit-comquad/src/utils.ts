@@ -1,4 +1,8 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-FileCopyrightText: 2026 Inoriol
+
 import type React from 'react';
+import { _ } from './i18n';
 
 export type StatusColor = 'green' | 'grey' | 'orange' | 'red' | 'blue';
 
@@ -20,17 +24,7 @@ export const getStatusColor = (status: string): StatusColor => {
     }
 };
 
-export const getFileStatusColor = (status: string): 'green' | 'blue' | 'red' | 'orange' => {
-    switch (status) {
-        case 'created': return 'green';
-        case 'changed': return 'blue';
-        case 'removed': return 'red';
-        default: return 'orange';
-    }
-};
-
 export const toggleSetItem = (
-    set: Set<string>,
     setFn: React.Dispatch<React.SetStateAction<Set<string>>>,
     item: string
 ) => {
@@ -45,24 +39,24 @@ export const toggleSetItem = (
     });
 };
 
-export const COMQAD_PATHS = [
-    '/usr/local/bin/comquad',
-    '/usr/bin/comquad',
-    '/opt/comquad/comquad'
-] as const;
-
-export const COMPOSE_FILES = [
-    'compose.yaml',
-    'compose.yml',
-    'docker-compose.yaml',
-    'docker-compose.yml',
-    'podman-compose.yaml',
-    'podman-compose.yml'
-] as const;
-
-export const COLORS = {
-    muted: '#6a6e73',
-    border: '#ddd',
-    textSecondary: '#666',
-    background: '#f0f0f0'
-} as const;
+// CKP-22: dynamic status values (project, service, container and file
+// statuses) are translated with explicit msgids. Unknown values fall
+// through untranslated so new states remain visible.
+export const translateStatus = (status: string): string => {
+    switch (status) {
+        case 'healthy': return _('healthy');
+        case 'up': return _('up');
+        case 'stopped': return _('stopped');
+        case 'degraded': return _('degraded');
+        case 'unknown': return _('unknown');
+        case 'running': return _('running');
+        case 'exited': return _('exited');
+        case 'created': return _('created');
+        case 'dead': return _('dead');
+        case 'paused': return _('paused');
+        case 'restarting': return _('restarting');
+        case 'changed': return _('changed');
+        case 'removed': return _('removed');
+        default: return status;
+    }
+};

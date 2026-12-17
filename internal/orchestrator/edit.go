@@ -81,6 +81,9 @@ func (o *Orchestrator) openAndReload(files []string, noReload bool) error {
 
 	editorEnv := os.Getenv("EDITOR")
 	if editorEnv == "" {
+		if !isStdinInteractive() {
+			return fmt.Errorf("no EDITOR set and stdin is not a terminal; set EDITOR explicitly (e.g. EDITOR=true comquad edit) or run from an interactive terminal")
+		}
 		editorEnv = findDefaultEditor()
 	}
 
@@ -170,11 +173,18 @@ func (o *Orchestrator) openAndReload(files []string, noReload bool) error {
 		return fmt.Errorf("failed to reload systemd daemon: %w", err)
 	}
 
-	// Restart changed container units
+	// Restart changed container units (jobs are excluded: editing a job's
+	// unit must not run the job, CLI-28)
+	jobNames := o.jobNamesForState(o.jobState())
 	var restartCount int
 	var failedCount int
 	for _, f := range changedFiles {
 		if strings.HasSuffix(f, ".container") {
+			base := strings.TrimSuffix(filepath.Base(f), ".container")
+			short := strings.TrimPrefix(base, "cq-"+o.projectName+"-")
+			if jobNames[short] {
+				continue
+			}
 			unitName := ContainerFileToUnitName(f)
 			logger.Printf("Restarting unit: %s\n", unitName)
 			if err := dbusMgr.RestartUnit(unitName); err != nil {

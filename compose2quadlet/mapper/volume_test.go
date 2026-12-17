@@ -3,8 +3,8 @@ package mapper
 import (
 	"testing"
 
-	"github.com/compose-spec/compose-go/v2/types"
 	c2qtypes "github.com/Inoriol/comquad/compose2quadlet/internal/types"
+	"github.com/compose-spec/compose-go/v2/types"
 )
 
 func TestVolumes_Basic(t *testing.T) {
@@ -63,8 +63,9 @@ func TestVolumes_DriverOpts(t *testing.T) {
 	cfg := c2qtypes.DefaultConfig()
 	units := Volumes(volumes, cfg)
 	dirs := units[0].Sections[0].Directives
-	assertDirective(t, dirs, "Options", "type=nfs")
-	assertDirective(t, dirs, "Options", "o=addr=10.0.0.1")
+	// NFS-style opts map to the dedicated directives (MAP-26 docs pass).
+	assertDirective(t, dirs, "Type", "nfs")
+	assertDirective(t, dirs, "Options", "addr=10.0.0.1")
 }
 
 func TestVolumes_DriverOpts_Unavailable(t *testing.T) {

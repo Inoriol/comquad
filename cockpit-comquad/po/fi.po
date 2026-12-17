@@ -5,8 +5,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cockpit-comquad\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"Report-Msgid-Bugs-To: https://github.com/Inoriol/comquad/issues\n"
+"POT-Creation-Date: 2026-12-15 23:43+0900\n"
 "PO-Revision-Date: 2026-01-01 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Finnish\n"
@@ -16,342 +16,485 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/app.tsx
-msgid "Comquad Stacks"
-msgstr "Comquad-pinot"
-
-#: src/app.tsx
-msgid "Deploy Stack"
-msgstr "Ota pino käyttöön"
-
-#: src/app.tsx
-msgid "Refresh"
-msgstr "Päivitä"
-
-#: src/app.tsx
-msgid "Error loading projects"
-msgstr "Virhe projektien lataamisessa"
-
-#: src/app.tsx
-msgid "Retry"
-msgstr "Yritä uudelleen"
-
-#: src/app.tsx
-msgid "Loading projects..."
-msgstr "Ladataan projekteja..."
-
-#: src/app.tsx
-msgid "No stacks deployed"
-msgstr "Ei käyttöönotettuja pinoja"
-
-#: src/app.tsx
-msgid "Deploy your first compose.yaml to get started."
-msgstr "Ota ensimmäinen compose.yaml käyttöön aloittaaksesi."
-
-#: src/app.tsx
+#: src/app.tsx:31
 msgid "Failed to load projects"
 msgstr "Projektien lataaminen epäonnistui"
 
-#: src/ProjectsList.tsx
+#: src/app.tsx:93
+msgid "Comquad Stacks"
+msgstr "Comquad-pinot"
+
+#: src/app.tsx:100 src/ProjectDetail.tsx:258
+msgid "Refresh"
+msgstr "Päivitä"
+
+#: src/app.tsx:105 src/app.tsx:135 src/StackDeploy.tsx:130
+#: src/StackDeploy.tsx:210
+msgid "Deploy Stack"
+msgstr "Ota pino käyttöön"
+
+#: src/app.tsx:114
+msgid "Error loading projects"
+msgstr "Virhe projektien lataamisessa"
+
+#: src/app.tsx:117
+msgid "Retry"
+msgstr "Yritä uudelleen"
+
+#: src/app.tsx:124
+msgid "Loading projects..."
+msgstr "Ladataan projekteja..."
+
+#: src/app.tsx:130
+msgid "No stacks deployed"
+msgstr "Ei käyttöönotettuja pinoja"
+
+#: src/app.tsx:132
+msgid "Deploy your first compose.yaml to get started."
+msgstr "Ota ensimmäinen compose.yaml käyttöön aloittaaksesi."
+
+#: src/ProjectsList.tsx:18
 msgid "Projects table"
 msgstr "Projektien taulukko"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:21 src/ProjectsList.tsx:36 src/ProjectDetail.tsx:329
+#: src/ProjectDetail.tsx:339 src/ProjectDetail.tsx:377
+#: src/ProjectDetail.tsx:388 src/ProjectDetail.tsx:446
+#: src/ProjectDetail.tsx:456 src/ProjectDetail.tsx:528
+#: src/ProjectDetail.tsx:536
 msgid "Name"
 msgstr "Nimi"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:22 src/ProjectsList.tsx:39 src/ProjectDetail.tsx:330
+#: src/ProjectDetail.tsx:340 src/ProjectDetail.tsx:378
+#: src/ProjectDetail.tsx:389
 msgid "Status"
 msgstr "Tila"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:23 src/ProjectsList.tsx:44 src/ProjectDetail.tsx:308
+#: src/ProjectDetail.tsx:322
 msgid "Services"
 msgstr "Palvelut"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:24 src/ProjectsList.tsx:47 src/ProjectDetail.tsx:370
+msgid "Jobs"
+msgstr ""
+
+#: src/ProjectsList.tsx:25 src/ProjectsList.tsx:52 src/ProjectDetail.tsx:302
 msgid "Source Path"
 msgstr "Lähdepolku"
 
-#: src/ProjectsList.tsx
+#: src/ProjectsList.tsx:26 src/ProjectsList.tsx:55 src/ProjectDetail.tsx:314
 msgid "Files"
 msgstr "Tiedostot"
 
-#: src/ProjectDetail.tsx
-msgid "Loading project details..."
-msgstr "Ladataan projektin tietoja..."
-
-#: src/ProjectDetail.tsx
-msgid "Error loading project details"
-msgstr "Virhe projektin tietojen lataamisessa"
-
-#: src/ProjectDetail.tsx
-msgid "Back to Projects"
-msgstr "Takaisin projekteihin"
-
-#: src/ProjectDetail.tsx
-msgid "Back"
-msgstr "Takaisin"
-
-#: src/ProjectDetail.tsx
-msgid "Update"
-msgstr "Päivitä"
-
-#: src/ProjectDetail.tsx
-msgid "Update Project"
-msgstr "Päivitä projekti"
-
-#: src/ProjectDetail.tsx
-msgid "Stop"
-msgstr "Pysäytä"
-
-#: src/ProjectDetail.tsx
-msgid "Stop Project"
-msgstr "Pysäytä projekti"
-
-#: src/ProjectDetail.tsx
-msgid "Remove"
-msgstr "Poista"
-
-#: src/ProjectDetail.tsx
-msgid "Remove Project"
-msgstr "Poista projekti"
-
-#: src/ProjectDetail.tsx
-msgid "Action failed"
-msgstr "Toiminto epäonnistui"
-
-#: src/ProjectDetail.tsx
-msgid "Services table"
-msgstr "Palvelujen taulukko"
-
-#: src/ProjectDetail.tsx
-msgid "Image"
-msgstr "Levykuva"
-
-#: src/ProjectDetail.tsx
-msgid "Networks"
-msgstr "Verkot"
-
-#: src/ProjectDetail.tsx
-msgid "Volumes"
-msgstr "Taltiot"
-
-#: src/ProjectDetail.tsx
-msgid "No services found"
-msgstr "Palveluita ei löytynyt"
-
-#: src/ProjectDetail.tsx
-msgid "Containers"
-msgstr "Kontit"
-
-#: src/ProjectDetail.tsx
-msgid "Containers table"
-msgstr "Konttien taulukko"
-
-#: src/ProjectDetail.tsx
-msgid "Service"
-msgstr "Palvelu"
-
-#: src/ProjectDetail.tsx
-msgid "State"
-msgstr "Tila"
-
-#: src/ProjectDetail.tsx
-msgid "Ports"
-msgstr "Portit"
-
-#: src/ProjectDetail.tsx
-msgid "No containers found"
-msgstr "Kontteja ei löytynyt"
-
-#: src/ProjectDetail.tsx
-msgid "Resources"
-msgstr "Resurssit"
-
-#: src/ProjectDetail.tsx
-msgid "Resources table"
-msgstr "Resurssien taulukko"
-
-#: src/ProjectDetail.tsx
-msgid "Type"
-msgstr "Tyyppi"
-
-#: src/ProjectDetail.tsx
-msgid "Info"
-msgstr "Tiedot"
-
-#: src/ProjectDetail.tsx
-msgid "No resources found"
-msgstr "Resursseja ei löytynyt"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to http"
-msgstr "Vaihda http:hen"
-
-#: src/ProjectDetail.tsx
-msgid "Switch to https"
-msgstr "Vaihda https:ään"
-
-#: src/ProjectDetail.tsx
-msgid "Are you sure you want to ${action} project"
-msgstr "Haluatko varmasti ${action} projektin"
-
-#: src/ProjectDetail.tsx
-msgid "Delete volumes (-d flag)"
-msgstr "Poista taltiot (-d-lippu)"
-
-#: src/ProjectDetail.tsx
-msgid "Computing changes..."
-msgstr "Lasketaan muutoksia..."
-
-#: src/ProjectDetail.tsx
-msgid "Images"
-msgstr "Levykuvat"
-
-#: src/ProjectDetail.tsx
-msgid "Builds"
-msgstr "Käännökset"
-
-#: src/ProjectDetail.tsx
-msgid "No changes"
-msgstr "Ei muutoksia"
-
-#: src/ProjectDetail.tsx
-msgid "Quadlet files are up to date."
-msgstr "Quadlet-tiedostot ovat ajan tasalla."
-
-#: src/ProjectDetail.tsx
-msgid "File changes (${count})"
-msgstr "Tiedostomuutokset (${count})"
-
-#: src/ProjectDetail.tsx
-msgid "Cancel"
-msgstr "Peruuta"
-
-#: src/ProjectDetail.tsx
-msgid "Close"
-msgstr "Sulje"
-
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:89
 msgid "Failed to load project details"
 msgstr "Projektin tietojen lataaminen epäonnistui"
 
-#: src/ProjectDetail.tsx
-msgid "Failed to ${action} project"
-msgstr "Projektin ${action} epäonnistui"
+#: src/ProjectDetail.tsx:123 src/ProjectDetail.tsx:595
+#, fuzzy
+msgid "Failed to compute changes"
+msgstr "Muutosten esikatselu epäonnistui"
 
-#: src/ProjectDetail.tsx
+#: src/ProjectDetail.tsx:153
+msgid "Failed to update project"
+msgstr ""
+
+#: src/ProjectDetail.tsx:154
+msgid "Failed to stop project"
+msgstr ""
+
+#: src/ProjectDetail.tsx:155
+msgid "Failed to remove project"
+msgstr ""
+
+#: src/ProjectDetail.tsx:156 src/ProjectDetail.tsx:290
+msgid "Action failed"
+msgstr "Toiminto epäonnistui"
+
+#: src/ProjectDetail.tsx:190
 msgid "Failed to load unit file."
 msgstr "Yksikkötiedoston lataaminen epäonnistui."
 
-#: src/StackDeploy.tsx
+#: src/ProjectDetail.tsx:222
+msgid "Loading project details..."
+msgstr "Ladataan projektin tietoja..."
+
+#: src/ProjectDetail.tsx:233
+msgid "Error loading project details"
+msgstr "Virhe projektin tietojen lataamisessa"
+
+#: src/ProjectDetail.tsx:237
+msgid "Back to Projects"
+msgstr "Takaisin projekteihin"
+
+#: src/ProjectDetail.tsx:249 src/StackDeploy.tsx:126
+msgid "Back"
+msgstr "Takaisin"
+
+#: src/ProjectDetail.tsx:263
+msgid "Update Project"
+msgstr "Päivitä projekti"
+
+#: src/ProjectDetail.tsx:266 src/ProjectDetail.tsx:694
+msgid "Update"
+msgstr "Päivitä"
+
+#: src/ProjectDetail.tsx:270
+msgid "Stop Project"
+msgstr "Pysäytä projekti"
+
+#: src/ProjectDetail.tsx:273 src/ProjectDetail.tsx:694
+msgid "Stop"
+msgstr "Pysäytä"
+
+#: src/ProjectDetail.tsx:277
+msgid "Remove Project"
+msgstr "Poista projekti"
+
+#: src/ProjectDetail.tsx:280 src/ProjectDetail.tsx:694
+msgid "Remove"
+msgstr "Poista"
+
+#: src/ProjectDetail.tsx:326
+msgid "Services table"
+msgstr "Palvelujen taulukko"
+
+#: src/ProjectDetail.tsx:331 src/ProjectDetail.tsx:345
+#: src/ProjectDetail.tsx:379 src/ProjectDetail.tsx:394
+#: src/ProjectDetail.tsx:449 src/ProjectDetail.tsx:463
+msgid "Image"
+msgstr "Levykuva"
+
+#: src/ProjectDetail.tsx:332 src/ProjectDetail.tsx:348
+msgid "Networks"
+msgstr "Verkot"
+
+#: src/ProjectDetail.tsx:333 src/ProjectDetail.tsx:353
+msgid "Volumes"
+msgstr "Taltiot"
+
+#: src/ProjectDetail.tsx:365
+msgid "No services found"
+msgstr "Palveluita ei löytynyt"
+
+#: src/ProjectDetail.tsx:374
+#, fuzzy
+msgid "Jobs table"
+msgstr "Projektien taulukko"
+
+#: src/ProjectDetail.tsx:380 src/ProjectDetail.tsx:397
+msgid "Schedule"
+msgstr ""
+
+#: src/ProjectDetail.tsx:381 src/ProjectDetail.tsx:400
+msgid "Manual"
+msgstr ""
+
+#: src/ProjectDetail.tsx:382 src/ProjectDetail.tsx:403
+#, fuzzy
+msgid "Actions"
+msgstr "Toiminto epäonnistui"
+
+#: src/ProjectDetail.tsx:401
+msgid "Yes"
+msgstr ""
+
+#: src/ProjectDetail.tsx:401
+msgid "No"
+msgstr ""
+
+#: src/ProjectDetail.tsx:416
+#, fuzzy
+msgid "Failed to run job"
+msgstr "Yksikkötiedoston lataaminen epäonnistui."
+
+#: src/ProjectDetail.tsx:423
+msgid "Running..."
+msgstr ""
+
+#: src/ProjectDetail.tsx:423
+msgid "Run"
+msgstr ""
+
+#: src/ProjectDetail.tsx:434
+#, fuzzy
+msgid "No jobs found"
+msgstr "Resursseja ei löytynyt"
+
+#: src/ProjectDetail.tsx:439
+msgid "Containers"
+msgstr "Kontit"
+
+#: src/ProjectDetail.tsx:443
+msgid "Containers table"
+msgstr "Konttien taulukko"
+
+#: src/ProjectDetail.tsx:447 src/ProjectDetail.tsx:457
+msgid "Service"
+msgstr "Palvelu"
+
+#: src/ProjectDetail.tsx:448 src/ProjectDetail.tsx:458
+msgid "State"
+msgstr "Tila"
+
+#: src/ProjectDetail.tsx:450 src/ProjectDetail.tsx:466
+msgid "Ports"
+msgstr "Portit"
+
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
+msgid "Switch to http"
+msgstr "Vaihda http:hen"
+
+#: src/ProjectDetail.tsx:491 src/ProjectDetail.tsx:496
+msgid "Switch to https"
+msgstr "Vaihda https:ään"
+
+#: src/ProjectDetail.tsx:516
+msgid "No containers found"
+msgstr "Kontteja ei löytynyt"
+
+#: src/ProjectDetail.tsx:521
+msgid "Resources"
+msgstr "Resurssit"
+
+#: src/ProjectDetail.tsx:525
+msgid "Resources table"
+msgstr "Resurssien taulukko"
+
+#: src/ProjectDetail.tsx:529 src/ProjectDetail.tsx:546
+msgid "Type"
+msgstr "Tyyppi"
+
+#: src/ProjectDetail.tsx:530 src/ProjectDetail.tsx:549
+msgid "Info"
+msgstr "Tiedot"
+
+#: src/ProjectDetail.tsx:557
+msgid "No resources found"
+msgstr "Resursseja ei löytynyt"
+
+#: src/ProjectDetail.tsx:573
+msgid "Are you sure you want to update project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:574
+msgid "Are you sure you want to stop project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:575
+msgid "Are you sure you want to remove project ${name}?"
+msgstr ""
+
+#: src/ProjectDetail.tsx:586
+#, fuzzy
+msgid "Delete volumes"
+msgstr "Poista taltiot (-d-lippu)"
+
+#: src/ProjectDetail.tsx:606 src/StackDeploy.tsx:229
+msgid "Computing changes..."
+msgstr "Lasketaan muutoksia..."
+
+#: src/ProjectDetail.tsx:613 src/StackDeploy.tsx:247
+#, fuzzy
+msgid "Images:"
+msgstr "Levykuvat"
+
+#: src/ProjectDetail.tsx:625 src/StackDeploy.tsx:260
+#, fuzzy
+msgid "Builds:"
+msgstr "Käännökset"
+
+#: src/ProjectDetail.tsx:636 src/StackDeploy.tsx:272
+msgid "No changes"
+msgstr "Ei muutoksia"
+
+#: src/ProjectDetail.tsx:637
+msgid "Quadlet files are up to date."
+msgstr "Quadlet-tiedostot ovat ajan tasalla."
+
+#: src/ProjectDetail.tsx:642 src/StackDeploy.tsx:279
+#, fuzzy
+msgid "File changes (${count}):"
+msgstr "Tiedostomuutokset (${count})"
+
+#: src/ProjectDetail.tsx:685 src/StackDeploy.tsx:217
+#: src/DirectoryPicker.tsx:232
+msgid "Cancel"
+msgstr "Peruuta"
+
+#: src/ProjectDetail.tsx:734
+msgid "Close"
+msgstr "Sulje"
+
+#: src/StackDeploy.tsx:55
 msgid "Please select a directory"
 msgstr "Valitse hakemisto"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:64
+msgid "No compose file found in the selected directory"
+msgstr ""
+
+#: src/StackDeploy.tsx:70
+msgid "The deployment failed. Check the comquad logs for details."
+msgstr ""
+
+#: src/StackDeploy.tsx:79
 msgid "Failed to deploy stack"
 msgstr "Pinon käyttöönotto epäonnistui"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:95
 msgid "Failed to preview changes"
 msgstr "Muutosten esikatselu epäonnistui"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:114
 msgid "Stack deployed successfully"
 msgstr "Pino otettu käyttöön onnistuneesti"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:115
 msgid "The stack has been deployed and is now running."
 msgstr "Pino on otettu käyttöön ja se on nyt käynnissä."
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:140
 msgid "Project Directory"
 msgstr "Projektihakemisto"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:145
 msgid "Select the directory containing your compose.yaml file"
 msgstr "Valitse compose.yaml-tiedoston sisältävä hakemisto"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:168
 msgid "Browse"
 msgstr "Selaa"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:176
 msgid "Deployment failed"
 msgstr "Käyttöönotto epäonnistui"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:186
 msgid "Preview failed"
 msgstr "Esikatselu epäonnistui"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:202
 msgid "Previewing..."
 msgstr "Esikatsellaan..."
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:202
 msgid "Preview Changes"
 msgstr "Esikatsele muutokset"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:210
 msgid "Deploying..."
 msgstr "Otetaan käyttöön..."
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:239
 msgid "Preview"
 msgstr "Esikatselu"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:242
 msgid "Target"
 msgstr "Kohde"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:242
 msgid "Pull"
 msgstr "Vedä"
 
-#: src/StackDeploy.tsx
+#: src/StackDeploy.tsx:273
 msgid "Quadlet files are up to date. Nothing to deploy."
 msgstr "Quadlet-tiedostot ovat ajan tasalla. Ei käyttöönotettavaa."
 
-#: src/StackDeploy.tsx
-msgid "File changes (${count})"
-msgstr "Tiedostomuutokset (${count})"
-
-#: src/DirectoryPicker.tsx
-msgid "Select Project Directory"
-msgstr "Valitse projektihakemisto"
-
-#: src/DirectoryPicker.tsx
-msgid "Go Up"
-msgstr "Ylös"
-
-#: src/DirectoryPicker.tsx
-msgid "Error"
-msgstr "Virhe"
-
-#: src/DirectoryPicker.tsx
-msgid "No directories found"
-msgstr "Hakemistoja ei löytynyt"
-
-#: src/DirectoryPicker.tsx
-msgid "Current path:"
-msgstr "Nykyinen polku:"
-
-#: src/DirectoryPicker.tsx
-msgid "Select This Directory"
-msgstr "Valitse tämä hakemisto"
-
-#: src/DirectoryPicker.tsx
+#: src/DirectoryPicker.tsx:81
 msgid "Failed to load directory"
 msgstr "Hakemiston lataaminen epäonnistui"
 
-#: src/ErrorBoundary.tsx
+#: src/DirectoryPicker.tsx:132
+msgid "Select Project Directory"
+msgstr "Valitse projektihakemisto"
+
+#: src/DirectoryPicker.tsx:167
+msgid "Go Up"
+msgstr "Ylös"
+
+#: src/DirectoryPicker.tsx:173
+msgid "Error"
+msgstr "Virhe"
+
+#: src/DirectoryPicker.tsx:188
+msgid "No directories found"
+msgstr "Hakemistoja ei löytynyt"
+
+#: src/DirectoryPicker.tsx:227
+#, fuzzy
+msgid "Current path"
+msgstr "Nykyinen polku:"
+
+#: src/DirectoryPicker.tsx:235
+msgid "Select This Directory"
+msgstr "Valitse tämä hakemisto"
+
+#: src/ErrorBoundary.tsx:43
 msgid "Something went wrong"
 msgstr "Jokin meni pieleen"
 
-#: src/ErrorBoundary.tsx
+#: src/ErrorBoundary.tsx:49
 msgid "Try again"
 msgstr "Yritä uudelleen"
 
-#: src/ErrorBoundary.tsx
+#: src/ErrorBoundary.tsx:53
 msgid "An unexpected error occurred"
 msgstr "Odottamaton virhe tapahtui"
+
+#: src/utils.ts:47
+msgid "healthy"
+msgstr ""
+
+#: src/utils.ts:48
+msgid "up"
+msgstr ""
+
+#: src/utils.ts:49
+msgid "stopped"
+msgstr ""
+
+#: src/utils.ts:50
+msgid "degraded"
+msgstr ""
+
+#: src/utils.ts:51
+msgid "unknown"
+msgstr ""
+
+#: src/utils.ts:52
+msgid "running"
+msgstr ""
+
+#: src/utils.ts:53
+msgid "exited"
+msgstr ""
+
+#: src/utils.ts:54
+msgid "created"
+msgstr ""
+
+#: src/utils.ts:55
+msgid "dead"
+msgstr ""
+
+#: src/utils.ts:56
+msgid "paused"
+msgstr ""
+
+#: src/utils.ts:57
+msgid "restarting"
+msgstr ""
+
+#: src/utils.ts:58
+#, fuzzy
+msgid "changed"
+msgstr "Ei muutoksia"
+
+#: src/utils.ts:59
+#, fuzzy
+msgid "removed"
+msgstr "Poista"
