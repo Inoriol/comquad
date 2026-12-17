@@ -9,10 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.6.0] - 2026-12-17
 
+### Added
+
+- **Compose profiles support** — Selective service activation via `profiles:` attribute in Compose files:
+  - New `--profile` persistent flag on root command (visible on `up`, `build`, `pull`; hidden on lifecycle/inspection commands)
+  - New `--profile` persistent flag on `compose` subcommand (visible on `compose up`, `compose build`, `compose pull`; hidden on others)
+  - `COMPOSE_PROFILES` environment variable support (equivalent to `--profile` flags)
+  - Profile filtering happens at compose-go load time — services with inactive profiles produce no quadlet units
+  - Reconciliation handles profile changes: redeploying with different profiles automatically adds/removes services
+  - `down` removes all deployed resources regardless of active profiles
+  - `include:` and `profiles:` work together correctly
+  - Unit tests for profile filtering (no profile, single profile, multiple profiles)
+  - Integration tests for profile lifecycle, env var, compose compatibility, dry-run, and profile changes
+- **Shell completions** — `comquad completion` is now documented; deployed project names complete for `list`, service/job names for `start`, `stop`, `restart`, `logs`, `exec`, `edit`, `view`, `pull`.
+- **`TranspileWithWarnings` API** — the library returns collected warnings to callers without breaking the existing `Transpile` signature; fatal warnings raised during the opinionated transforms now fail the transpile.
+- **`ConvertPseudoUnitsDetailed` API** — the pseudo-quadlet generator returns unmapped-directive warnings; `pseudo.WithPodmanPath()`/`pseudo.WithShellPath()` configure binary paths.
+- **`--pull` applies to builds** — the strategy is mapped onto `.build` units' `Pull=` directive (podman >= 5.2) in addition to `.image` units' `Policy=`.
+
 ### Changed
 
 - **Releases publish immediately** — pushing a tag now publishes the GitHub release directly (no draft). The Homebrew cask pushed in the same run points at live release assets; with a draft release those URLs 404 until the release was published manually.
-
 - **Compose mode flag contract** — `compose` global flags (`-f/--file`, `-p/--project-name`, `--dry-run`) are now local to the `compose` command (parsed before the subcommand), matching docker-compose. Compose subcommands can define their own `-f`: `compose logs -f` follows logs and `compose build -f` follows builds.
 - **Removed `-v` shorthand for `--verbose`** — use `--verbose` instead. In compose mode, `down -v` now removes volumes (docker-compose semantics).
 - **Provider mode scoping** — with `PODMAN_COMPOSE_PROVIDER=comquad` set, only compose-style invocations are rewritten; `comquad list`, `comquad --version` and other native commands work normally. The environment variable is now documented as an alternative to a `docker-compose`/`podman-compose` symlink or `compose_providers` in `containers.conf`.
@@ -47,6 +63,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cockpit directory picker lists only directories** — `find -type d` with sorted output (clicking a file no longer errors); it starts at the user's home; rows are keyboard-operable.
 - **Cockpit translation extraction via xgettext** — `make po-pot` uses `xgettext --language=JavaScript` over `po/POTFILES.in`; the template now contains all strings including the Jobs UI; a test keeps `.pot`/`.po` files in sync.
 - **Cockpit i18n polish** — dynamic statuses are translated with explicit msgids, colons moved inside translated strings, the `(-d flag)` CLI reference removed from UI text, and `_()` warns on misused extra arguments.
+- **cockpit-comquad license changed to LGPL-2.1-or-later** — The cockpit-comquad plugin is now licensed under LGPL-2.1-or-later instead of MIT, reflecting its derivation from Cockpit starter kit and official plugins which are LGPL-2.1:
+  - Created `cockpit-comquad/LICENSE` with LGPL-2.1 license text
+  - Updated `cockpit-comquad/package.json` license field to `LGPL-2.1-or-later`
+  - Updated `cockpit-comquad/README.md` license section
+  - Updated root `README.md` with mixed license notice (comquad CLI: MIT, cockpit-comquad: LGPL-2.1-or-later)
+  - Updated `.goreleaser.yml` cockpit-comquad package license and added LICENSE file to package contents
+  - Updated `.github/workflows/release.yml` to copy `cockpit-comquad/LICENSE` instead of root LICENSE
+  - Added SPDX headers (`SPDX-License-Identifier: LGPL-2.1-or-later`, `SPDX-FileCopyrightText: 2026 Inoriol`) to all cockpit-comquad source files
 
 ### Fixed
 
@@ -95,25 +119,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **INI newline injection** — see Changed above; this closes a unit-file injection vector through compose environment values.
 
-### Added
+### Documentation
 
-- **Shell completions** — `comquad completion` is now documented; deployed project names complete for `list`, service/job names for `start`, `stop`, `restart`, `logs`, `exec`, `edit`, `view`, `pull`.
-- **`TranspileWithWarnings` API** — the library returns collected warnings to callers without breaking the existing `Transpile` signature; fatal warnings raised during the opinionated transforms now fail the transpile.
-- **`ConvertPseudoUnitsDetailed` API** — the pseudo-quadlet generator returns unmapped-directive warnings; `pseudo.WithPodmanPath()`/`pseudo.WithShellPath()` configure binary paths.
-- **`--pull` applies to builds** — the strategy is mapped onto `.build` units' `Pull=` directive (podman >= 5.2) in addition to `.image` units' `Policy=`.
-
-### Added
-
-- **Compose profiles support** — Selective service activation via `profiles:` attribute in Compose files:
-  - New `--profile` persistent flag on root command (visible on `up`, `build`, `pull`; hidden on lifecycle/inspection commands)
-  - New `--profile` persistent flag on `compose` subcommand (visible on `compose up`, `compose build`, `compose pull`; hidden on others)
-  - `COMPOSE_PROFILES` environment variable support (equivalent to `--profile` flags)
-  - Profile filtering happens at compose-go load time — services with inactive profiles produce no quadlet units
-  - Reconciliation handles profile changes: redeploying with different profiles automatically adds/removes services
-  - `down` removes all deployed resources regardless of active profiles
-  - `include:` and `profiles:` work together correctly
-  - Unit tests for profile filtering (no profile, single profile, multiple profiles)
-  - Integration tests for profile lifecycle, env var, compose compatibility, dry-run, and profile changes
+- **Consistency pass over all documentation** — README: JSON output matrix with the error-code vocabulary, exit codes and non-interactive behaviour, accurate Podman version note (`.image` quadlets need 4.8, `.build` needs 5.2), compose-mode divergences. ARCHITECTURE: state-file schema (fields, 0700/0600 permissions, flock locking, regenerate behaviour), label-based unit ownership, verified `meta: true` package wording (both formats ship `manifest.json` at `/usr/share/cockpit/comquad/`, arch `all`), cockpit test counts taken from the suites (124 unit tests / 10 files, 11 browser tests). compose2quadlet docs: warnings API (`TranspileWithWarnings`), newline rejection, Tier 0 serialization spec corrected to actual behaviour, duplicate `.cq-secret` section merged. CHANGELOG: fixed compare links, added missing `[0.1.1]`/`[0.4.2]` sections, "trixie" typo. TODO collapsed to actionable items; ROADMAP horizon updated. All markdown links checked (14 external, all resolve).
+- **Code review artifacts removed** — `CODE_REVIEW.md` and `FIX_PLAN.md` (the working documents behind this release's fixes) are deleted; their still-open items live in `TODO.md` and `DEVELOPMENT.md`.
+- **`DEVELOPMENT.md`** — how to run the integration suite and why its containers must be rootful, how to run the Cockpit tests and translation tooling, accurate CI description, release tag example.
 
 ### Testing
 
@@ -129,23 +139,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Changed hardcoded `/tmp/test-*.key` paths in `tests/integration/secrets_test.go` to use `t.TempDir()` for proper test isolation
   - Fixed TypeScript test props mismatch in `cockpit-comquad/test/ProjectsList.test.tsx` (removed invalid `onRefresh` prop, added missing `jobs` field to mock data)
   - Expanded `cockpit-comquad/test/client.test.ts` coverage from 7 to 12 tests, adding edge cases for empty directories, single entries, and all compose file variants
-
-### Changed
-
-- **cockpit-comquad license changed to LGPL-2.1-or-later** — The cockpit-comquad plugin is now licensed under LGPL-2.1-or-later instead of MIT, reflecting its derivation from Cockpit starter kit and official plugins which are LGPL-2.1:
-  - Created `cockpit-comquad/LICENSE` with LGPL-2.1 license text
-  - Updated `cockpit-comquad/package.json` license field to `LGPL-2.1-or-later`
-  - Updated `cockpit-comquad/README.md` license section
-  - Updated root `README.md` with mixed license notice (comquad CLI: MIT, cockpit-comquad: LGPL-2.1-or-later)
-  - Updated `.goreleaser.yml` cockpit-comquad package license and added LICENSE file to package contents
-  - Updated `.github/workflows/release.yml` to copy `cockpit-comquad/LICENSE` instead of root LICENSE
-  - Added SPDX headers (`SPDX-License-Identifier: LGPL-2.1-or-later`, `SPDX-FileCopyrightText: 2026 Inoriol`) to all cockpit-comquad source files
-
-### Documentation
-
-- **Consistency pass over all documentation** — README: JSON output matrix with the error-code vocabulary, exit codes and non-interactive behaviour, accurate Podman version note (`.image` quadlets need 4.8, `.build` needs 5.2), compose-mode divergences. ARCHITECTURE: state-file schema (fields, 0700/0600 permissions, flock locking, regenerate behaviour), label-based unit ownership, verified `meta: true` package wording (both formats ship `manifest.json` at `/usr/share/cockpit/comquad/`, arch `all`), cockpit test counts taken from the suites (124 unit tests / 10 files, 11 browser tests). compose2quadlet docs: warnings API (`TranspileWithWarnings`), newline rejection, Tier 0 serialization spec corrected to actual behaviour, duplicate `.cq-secret` section merged. CHANGELOG: fixed compare links, added missing `[0.1.1]`/`[0.4.2]` sections, "trixie" typo. TODO collapsed to actionable items; ROADMAP horizon updated. All markdown links checked (14 external, all resolve).
-- **Code review artifacts removed** — `CODE_REVIEW.md` and `FIX_PLAN.md` (the working documents behind this release's fixes) are deleted; their still-open items live in `TODO.md` and `DEVELOPMENT.md`.
-- **`DEVELOPMENT.md`** — how to run the integration suite and why its containers must be rootful, how to run the Cockpit tests and translation tooling, accurate CI description, release tag example.
 
 ## [0.5.4] - 2026-11-23
 
