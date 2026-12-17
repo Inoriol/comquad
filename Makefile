@@ -36,7 +36,15 @@ build-linux:
 
 .PHONY: test-image
 test-image:
-	podman build -t comquad-test:latest -f tests/integration/Containerfile .
+	$(PODMAN) build -t comquad-test:latest -f tests/integration/Containerfile .
+
+# The integration containers must run via a rootful podman (sudo): rootless
+# podman inside a rootless container cannot create user namespaces with
+# multiple uid mappings — newuidmap fails with EPERM, which breaks the
+# rootless variant entirely (newuidmap needs CAP_SETUID in the parent
+# namespace). Running the outer container rootful matches the verified
+# Phase 9 cockpit-test setup. On CI (uid 0) PODMAN is plain podman.
+PODMAN ?= $(shell if [ "$$(id -u)" = "0" ]; then echo podman; else echo "sudo -n podman"; fi)
 
 # BLD-4: the container must boot systemd as PID 1, so it is started
 # detached and the test run is executed via podman exec.
@@ -44,7 +52,7 @@ test-image:
 .PHONY: systemd-ready
 systemd-ready:
 	@echo "Waiting for systemd in container $(CONTAINER)..."
-	@podman exec $(CONTAINER) /bin/bash -ec ' \
+	@$(PODMAN) exec $(CONTAINER) /bin/bash -ec ' \
 		for i in $$(seq 1 120); do \
 			state=$$(systemctl is-system-running 2>/dev/null || true); \
 			case "$$state" in running|degraded) exit 0;; esac; \
@@ -53,8 +61,8 @@ systemd-ready:
 		echo "systemd did not become ready within 120s"; exit 1'
 
 define run_integration
-	podman rm -f $(1) >/dev/null 2>&1 || true
-	podman run -d --name $(1) --privileged \
+	$(PODMAN) rm -f $(1) >/dev/null 2>&1 || true
+	$(PODMAN) run -d --name $(1) --privileged \
 		--cgroupns=host \
 		-v /sys/fs/cgroup:/sys/fs/cgroup:rw \
 		-v $(CURDIR):/workspace:z \
@@ -66,16 +74,16 @@ define run_integration
 	# Best-effort pre-pull of the fixture images so each test's .image unit
 	# hits the local podman store instead of the registry. The rootless
 	# variant runs the tests as testuser, whose store is separate.
-	podman exec $(1) /bin/bash -ec ' \
+	$(PODMAN) exec $(1) /bin/bash -ec ' \
 		images="docker.io/library/alpine:latest docker.io/library/nginx:alpine docker.io/library/busybox:latest docker.io/library/postgres:16-alpine"; \
 		for img in $$images; do podman pull "$$img" >/dev/null 2>&1 || true; done; \
 		chown testuser /run/user/1000 2>/dev/null || true; \
 		for img in $$images; do \
 			su - testuser -c "podman pull $$img" >/dev/null 2>&1 || true; \
 		done'
-	podman exec $(1) /bin/bash -ec $(2); \
+	$(PODMAN) exec $(1) /bin/bash -ec $(2); \
 	status=$$?; \
-	podman rm -f $(1) >/dev/null; \
+	$(PODMAN) rm -f $(1) >/dev/null; \
 	exit $$status
 endef
 
