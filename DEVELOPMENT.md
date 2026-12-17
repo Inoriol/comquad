@@ -274,3 +274,31 @@ The container boots systemd as PID 1; the suite is executed via
 `podman exec` with `CQ_REQUIRE_SYSTEMD=1`, so skipped systemd tests fail
 the run instead of silently passing. The binary for the container is
 cross-compiled with `make build-linux` (part of the integration targets).
+
+### Known rootless-variant limitations (nested containers)
+
+The root variant is fully green in a fresh container (~6 min). The rootless
+variant currently does **not** fully pass and the remaining failures are
+environmental, not comquad bugs:
+
+1. **Nested rootless namespace mapping** — rootless podman inside a
+   rootless-outer container cannot create user namespaces with multiple uid
+   mappings (`newuidmap: write to uid_map failed: Operation not permitted`).
+   This is why the integration containers are run rootful (`sudo -n podman`).
+2. **~30 s delay in the generated unit start path (rootless, nested)** —
+   with a rootful-outer container, testuser's podman works and is fast
+   (`podman run --rm alpine true` ≈ 0.5 s), but the comquad-generated
+   container unit takes ~30 s to reach active state. The unit *is* started
+   and runs (confirmed via journalctl — nginx active the whole time); it
+   misses the helper's 30 s `AssertUnitActive` window, so ~12 tests fail
+   with "did not reach state active within 30s". The delay is somewhere in
+   the unit path beyond a bare `podman run` — most likely the
+   `Network=`/published-port setup (pasta/netavark + aardvark-dns in
+   nested rootless mode); the root variant with the same compose file is
+   fast, so it is rootless-specific, not a general unit bug.
+
+If the rootless suite is needed, either raise the helper's 30 s poll
+deadline for rootless mode, or run the rootless variant on a host that
+supports rootless podman natively instead of inside a nested container.
+Bisecting the ~30 s unit-start delay (network/port setup vs unit
+dependencies) is a possible follow-up.

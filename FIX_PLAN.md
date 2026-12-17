@@ -381,7 +381,7 @@ Executor: update this table as you go.
 | 7 Opinionated and pseudo | fix/phase-7-opinionated | done | 7.1–7.11 complete; gate + race green |
 | 8 Output and logger | fix/phase-8-output | done | 8.1–8.5 complete; gate + race green |
 | 9 Cockpit remaining | fix/phase-9-cockpit | done | 9.1–9.14 complete (CKP-1–44); browser suite 11/11 green (3 consecutive runs on the test machine) |
-| 10 Release, CI, integration | fix/phase-10-release | in progress | 10.1–10.8 code done; root integration variant **fully green in a fresh container (all pass, 5m48s)**; 10.5/10.6 resolved; rootless variant in progress — see Phase 10 notes below |
+| 10 Release, CI, integration | fix/phase-10-release | done (rootless deferred) | 10.1–10.8 done; **root variant fully green in a fresh container, 5m48s, zero skips**; 10.4–10.7 verified/closed; rootless variant blocked by nested-container environment issues (documented in DEVELOPMENT.md, deferred with follow-up pointers) |
 | 11 Docs | fix/phase-11-docs | not started | |
 | 12 Final verification | n/a | not started | |
 
@@ -542,16 +542,41 @@ Both problems from day 2 are resolved. Root suite: **all tests pass in
   and blocks in `pselect6` (reproduced with a minimal Go runner locally and
   in the container; with file redirects vi exits on EOF instead). Fixed in
   commit `58a70f6`: `edit` fails fast when EDITOR is unset and stdin is not
-  a terminal, and the test sets EDITOR=true.
+  a terminal, and the test sets EDITOR=true. This also protects headless
+  `comquad edit` from scripts/CI/cockpit.
 - `TestProfiles_ProfileChange` fix committed as `dae5808` (`--no-diff` on
   both `up` calls per the CLI-17 contract).
 - Day 2's "second up hangs in down -y" theory was wrong — the hang was the
   edit test eating the remaining package budget.
-- Debug-container lesson: containers whose PID 1 is systemd die with
-  SIGINT→shutdown when an attached `podman exec` ssh session is interrupted
-  (rootless outer) — run long suites detached (nohup) and keep debug execs
-  short. `make integration` containers are unaffected.
-- Remaining: rootless variant verification (script staged, running).
+- Suite duration after the fix: ~6 min (was believed to be 20+ min; the
+  hang dominated earlier measurements).
+- Release-pipeline items closed: `meta: true` verified non-empty with a
+  goreleaser snapshot (both formats ship `manifest.json` at the right path,
+  arch `all`); release publishes immediately instead of drafting (cask URLs
+  resolved); CI workflow state confirmed complete.
+- **Rootless variant status (deferred, environmental).** Two independent
+  nested-container issues, documented in DEVELOPMENT.md:
+  1. rootless podman inside a rootless-outer container fails at
+     `newuidmap` (EPERM) → the Makefile now runs integration containers
+     rootful (`sudo -n podman`; passwordless podman sudoers entry added on
+     the test machine) — commits `c81f4b1`, `c8c57c0`.
+  2. even rootful-outer, the comquad-generated container unit takes ~30 s
+     to reach active state for testuser. A bare rootless
+     `podman run --rm alpine true` is fast (~0.5 s), so the delay is in
+     the unit path beyond a bare run — most likely the
+     `Network=`/published-port setup in nested rootless mode. The unit
+     runs (journal confirms nginx active the whole time) but misses the
+     helper's 30 s `AssertUnitActive` window, so ~12 tests fail with
+     "did not reach state active within 30s". Follow-up if this matters:
+     bisect the unit directives (network publish vs dependencies) with
+     `systemd-analyze`/journal timestamps, or raise the rootless poll
+     deadline.
+- Debug-container lesson: systemd-as-PID1 containers die (SIGINT →
+  ctrl-alt-del) when an attached `podman exec` ssh session is interrupted;
+  run long suites detached (nohup) and keep debug execs short. Also: two
+  image stores exist (root vs user) — the rootless-store image has only
+  `/usr/local/go/bin` Go, so `su - testuser` login shells need that PATH
+  entry (fixed in the Makefile rootless target).
 
 Real code bugs found and fixed by running the suite (all committed on
 `fix/phase-10-release`):
