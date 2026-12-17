@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Releases publish immediately** — pushing a tag now publishes the GitHub release directly (no draft). The Homebrew cask pushed in the same run points at live release assets; with a draft release those URLs 404 until the release was published manually.
+
 - **Compose mode flag contract** — `compose` global flags (`-f/--file`, `-p/--project-name`, `--dry-run`) are now local to the `compose` command (parsed before the subcommand), matching docker-compose. Compose subcommands can define their own `-f`: `compose logs -f` follows logs and `compose build -f` follows builds.
 - **Removed `-v` shorthand for `--verbose`** — use `--verbose` instead. In compose mode, `down -v` now removes volumes (docker-compose semantics).
 - **Provider mode scoping** — with `PODMAN_COMPOSE_PROVIDER=comquad` set, only compose-style invocations are rewritten; `comquad list`, `comquad --version` and other native commands work normally. The environment variable is now documented as an alternative to a `docker-compose`/`podman-compose` symlink or `compose_providers` in `containers.conf`.

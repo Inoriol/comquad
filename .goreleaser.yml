@@ -182,7 +182,7 @@ checksum:
   algorithm: sha256
 
 release:
-  draft: true
+  draft: false
   prerelease: auto
   header: |
     ## What's Changed

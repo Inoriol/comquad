@@ -177,7 +177,7 @@ The GitHub Actions workflow (`.github/workflows/release.yml`):
 1. Builds cockpit-comquad and creates a tarball
 2. Runs GoReleaser to build binaries, packages, and Homebrew cask
 3. Publishes cask to `Inoriol/homebrew-tap` (requires `HOMEBREW_TAP_TOKEN` secret)
-4. Creates a draft release with all artifacts
+4. Publishes the release with all artifacts (no draft; the Homebrew cask's asset URLs must resolve immediately)
 
 ### Package Configuration
 
