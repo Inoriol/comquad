@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
 ### Changed
 
 - **Releases publish immediately** — pushing a tag now publishes the GitHub release directly (no draft). The Homebrew cask pushed in the same run points at live release assets; with a draft release those URLs 404 until the release was published manually.
@@ -87,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cockpit deploy honours the CLI result** — `success: false` shows an error instead of the success screen, a directory without a compose file is refused, and the completion timer cannot fire after unmount.
 - **Cockpit typecheck and lint are clean** — a single `cockpit` global declaration (`src/cockpit.d.ts`), `npm run typecheck` gate, PatternFly 6 API fixes (`PageSection` variant, `FormHelperText`, string `toggleText`, PF6 CSS tokens), and the unused stylelint toolchain removed (no CSS files).
 - **Cockpit build hygiene** — `build.js` cleans `dist/` before building and watch mode copies static files + compiles translations; `manifest.json` declares a minimum Cockpit version; `devel-install` uses `ln -sfn`.
+- **`comquad edit` fails fast without a terminal** — with `EDITOR` unset on non-interactive stdin, `edit` errors with a clear message instead of launching `vi`, which hangs forever when its stdout/stderr are pipes (it rewires its own stdin to the stderr pipe and blocks in `pselect6`). An explicit `EDITOR` (e.g. `EDITOR=true comquad edit` or `EDITOR='sed -i ...'`) is still honoured for scripted edits. This was also the root cause of the integration suite's 30-minute package timeouts.
 
 ### Security
 
@@ -115,7 +118,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Testing
 
 - **Browser integration tests are green** (CKP-35/36/37, 11/11, three consecutive runs on the test machine) — the test container boots systemd as PID 1 (detached + `podman exec` instead of overriding init), Cockpit logs in with a dedicated `cqtest` user (verified by title, retried on the flaky headless click), the plugin's iframe is used for all element lookups (the top document only contains the Cockpit shell), PatternFly tab labels are matched on string value, and the image ships `chromedriver` with a working headless Chromium.
-- **Integration suite runs for real** (BLD-4, root variant 80/81 in a fresh container on the test machine) — the container boots systemd as PID 1, waits for `is-system-running`, pre-pulls the fixture images (root and testuser stores), and `CQ_REQUIRE_SYSTEMD=1` turns systemd-unavailable skips into hard failures; the suite uses a 30m package timeout; the pinned Go toolchain (go1.26.11, sha256-verified, `GOTOOLCHAIN=local`) replaces Fedora's older golang package; `make build-linux` cross-compiles the binary mounted into the container.
+- **Integration suite runs for real** (BLD-4) — the container boots systemd as PID 1, waits for `is-system-running`, pre-pulls the fixture images (root and testuser stores), and `CQ_REQUIRE_SYSTEMD=1` turns systemd-unavailable skips into hard failures; the suite uses a 30m package timeout; the pinned Go toolchain (go1.26.11, sha256-verified, `GOTOOLCHAIN=local`) replaces Fedora's older golang package; `make build-linux` cross-compiles the binary mounted into the container.
+- **Integration containers run via rootful podman** — rootless podman inside a rootless-outer container cannot create user namespaces with multiple uid mappings (`newuidmap` EPERM), so `make integration-*` uses `sudo -n podman` when not running as root; the rootless target's `su - testuser` also gets `/usr/local/go/bin` on PATH (the image has no `/usr/bin/go`).
+- **Root variant fully green** — all integration tests pass in a fresh container (5m48s, zero skips, `CQ_REQUIRE_SYSTEMD=1`). The rootless variant remains blocked by nested-container environment issues (a ~30 s unit-start delay in nested rootless mode against the helper's 30 s poll window); causes, measurements and follow-up pointers are documented in `DEVELOPMENT.md` and `TODO.md`.
 - **Cockpit unit-test suite grew from 89 to 124 tests** — client internals (binary-path caching, argv construction, JSON error envelope), action modals, dry-run preview, resource viewer, directory picker, port-link rules and job-run in-flight state; the Go suite additionally covers the app/app-db ownership collision, timer cleanup, rollback of removals, state locking, corrupt-state recovery, diff rendering and the logger package (previously 0%).
 - **Test suite refactoring** — Improved test quality and maintainability across Go and TypeScript test suites:
   - Refactored `cmd/comquad/provider_test.go` from 25+ repetitive test functions into a single table-driven test (286 lines → ~130 lines)
@@ -135,6 +140,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Updated `.goreleaser.yml` cockpit-comquad package license and added LICENSE file to package contents
   - Updated `.github/workflows/release.yml` to copy `cockpit-comquad/LICENSE` instead of root LICENSE
   - Added SPDX headers (`SPDX-License-Identifier: LGPL-2.1-or-later`, `SPDX-FileCopyrightText: 2026 Inoriol`) to all cockpit-comquad source files
+
+### Documentation
+
+- **Consistency pass over all documentation** — README: JSON output matrix with the error-code vocabulary, exit codes and non-interactive behaviour, accurate Podman version note (`.image` quadlets need 4.8, `.build` needs 5.2), compose-mode divergences. ARCHITECTURE: state-file schema (fields, 0700/0600 permissions, flock locking, regenerate behaviour), label-based unit ownership, verified `meta: true` package wording (both formats ship `manifest.json` at `/usr/share/cockpit/comquad/`, arch `all`), cockpit test counts taken from the suites (124 unit tests / 10 files, 11 browser tests). compose2quadlet docs: warnings API (`TranspileWithWarnings`), newline rejection, Tier 0 serialization spec corrected to actual behaviour, duplicate `.cq-secret` section merged. CHANGELOG: fixed compare links, added missing `[0.1.1]`/`[0.4.2]` sections, "trixie" typo. TODO collapsed to actionable items; ROADMAP horizon updated. All markdown links checked (14 external, all resolve).
+- **Code review artifacts removed** — `CODE_REVIEW.md` and `FIX_PLAN.md` (the working documents behind this release's fixes) are deleted; their still-open items live in `TODO.md` and `DEVELOPMENT.md`.
+- **`DEVELOPMENT.md`** — how to run the integration suite and why its containers must be rootful, how to run the Cockpit tests and translation tooling, accurate CI description, release tag example.
 
 ## [0.5.4] - 2026-11-23
 
@@ -992,7 +1003,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed Containerfile: changed `fedora:43` to `fedora:41` (stable); replaced `loginctl enable-linger || true` with direct file creation to avoid silently masked failures.
 - Made `captureStdout` goroutine-safe with a `sync.Mutex`, allowing `t.Parallel()` in orchestrator unit tests.
 
-[Unreleased]: https://github.com/Inoriol/comquad/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/Inoriol/comquad/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Inoriol/comquad/compare/v0.5.4...v0.6.0
 [0.5.4]: https://github.com/Inoriol/comquad/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/Inoriol/comquad/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/Inoriol/comquad/compare/v0.5.1...v0.5.2

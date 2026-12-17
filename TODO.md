@@ -7,6 +7,20 @@ For long-term goals, refer to the [roadmap](./ROADMAP.md).
 - **Value-level merge** — Multi-value directives (`Environment=`, `Volume=`, `PublishPort=`) are merged at key granularity; independent additions to the same key currently conflict instead of being merged per line.
 - **Diff rendering** — The unified diff implementation is homegrown; it could be replaced with `go-udiff` if richer output is ever needed.
 
+### Verification follow-ups (live-system checks not yet re-run)
+
+These behaviours are covered by unit/integration tests but were not
+re-verified manually on a live host during the v0.6.0 hardening work:
+
+- Sibling projects (`app`/`app-db`) deployed side by side, then `up` again in `app`.
+- A weekday + timezone cron job against live `systemctl --user list-timers` / `systemd-analyze calendar`.
+- `restart_policy`, `stop_grace_period`, multi-argument `entrypoint`, `security_opt`, healthcheck values in `podman inspect` / `systemd-analyze verify`.
+- Jobs not starting at boot (`systemctl --user list-unit-files`).
+- AutoNS: two stacks with non-overlapping ranges inside `/etc/subuid`, and behaviour when the pool is exhausted.
+- Cockpit RPM/DEB install on a real machine (German locale, Jobs tab strings).
+- `regenerate` after corrupting `projects.json` on a live host.
+- Podman 4.4–4.7 host for the `.cq-image`/`.cq-build` pseudo-quadlet fallback (no such host was available; the rootless integration variant's remaining blocker is documented in DEVELOPMENT.md).
+
 ### Jobs Support (compose-spec v2.17.0+)
 
 Jobs support is complete (unit generation, timers, `comquad run`, lifecycle/ps/view/list integration, JSON output, cockpit display, `compose run`); see the changelog for the releases that shipped it.
